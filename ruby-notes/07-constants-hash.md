@@ -194,7 +194,7 @@ mruby 的 `Hash` **不是 khash**，因为它必须保证**插入顺序**。设�
 ```c
 /* include/mruby/hash.h:18（64 位布局，48 字节） */
 struct RHash {
-  MRB_OBJECT_HEADER;        /* 16B */
+  MRB_OBJECT_HEADER;        /* 12B 字段（含 c 与位段），后续字段按对齐排布 */
   uint32_t size;            /* 元素数 */
   struct iv_tbl *iv;        /* 偏移与 RObject.iv 一致（有静态断言） */
   uint32_t ea_capa;         /* EA 容量 */

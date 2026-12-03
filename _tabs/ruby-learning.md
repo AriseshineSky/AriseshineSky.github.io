@@ -13,6 +13,7 @@ order: 2
 
 - [mruby 类是怎么构建出来的](/posts/mruby-class-building/) — 从 `mrb_init_class` 到 `OP_CLASS`，一条流水线的四个工位
 - [mruby 是怎么跑起来的](/posts/mruby-runtime-pipeline/) — Prism → 寄存器字节码 → 一栈一帧的 VM，附 mruby/CRuby 差异对照
+- [mruby 与 CRuby 的 8 个大区别](/posts/mruby-vs-cruby/) — 交付、字节码、栈、对象、GC、标准库、性能的实测对照
 
 ## 分章笔记（仓库内）
 
@@ -25,6 +26,7 @@ order: 2
 5. [代码生成与字节码](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/05-codegen-bytecode.md) — `sp` 即寄存器号、`EXT` 加宽、`int16` 跳转回填、`TDEF` 融合、irep 的 dump/reload
 6. [VM、栈与对象](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/06-vm-stack-object.md) — 一栈一帧数组、`OP_SEND` 全流程、`OP_ENTER` 搬运、catch 表、`Class#new` 的静态字节码
 7. [常量与哈希表](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/07-constants-hash.md) — 常量在类 `iv` 里、irep 键常量缓存、Hash 的 EA/IB 两态、khash 与符号表
+8. [mruby 与 CRuby 差异对照](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/08-mruby-vs-cruby.md) — 字节码/栈/对象尺寸/GC 实测、能力矩阵、迁移检查表、源码索引
 
 ## 推荐阅读顺序
 

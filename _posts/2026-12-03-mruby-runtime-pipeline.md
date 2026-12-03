@@ -133,7 +133,7 @@ static const mrb_code new_iseq[] = {
 };
 ```
 
-`allocate` → `mrb_obj_alloc()`（校验 `tt` 与类的 `MRB_INSTANCE_TT` 一致）→ `mrb_obj_alloc_core()`（推进增量 GC、从 freelist 取槽、零初始化）→ 对象头 16 字节（`c` / `tt:8` / `gc_color:3` / `frozen:1` / `flags:20`）。
+`allocate` → `mrb_obj_alloc()`（校验 `tt` 与类的 `MRB_INSTANCE_TT` 一致）→ `mrb_obj_alloc_core()`（推进增量 GC、从 freelist 取槽、零初始化）→ 对象头 12 字节字段（`c` 8B + `tt:8` / `gc_color:3` / `frozen:1` / `flags:20` 共 4B；`sizeof(RBasic)` 因对齐为 16）。
 
 实例变量走 shape（隐藏类）：同形状对象共享键布局，`GETIV` 有原地快路径；`RClass`/`RHash` 仍用 `iv_tbl`。
 
@@ -157,11 +157,11 @@ static const mrb_code new_iseq[] = {
 | 字节码 | 寄存器机，1~6 字节变长 + `EXT`，`int16` 跳转 | YARV 栈机，定长 8 字节，无此限制 |
 | JIT | 无 | YJIT / ZJIT / RJIT（可选） |
 | 栈模型 | 1 个 value stack + callinfo 数组 | VM stack（帧+操作数）+ machine stack |
-| 对象头 | 16 字节 + `tt:8` + word boxing | `RVALUE` + `BUILTIN_TYPE` + 分代位 |
+| 对象头 | 12B 字段（`c` + `tt:8`+位段），`Object` 实例 24B | `RVALUE` 40B + `BUILTIN_TYPE` + 分代位 |
 | 方法表 | 分层 `mrb_mt_tbl`（ROM/COW）+ 2-way 缓存 | `st_table` + inline cache |
 | 常量 | 类 `iv` 表 + irep 键缓存 | `const_tbl` + global constant cache |
 | Hash | EA + IB（位压缩桶） | `st_table`（开放寻址） |
-| GC | 增量标记清扫 + freelist + arena | 分代 + 增量标记 + 压缩 |
+| GC | 三色增量 + 可选分代（minor/major，默认开）+ freelist + arena，**无压缩** | 分代 + 增量标记 + 压缩 |
 | 异常 | catch 表 + C 侧 `longjmp` | catch table + `rb_ec_tag` 跳转 |
 | 并发 | 无内建 Thread，fiber 可选，协作式 task scheduler | Thread / Ractor / fiber + GVL |
 | 库 | 无 RubyGems、无 `require`、无 Marshal/JSON/YAML/Date，regexp/struct/set/time 需 gembox 开启 | 全量 |

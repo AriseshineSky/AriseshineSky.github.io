@@ -406,7 +406,7 @@ MRB_API void* mrb_obj_alloc(mrb_state *mrb, enum mrb_vtype ttype, struct RClass 
 
 `mrb_obj_alloc_core` 里：`gc_debt++` → 按需推进增量 GC（`mrb_incremental_gc` / 显式的 `incremental_gc_run`）→ 从 freelist 取槽（不足时先尝试回收，再扩页）→ 用零值 `RVALUE` 初始化头部。
 
-### 9.4 头部 16 字节
+### 9.4 头部 12 字节（`sizeof(RBasic)` 因对齐为 16）
 
 ```c
 /* include/mruby/object.h:10 */
@@ -449,7 +449,8 @@ MRB_OBJ_SHAPED_P(o)  /* tt == MRB_TT_OBJECT && flags & MRB_FL_OBJ_SHAPED */
 | callinfo 初始 | 32 帧 × 48B，2x | `vm.c:35, 946` |
 | 调用深度上限 | 512（ASAN 64） | `vm.c:53` |
 | 参数打包阈值 | 15（`CALL_MAXARGS`） | `vm.c:106` |
-| 对象头 | 16 字节 | `object.h:10` |
+| 对象头字段 | 12 字节（`c` 8 + 位段 4），`sizeof(RBasic)`=16 | `object.h:10` |
+| 典型对象大小 | `RObject` 24B、`RClass`/`RHash`/`RString`/`RArray`/`RProc` 40B | 实测 `sizeof` |
 | shape 上限 | 128 个 iv | `internal.h:1010` |
 
 ## 11. 自查清单

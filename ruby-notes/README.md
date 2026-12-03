@@ -1,12 +1,16 @@
 # mruby 源码研究
 
-阅读 [mruby](https://github.com/mruby/mruby) 源码的中文笔记。目标不是复述 API，而是把**对象模型**这条主线读通：一个类是怎么被构建出来的、方法是怎么挂上去又被找到的、祖先链为什么长这样。
+阅读 [mruby](https://github.com/mruby/mruby) 源码的中文笔记。目标不是复述 API，而是把**执行链**读通：源码怎么变成字节码、字节码在哪块内存上跑、对象与方法怎么组织；最后与 CRuby 做一次实测对照。
 
 - 对照版本：**mruby 4.1.0-dev**（本机 `~/src/mruby`，commit `f601369`，2026-12-03）
 - 文中 `src/class.c:566` 这类行号**均以该 commit 为准**，跨版本会漂移
 - 官方文档：[doc/](https://github.com/mruby/mruby/tree/master/doc)、[include/mruby.h](https://github.com/mruby/mruby/blob/master/include/mruby.h)
 
-博客导读：[mruby 类是怎么构建出来的](/posts/mruby-class-building/)
+博客导读：
+
+- [mruby 类是怎么构建出来的](/posts/mruby-class-building/)
+- [mruby 是怎么跑起来的](/posts/mruby-runtime-pipeline/)
+- [mruby 与 CRuby 的 8 个大区别](/posts/mruby-vs-cruby/)
 
 ## 目录
 
@@ -19,6 +23,7 @@
 | [05-codegen-bytecode.md](./05-codegen-bytecode.md) | 作用域即 irep、`sp` 即寄存器号、`EXT` 加宽、跳转回填、`TDEF/GETIDX0` 融合、dump/reload |
 | [06-vm-stack-object.md](./06-vm-stack-object.md) | 单 value stack + callinfo 数组 + C 栈、`OP_SEND` 全流程、`OP_ENTER` 搬运、catch 表、对象构建 |
 | [07-constants-hash.md](./07-constants-hash.md) | 常量存在类 `iv` 里、irep 键常量缓存、`__const_flags__`、Hash 的 EA/IB 两态、khash、符号表 |
+| [08-mruby-vs-cruby.md](./08-mruby-vs-cruby.md) | 与 CRuby 4.0.3 的实测对照：字节码、栈、对象尺寸、GC、能力矩阵、迁移检查表、源码索引 |
 
 ## 读源码前先立五句话
 
