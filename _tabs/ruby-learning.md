@@ -5,13 +5,14 @@ order: 2
 
 # Ruby 源码研究
 
-阅读 Ruby 实现源码的中文笔记。目前主线是 **[mruby](https://github.com/mruby/mruby)**：它足够小（`src/` 约 2 万行），但对象模型、方法表、VM 调用约定、GC 与 CRuby 是同一套骨架，适合先把"类与方法"这条主线读通。
+阅读 Ruby 实现源码的中文笔记。目前主线是 **[mruby](https://github.com/mruby/mruby)**：它足够小（`src/` 约 2 万行），却包含完整的编译器、寄存器 VM、对象模型与 GC，是理解 Ruby 实现的低成本入口。七章分两条线：**对象模型**（类 / 方法 / 祖先链）与**执行管线**（Prism → 字节码 → VM → 对象与常量）。
 
 对照版本：**mruby 4.1.0-dev**（本机 `~/src/mruby`，commit `f601369`）。文中行号以该版本为准。
 
 ## 导读
 
 - [mruby 类是怎么构建出来的](/posts/mruby-class-building/) — 从 `mrb_init_class` 到 `OP_CLASS`，一条流水线的四个工位
+- [mruby 是怎么跑起来的](/posts/mruby-runtime-pipeline/) — Prism → 寄存器字节码 → 一栈一帧的 VM，附 mruby/CRuby 差异对照
 
 ## 分章笔记（仓库内）
 
@@ -20,6 +21,10 @@ order: 2
 1. [一个类是怎么被构建出来的](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/01-class.md) — `struct RClass`、启动期四层自举、`OP_CLASS` / `OP_EXEC`、metaclass、常量即命名、三个 C 入口的差异
 2. [方法表与方法查找](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/02-method.md) — `mrb_method_t` 双形态、ROM / COW 分层表、墓碑与 undef、aspec 位图、2-way 方法缓存
 3. [祖先链与 ICLASS](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/03-ancestry.md) — `include` 共享 `mt` 与去重传播、`prepend` 的 origin 节点、单例类链与 `extend`
+4. [解析与 AST](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/04-parse-ast.md) — Prism 前端、`pm_node` arena、`mrb_parser_state` 只是兼容壳、诊断链
+5. [代码生成与字节码](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/05-codegen-bytecode.md) — `sp` 即寄存器号、`EXT` 加宽、`int16` 跳转回填、`TDEF` 融合、irep 的 dump/reload
+6. [VM、栈与对象](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/06-vm-stack-object.md) — 一栈一帧数组、`OP_SEND` 全流程、`OP_ENTER` 搬运、catch 表、`Class#new` 的静态字节码
+7. [常量与哈希表](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/07-constants-hash.md) — 常量在类 `iv` 里、irep 键常量缓存、Hash 的 EA/IB 两态、khash 与符号表
 
 ## 推荐阅读顺序
 

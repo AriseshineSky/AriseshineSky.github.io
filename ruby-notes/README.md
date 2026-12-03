@@ -15,12 +15,18 @@
 | [01-class.md](./01-class.md) | `struct RClass` 布局、启动期四层自举、`class Foo < Bar` 的字节码与 VM 路径、metaclass、常量为名、C API 对照 |
 | [02-method.md](./02-method.md) | `mrb_method_t` 双形态、方法表分层（ROM / COW / tombstone）、注册路径、可见性、方法查找与 2-way 缓存 |
 | [03-ancestry.md](./03-ancestry.md) | ICLASS、`include` / `prepend` / `extend`、singleton class 链、`MRB_CLASS_ORIGIN` |
+| [04-parse-ast.md](./04-parse-ast.md) | Prism 前端、`pm_node` arena、`mrb_parser_state` 兼容壳、诊断 → `SyntaxError` |
+| [05-codegen-bytecode.md](./05-codegen-bytecode.md) | 作用域即 irep、`sp` 即寄存器号、`EXT` 加宽、跳转回填、`TDEF/GETIDX0` 融合、dump/reload |
+| [06-vm-stack-object.md](./06-vm-stack-object.md) | 单 value stack + callinfo 数组 + C 栈、`OP_SEND` 全流程、`OP_ENTER` 搬运、catch 表、对象构建 |
+| [07-constants-hash.md](./07-constants-hash.md) | 常量存在类 `iv` 里、irep 键常量缓存、`__const_flags__`、Hash 的 EA/IB 两态、khash、符号表 |
 
-## 读源码前先立三句话
+## 读源码前先立五句话
 
 1. **类是对象**：`struct RClass` 的头部就是对象头（`tt` / `c` / flags），`Class` 也只是它的一个实例。
 2. **方法不在类里，在方法表里**：`RClass.mt` 指向 `mrb_mt_tbl`，是一张 `sym → {flags, func|proc}` 表，可以分层（`next` 链）。
 3. **祖先链是 `super` 单链表**，`include` 不复制方法，而是插入一个共享 `mt` 指针的 `MRB_TT_ICLASS` 节点。
+4. **字节码是寄存器机**：`cursp()` 就是表达式栈高度，指令只带一个寄存器操作数（`a+1` 隐含第二个），操作数超过 255 用 `EXT` 前缀加宽。
+5. **运行时是"一栈一帧数组"**：一个 `mrb_value` 求值栈 + 一个 48 字节/帧的 `mrb_callinfo` 数组，Ruby 方法调用不消耗 C 栈。
 
 ## 建议阅读顺序
 
@@ -28,7 +34,8 @@
 2. `boot_defclass()` → `mrb_class_new()` → `prepare_singleton_class()`：三个构造函数读通，类就通了
 3. `vm.c` 里 `OP_CLASS` / `OP_EXEC` / `OP_DEF` 三个 case：把「语法」和「C 函数」接上
 4. `mrb_define_method_raw()` → `mt_put()` → `mrb_vm_find_method()`：注册与查找对称读
-5. 最后看 `include_module_at()` / `mrb_prepend_module()`：祖先链为什么能保持 O(1) 查找
+5. 再看 Prism → codegen：`codegen.c` 的 `switch (nint(tree))` 和 `genop_*` 就是完整的前端
+6. 最后看 `include_module_at()` / `mrb_prepend_module()`（祖先链）与 `iv_tbl` / `hash.c`（常量与 Hash）
 
 ## 怎么验证（而不是只读）
 
