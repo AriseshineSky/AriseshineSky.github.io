@@ -8,7 +8,7 @@ description: >-
   Turbo Drive / Frames / Streams / Native 选型，以及对照源码的阅读路径。
 ---
 
-> 笔记对照 [hotwired/turbo](https://github.com/hotwired/turbo)（约 **8.0.23**）与 [Turbo Handbook](https://turbo.hotwired.dev/handbook/introduction)。完整分章与速查表见仓库 [`turbo-notes/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/turbo-notes)，导航页：[Turbo 学习笔记](/turbo-learning/)。
+> 笔记对照 [hotwired/turbo](https://github.com/hotwired/turbo)（约 **8.0.23**）与 [Turbo Handbook](https://turbo.hotwired.dev/handbook/introduction)。完整分章与速查表见仓库 [`turbo-notes/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/turbo-notes)，导航页：[Turbo 学习笔记](/learning/turbo/)。
 
 ## 1. Turbo 是什么
 
@@ -151,5 +151,5 @@ src/observers/           # 链接、表单、预取…
 ## 9. 延伸阅读
 
 - 站点内分章：[`turbo-notes/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/turbo-notes)
-- 导航页：[/turbo-learning/](/turbo-learning/)
+- 导航页：[/learning/turbo/](/learning/turbo/)
 - 官方 Handbook：[Introduction](https://turbo.hotwired.dev/handbook/introduction) · [Drive](https://turbo.hotwired.dev/handbook/drive) · [Frames](https://turbo.hotwired.dev/handbook/frames) · [Streams](https://turbo.hotwired.dev/handbook/streams)

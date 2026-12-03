@@ -9,7 +9,7 @@ description: >-
   自动化 → 安全」七层递进，附 30 天四周路线与改进建议清单。
 ---
 
-> 完整分章笔记见仓库 [`pi-notes/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/pi-notes)，导航页：[Pi 学习笔记](/pi-learning/)。
+> 完整分章笔记见仓库 [`pi-notes/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/pi-notes)，导航页：[Pi 学习笔记](/learning/pi/)。
 
 ## 为什么要系统学 pi
 

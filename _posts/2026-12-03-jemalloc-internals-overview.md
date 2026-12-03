@@ -10,7 +10,7 @@ description: >-
 ---
 
 > 源码：[jemalloc/jemalloc](https://github.com/jemalloc/jemalloc)，对照 **5.2.1**（commit `ea6b3e9`）。文中行号以该版本为准。
-> 完整分章见仓库 [`jemalloc-notes/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/jemalloc-notes)，导航页：[jemalloc 源码研究](/memory-learning/)。
+> 完整分章见仓库 [`jemalloc-notes/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/jemalloc-notes)，导航页：[jemalloc 源码研究](/learning/jemalloc/)。
 
 `malloc` 只有两个函数，但把它写对很难。难点不在"拿一块内存"——一次 `mmap` 就够——而在于
 **让成千上万次任意大小的申请与释放之间，地址空间保持可复用、多线程不互相等、元数据不失控**。
@@ -221,7 +221,7 @@ region 还给 bin。这就是"分层"两个字的全部意义。
 
 ## 系列目录
 
-1. [全景：jemalloc 到底在管理什么](/memory-learning/) — 本文
+1. [全景：jemalloc 到底在管理什么](/learning/jemalloc/) — 本文
 2. [size class：把任意请求折成"标准尺寸"](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/jemalloc-notes/02-size-class.md)
 3. [arena / bin / slab：内存真正被切开的地方](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/jemalloc-notes/03-arena-bin-slab.md)
 4. [线程缓存 tcache](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/jemalloc-notes/04-tcache.md)

@@ -1,9 +1,9 @@
 ---
+title: Pi 学习笔记
 icon: fas fa-terminal
-order: 3
+order: 5
+blurb: 以 pi 官方文档为纲、结合本机配置整理的 pi 高效使用学习路线：从基本 coding 到把工作流沉淀为技能与模板。
 ---
-
-# Pi 学习笔记
 
 以 [pi 官方文档](https://github.com/earendil-works/pi)（README + `docs/` + `examples/`）为纲，结合本机实际配置整理的 pi 高效使用学习路线。目标：从「能完成基本 coding」进阶到「按官方推荐的方式高效使用」，并把自己的工作流沉淀为技能与模板。
 

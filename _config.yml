@@ -113,6 +113,9 @@ collections:
   tabs:
     output: true
     sort_by: order
+  learning:
+    output: true
+    permalink: /learning/:name/
 
 defaults:
   - scope:
@@ -133,6 +136,11 @@ defaults:
     values:
       layout: page
       permalink: /:title/
+  - scope:
+      path: ""
+      type: learning
+    values:
+      layout: page
 
 sass:
   style: compressed

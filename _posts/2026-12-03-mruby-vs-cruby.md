@@ -9,7 +9,7 @@ description: >-
 ---
 
 > 对照版本：**mruby 4.1.0-dev**（commit `f601369`，默认 gembox 构建）与 **CRuby 4.0.3**（rbenv）。文中所有尺寸、字节码、耗时均为同机实测。
-> 完整版（含源码索引）见 [`ruby-notes/08-mruby-vs-cruby.md`](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/08-mruby-vs-cruby.md)，专栏导航：[Ruby 源码研究](/ruby-learning/)。
+> 完整版（含源码索引）见 [`ruby-notes/08-mruby-vs-cruby.md`](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/08-mruby-vs-cruby.md)，专栏导航：[Ruby 源码研究](/learning/ruby/)。
 
 同一个语言规范，两个实现走了很远的两条路。下面按"影响最大"排序。
 

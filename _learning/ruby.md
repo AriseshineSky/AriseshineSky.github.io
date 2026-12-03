@@ -1,9 +1,9 @@
 ---
+title: Ruby 源码研究
 icon: fas fa-gem
 order: 2
+blurb: 以 mruby 为主线读 Ruby 实现：对象模型与执行管线两条线、七个章节，对照 mruby 4.1.0-dev 源码逐行核对。
 ---
-
-# Ruby 源码研究
 
 阅读 Ruby 实现源码的中文笔记。目前主线是 **[mruby](https://github.com/mruby/mruby)**：它足够小（`src/` 约 2 万行），却包含完整的编译器、寄存器 VM、对象模型与 GC，是理解 Ruby 实现的低成本入口。七章分两条线：**对象模型**（类 / 方法 / 祖先链）与**执行管线**（Prism → 字节码 → VM → 对象与常量）。
 

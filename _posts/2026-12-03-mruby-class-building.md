@@ -10,7 +10,7 @@ description: >-
 ---
 
 > 源码：[mruby/mruby](https://github.com/mruby/mruby)，对照本机 `~/src/mruby` 的 **4.1.0-dev**（commit `f601369`，2026-12-03）。文中行号均以该版本为准。
-> 完整分章见仓库 [`ruby-notes/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/ruby-notes)，导航页：[Ruby 源码研究](/ruby-learning/)。
+> 完整分章见仓库 [`ruby-notes/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/ruby-notes)，导航页：[Ruby 源码研究](/learning/ruby/)。
 
 读 mruby 的 `class` 实现，最容易迷路的地方是：`src/class.c` 有六千多行，`mrb_define_class`、`mrb_class_new`、`boot_defclass`、`prepare_singleton_class`、`mrb_vm_define_class` 长得都像"建类"。其实它们是一条流水线上的不同工位。
 

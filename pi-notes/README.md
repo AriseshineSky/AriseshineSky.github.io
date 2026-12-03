@@ -1,6 +1,6 @@
 # Pi 高效使用学习笔记
 
-以 [pi 官方文档](https://github.com/earendil-works/pi)（README + `docs/`）为纲，面向「已能完成基本 coding、想系统掌握官方推荐用法」的用户整理的学习路线。配套导读博文与导航页见站点「[Pi 学习笔记](/pi-learning/)」。
+以 [pi 官方文档](https://github.com/earendil-works/pi)（README + `docs/`）为纲，面向「已能完成基本 coding、想系统掌握官方推荐用法」的用户整理的学习路线。配套导读博文与导航页见站点「[Pi 学习笔记](/learning/pi/)」。
 
 ## 目录
 

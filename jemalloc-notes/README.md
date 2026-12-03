@@ -68,8 +68,8 @@ make -j"$(nproc)"
 
 | 专栏 | 关注点 |
 |------|--------|
-| [Ruby 源码研究](/ruby-learning/) | 语言运行时的对象模型与 GC |
-| [Turbo 学习笔记](/turbo-learning/) | 前端框架的分层与事件 |
+| [Ruby 源码研究](/learning/ruby/) | 语言运行时的对象模型与 GC |
+| [Turbo 学习笔记](/learning/turbo/) | 前端框架的分层与事件 |
 | **jemalloc 源码研究** | 进程级内存分配器的分层账本 |
 
 后续可扩展：`glibc malloc`（ptmalloc）对照、`tcmalloc` 的 central free list、Linux THP 与 `madvise` 行为、`MADV_DONTNEED` 对 RSS 的实际影响、以及 jemalloc 5.3+ 的 HPA（hugepage arena）。

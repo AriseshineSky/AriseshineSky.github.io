@@ -1,0 +1,57 @@
+# CRuby 源码笔记
+
+读 [CRuby](https://github.com/ruby/ruby)（`ruby/ruby`）实现的中文笔记。和本博客的 [mruby 笔记](../ruby-notes/README.md) 互补：mruby 用来把对象模型读薄，CRuby 用来看"真家伙"怎么在兼容性、性能、实验特性之间取舍。
+
+- 对照版本：**CRuby master**，`ruby 4.1.0dev (2026-11-02T08:40:53Z master e83592ba14)`（本机 `~/src/ruby`）
+- 文中 `box.c:406`、`internal/class.h:393` 这类行号**均以该 commit 为准**，换版本会漂移
+- 官方文档：源码内 `doc/language/*.md`、`NEWS.md`
+
+博客导读：[Ruby::Box：进程内的命名空间隔离](/posts/ruby-box-namespace/)
+
+## 目录
+
+| 文档 | 内容 |
+|------|------|
+| [01-box.md](./01-box.md) | `Ruby::Box` 的实现：`rb_classext_t.box` 与 `box_classext_tbl` 的写时复制、`def->box` 与 `current_box_on_cfp` 的帧级判定、常量/方法查找与缓存失效、per-box 全局变量与 require 状态、原生扩展的每 box 拷贝、代价清单 |
+
+## 阅读前先立四句话
+
+1. **box 隔离的是定义空间，不是堆**。对象共享一个 GC 堆；被隔离的是"这个名字在这里解析成什么"。
+2. **类定义早就是间接的**：`struct RClass` 只有对象头，真正的定义在 `rb_classext_t` 里。box 只是给 classext 加了一个"属于哪个 box"的维度。
+3. **写时复制**：内建类在 master box 里创建、默认可共享；某个 box 第一次改写它时，复制一份 classext 挂进 `box_classext_tbl`。
+4. **box 是代码的属性**：方法帧看 `cme->def->box`，TOP 帧看栈上的 `VM_ENV_BOX`。所以同一个线程里可以同时存在多个 box。
+
+## 怎么验证
+
+```bash
+cd ~/src/ruby
+make -j"$(nproc)"
+RUBY_BOX=1 ./ruby -W:no-experimental -e 'p Ruby::Box.current, Ruby::Box.enabled?'
+```
+
+- `RUBY_BOX=1` 只在进程启动时生效；其他值等于关闭（`box.c:1096`）。
+- 想看每个 box 的 classext，需要 `RUBY_DEBUG=1` 构建，然后调用 `dump_classext(String)`（`box.c:1230` 起）。
+- 章节里的四段实验都写了完整脚本与真实输出，可直接复制运行。
+
+## 章节涉及的源码位置
+
+| 主题 | 文件 | 入口 |
+|------|------|------|
+| box 结构与生命周期 | `box.c`、`internal/box.h` | `box_initialize`（`box.c:406`）、`rb_box_eval`（`:980`）、`rb_initialize_mandatory_boxes`（`:1016`） |
+| classext 与 COW | `internal/class.h`、`class.c` | `RCLASS_EXT_READABLE`（`internal/class.h:393`）、`rb_class_duplicate_classext`（`class.c:329`） |
+| 帧级 box | `vm.c`、`vm_core.h`、`method.h` | `current_box_on_cfp`（`vm.c:3423`）、`VM_ENV_BOX`（`vm_core.h:1712`） |
+| 方法定义与失效 | `vm_method.c` | `def->box`（`:1228`）、`clear_method_cache_by_id_in_class`（`:462`） |
+| 全局变量 | `variable.c` | `gvar_use_box_tbl`（`:1052`） |
+| require / 扩展 | `load.c`、`box.c` | `rb_provide`（`load.c:717`）、`rb_box_local_extension`（`box.c:877`） |
+
+## 后续可扩展
+
+对象形状（shape）与 ivar 布局、GC 的写屏障与 box（`gc.c` 里的 `gc_mark_classext_*`）、
+`RubyVM::InstructionSequence` 与 box 的边界、Ractor 与 box 能否共存、
+以及 `cc_tbl` 移出 classext 之后（`doc/language/box.md:351` 的 TODO）COW 频率会降到什么程度。
+
+## 维护
+
+- 行号绑定 `e83592ba14`；升级版本后每章开头与正文里的 `file:line` 需要一起重核。
+- 每章末尾有「自测」与「延伸」，新增章节时保持这个结构。
+- 实验代码直接写在章节里，能复制粘贴跑；修改章节时请一并重跑实验。

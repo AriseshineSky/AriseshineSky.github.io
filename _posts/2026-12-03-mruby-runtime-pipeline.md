@@ -10,7 +10,7 @@ description: >-
 ---
 
 > 源码：[mruby/mruby](https://github.com/mruby/mruby)，对照本机 `~/src/mruby` 的 **4.1.0-dev**（commit `f601369`，2026-12-03）。行号均以该版本为准。
-> 完整分章见仓库 [`ruby-notes/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/ruby-notes)，导航页：[Ruby 源码研究](/ruby-learning/)。
+> 完整分章见仓库 [`ruby-notes/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/ruby-notes)，导航页：[Ruby 源码研究](/learning/ruby/)。
 
 上一篇只拆了"类是怎么构建的"。这一篇顺着执行链再走一遍：一行 Ruby 源码怎么变成 AST、又怎么变成字节码、最后在哪块内存上跑起来。
 

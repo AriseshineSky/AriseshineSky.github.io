@@ -64,7 +64,15 @@ module Jekyll
       "wiki" => "/archives/",
       "search" => "/",
       "posts" => "/",
-      "atom.xml" => "/feed.xml"
+      "atom.xml" => "/feed.xml",
+      # Per-series sidebar tabs were folded into the /learning/ hub
+      # (_learning/ collection); old tab URLs keep working here.
+      "gitlab-learning" => "/learning/gitlab/",
+      "ruby-learning" => "/learning/ruby/",
+      "memory-learning" => "/learning/jemalloc/",
+      "pi-learning" => "/learning/pi/",
+      "turbo-learning" => "/learning/turbo/",
+      "cruby-learning" => "/learning/cruby/"
     }.freeze
 
     def generate(site)

@@ -1,9 +1,9 @@
 ---
+title: Turbo 学习笔记
 icon: fas fa-bolt
-order: 3
+order: 6
+blurb: 对照 hotwired/turbo 源码与 Turbo Handbook 的中文总结：Drive / Frames / Streams 三层模型、事件与 JS API、源码阅读地图。
 ---
-
-# Turbo 学习笔记
 
 阅读 [hotwired/turbo](https://github.com/hotwired/turbo) 与 [Turbo Handbook](https://turbo.hotwired.dev/handbook/introduction) 时的中文总结，对照本地源码 `~/src/turbo`（约 8.0.x）。
 

@@ -1,9 +1,9 @@
 ---
+title: jemalloc 源码研究
 icon: fas fa-memory
-order: 3
+order: 4
+blurb: 以 jemalloc 5.2.1 源码为纲的内存管理主线：一次 malloc / free 经过的六层结构、碎片与 RSS 表现、调优与排错。
 ---
-
-# jemalloc 源码研究
 
 以 [jemalloc 5.2.1](https://github.com/jemalloc/jemalloc/tree/5.2.1) 源码为纲的中文笔记。目标是把 **内存管理** 这条主线读通：一次 `malloc` 经过哪几层、`free` 之后内存去了哪、碎片和 RSS 为什么这样表现。选 5.2.1 而不是最新版，是因为它的 arena / bin / slab / tcache / extent 结构最经典，没有被 HPA（hugepage arena）、PA/psset 等新子系统打散。
 
