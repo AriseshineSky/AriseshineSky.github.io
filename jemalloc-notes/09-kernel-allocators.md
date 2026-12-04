@@ -292,7 +292,7 @@ GFP flags 是内核内存的"语气词"，选错就会在原子上下文里睡�
 | 粒度 | 2 MiB（PUD 级 1 GiB 需显式开启） | 2 MiB / 1 GiB，按池分配 |
 | 来源 | 缺页时直接分配；或 `khugepaged` 后台合并 | 专用池，永远现成 |
 | 失败行为 | 静默退回 4 KiB | 分配失败/`SIGBUS`（映射时） |
-| 可否 swap | 可以（拆成 4 KiB 再换出） | 不能（老内核），现在支持 |
+| 可否 swap | 可以（拆成 4 KiB 再换出） | 历史上不可换出，所以必须预留 |
 | 典型用户 | 几乎所有 Linux 桌面/服务 | 数据库（Oracle/PG 大页）、DPDK |
 
 本机 `THP=always`，所以第 8 章所有匿名分配"自动"就是 2 MiB 页。三条工程现实：
@@ -336,7 +336,7 @@ slab 2497032328          # = 上两项之和
 | `PageTables` | `pagetables` | 一致 |
 | `KernelStack` | `kernel_stack` | 一致 |
 
-**`memory.current` = `anon` + `file` + `kernel`（含 `slab`/`pagetables`/`percpu`/`vmalloc`）+ `shmem` 等**，
+**`memory.current` ≈ `anon` + `file`（含 `shmem`）+ `kernel`（含 `slab`/`pagetables`/`percpu`/`vmalloc`/`kernel_stack`）**，
 也就是说**容器的内存账里包含 slab 和页表**。这条最容易被误读：
 
 - 一个 Java 容器 `memory.current` 涨了 200 MiB，而堆只涨了 50 MiB，剩下的往往是

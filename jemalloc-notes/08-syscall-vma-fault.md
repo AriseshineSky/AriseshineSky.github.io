@@ -86,7 +86,7 @@ $ ./e16
 
 | 接口 | 语义 | 返回 |
 |---|---|---|
-| `brk(addr)` | 把堆顶设成 `addr`（实际会按 `brk_rnd()` 随机化） | 0 / -1 |
+| `brk(addr)` | 把堆顶设成 `addr`（实际会按 ASLR 规则做页对齐与随机化） | 0 / -1 |
 | `sbrk(delta)` | 相对移动，`sbrk(0)` 只是读当前堆顶 | 旧堆顶 |
 
 三条硬限制决定了它的命运：
@@ -219,7 +219,7 @@ mmap -> 0x7ff72cc00000 (512 MiB)
 
 四句话读完这条时间线：
 
-1. `mmap` 只花 **64 kB**（页表都没建），`VmSize` 涨 512 MiB。
+1. `mmap` 之后 `VmRSS` 只涨了 **64 kB**，页表都还没建，`VmSize` 却涨了 512 MiB。
 2. `for (i += 4096) p[i] = 1` 每页只写 1 字节，RSS 却涨满 **526192 kB**——
    因为本机 `THP=always`，第一次碰到的那一页连带分配 2 MiB 大页，`AnonHugePages` 全额。
 3. `MADV_DONTNEED` 让 RSS 立刻回到 1904 kB，但 `VmSize` 不变。

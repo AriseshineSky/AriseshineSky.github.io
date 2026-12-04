@@ -219,6 +219,33 @@ region 还给 bin。这就是"分层"两个字的全部意义。
 返回假——整条快路径失效。同一个 gdb 计数实验，release 构建是 `slowM=1/64`，debug 构建
 是 `slowM=64/64`，差了整整一个数量级。
 
+## 七、往下再走一层：它脚下的内核
+
+到这里，`malloc` 的四层结构已经走完。但"内存管理"还有两段没讲：**它向谁要页**，以及**出了问题怎么查**。
+补上的三个章节里，最值得先知道的几个实测结论：
+
+- `mmap` 512 MiB 只花 64 kB（建 VMA，实测 1.7 µs），`VmRSS` 一动不动；要等第一次访问触发缺页
+  才真正分配。`malloc(64)+free` 5.7 ns vs `mmap+munmap` 1.7 µs——这就是分配器存在的全部理由。
+- `THP=always` 下抹 64 MiB 只有 **34 次**缺页（关掉是 16384 次），但一个 4 KiB 的写会占满 2 MiB：
+  实测算到一个 512 MiB 的映射 `AnonHugePages` 全额 524288 kB。
+- 页表本身是内存：64 GiB 地址空间每 2 MiB 只碰一页，用户数据 128 MiB，`VmPTE` 也是 128 MiB。
+  "堆很大但用得稀疏"的进程，RSS 里一半可能是页表。
+- `fork` 之后 `Pss` 才是真相：父子各 32 MiB（共享 64 MiB），子进程写满每页后 `Pss` 回到全额。
+  Rails/Redis 的 fork 模型能不能省内存，只能看这个指标。
+- `MADV_DONTNEED` 立刻掉 RSS（264 MB → 2 MB），`MADV_FREE` 只打标记（RSS 不动）：
+  所有"归还内存"策略的分水岭。
+- 内核只有两种分配器：buddy（按 2 的幂分裂/合并的连续页）与 slab/slub（内核对象）。
+  抹 4 GiB 内存会把 `Normal` 区的 order-9 块从 154 块吃到 0，`munmap` 后碎页回来了但高阶块拼不回去。
+- 容器的 `memory.current` 包含 slab 与页表；"RSS 涨了但堆没涨"的三种常见答案是 page cache、
+  页表、THP。`Slab` 涨不叫泄漏，`SUnreclaim` 单调涨才叫泄漏。
+- 同样的"400 MiB 分配完再全 free"：glibc 不 trim 就一直挂着 411 MB，`malloc_trim(0)` 后 2 MB；
+  jemalloc 默认 `dirty_decay_ms:10000` 保留 127 MB，设成 0 后 4.9 MB。
+
+详细推导与可复现实验见仓库内的后三章：
+[系统调用层](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/jemalloc-notes/08-syscall-vma-fault.md)、
+[内核侧分配](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/jemalloc-notes/09-kernel-allocators.md)、
+[工程实践](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/jemalloc-notes/10-fragmentation-tuning.md)。
+
 ## 系列目录
 
 1. [全景：jemalloc 到底在管理什么](/learning/jemalloc/) — 本文
@@ -228,6 +255,9 @@ region 还给 bin。这就是"分层"两个字的全部意义。
 5. [extent 与元数据](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/jemalloc-notes/05-extent-metadata.md)
 6. [一次 malloc / free 的完整旅程](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/jemalloc-notes/06-alloc-free-path.md)
 7. [调优与排错](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/jemalloc-notes/07-tuning-debug.md)
+8. [系统调用层：mmap、brk、缺页与 COW](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/jemalloc-notes/08-syscall-vma-fault.md)
+9. [内核侧：buddy、slab/slub、page cache 与 cgroup](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/jemalloc-notes/09-kernel-allocators.md)
+10. [工程实践：碎片、泄漏、选型与调优](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/jemalloc-notes/10-fragmentation-tuning.md)
 
 ## 复现环境
 
