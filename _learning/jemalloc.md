@@ -10,6 +10,7 @@ blurb: 以 jemalloc 5.2.1 源码为纲、下探到 Linux 内核的内存主線�
 ## 导读
 
 - [jemalloc 内存管理全景](/posts/jemalloc-internals-overview/) — 分发器要解决的四个矛盾、三板斧、六层单位与源码地图
+- [malloc 如何管理内存：glibc 2.44 的一条完整路径](/posts/malloc-memory-management-glibc/) — 对照组：chunk 头、128 个 bin、动态 mmap 阈值、8×CPU arena，以及 2.44 里 fastbin 的消失与 tcache 深度翻倍
 
 ## 分章笔记（仓库内）
 
