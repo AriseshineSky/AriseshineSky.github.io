@@ -20,8 +20,8 @@
 - 同一个设计在两层复用：**size class / 线程（CPU）本地缓存 / slab(span) / 账本 / 衰减归还**；
 - "RSS 不降"有四种真相：**碎片、未衰减的缓存、page cache、THP**，四者判据完全不同；
 - 实测：glibc 400 MiB 全部 `free` 后 RSS 仍 411 MB，`malloc_trim(0)` 后 2 MB；
-- 实测：jemalloc 默认 `dirty_decay_ms:10000` 下同样场景保留 127 MB，`dirty_decay_ms:0` 后 4.9 MB；
-- 实测：8 线程各 200k×128 B 的存活数据，glibc 239.7 MB vs jemalloc 223.2 MB（约 7% 差）；
+- 实测：jemalloc 默认 `dirty_decay_ms:10000` 下同样场景保留 127 MB，`dirty_decay_ms:0` 后 5.1 MB；
+- 实测：8 线程各 200k×128 B 的存活数据，glibc 239.8 MB vs jemalloc 229.2 MB（约 5% 差）；
 - 泄漏排查的正确顺序是**先分类（anon/file/slab/页表）、再定位分配点**，工具是最后一步；
 - 选型的原则不是"谁最快"，而是"谁的可观测性和归还可控"；
 - 值得进配置的开关不到十个，其余都是噪声。
@@ -98,10 +98,10 @@ cat /proc/self/smaps_rollup
 量法：写个 slab 模拟器，直接算（本机 `e10_userspace_slab.c`，64 B 对象、4 KiB slab）：
 
 ```console
-$ ./e10
+$ ./e10_userspace_slab
 allocs=100 slabs=2 slab_bytes=8192 user_bytes=6400 overhead=28.0%
-obj[0]=0x7f94b0766040 obj[1]=0x7f94b0766080 stride=64
-obj[15]=0x7f94b0766400 obj[16]=0x7f94b0766440 (跨 slab)
+obj[0]=0x7f8292932040 obj[1]=0x7f8292932080 stride=64
+obj[63]=0x7f8292933000 obj[64]=0x7f8292930040 (跨 slab)
 ```
 
 100 个 64 B 对象实际要 2 个 slab（8192 B），28% 是"最后一个 slab 没装满"造成的——
@@ -118,8 +118,8 @@ obj[15]=0x7f94b0766400 obj[16]=0x7f94b0766440 (跨 slab)
 实测（`e11_trim.c`，6400 × 64 KiB = 400 MiB，全部低于 glibc 的 `M_MMAP_THRESHOLD`，走堆）：
 
 ```console
-$ ./e11                                     # glibc
-allocated 400 MiB (64 KiB x 6400) : RSS=411652 kB
+$ ./e11_trim                                # glibc
+allocated 400 MiB : RSS=411456 kB
 all freed         : RSS=411784 kB           # 一块都没还
 malloc_trim(0)    : 1
 after trim        : RSS=2088 kB             # 一次 trim 全还
@@ -156,18 +156,18 @@ after trim        : RSS=2088 kB             # 一次 trim 全还
 实测三种分配器在同一段"400 MiB 分配完再全部 free"的代码上的行为：
 
 ```console
-$ ./e11                                     # glibc，默认
-allocated 400 MiB : RSS=411652 kB
+$ ./e11_trim                                     # glibc，默认
+allocated 400 MiB : RSS=411456 kB
 all freed         : RSS=411784 kB
 after trim        : RSS=2088 kB
 
-$ LD_PRELOAD=/tmp/jemalloc-rel/lib/libjemalloc.so ./e11     # jemalloc 默认 decay=10s
-allocated 400 MiB : RSS=439708 kB
-all freed         : RSS=127412 kB           # 已经还了一部分（大 extent 直接归还）
-after trim        : RSS=127412 kB           # malloc_trim 对 jemalloc 是 no-op（返回 0）
+$ LD_PRELOAD=/tmp/jemalloc-rel/lib/libjemalloc.so ./e11_trim   # jemalloc 默认 decay=10s
+allocated 400 MiB : RSS=439696 kB
+all freed         : RSS=127508 kB           # 已经还了一部分（大 extent 直接归还）
+after trim        : RSS=127508 kB           # malloc_trim 对 jemalloc 是 no-op（返回 0）
 
-$ LD_PRELOAD=... MALLOC_CONF=dirty_decay_ms:0 ./e11        # 立刻衰减
-all freed         : RSS=4952 kB
+$ LD_PRELOAD=... MALLOC_CONF=dirty_decay_ms:0 ./e11_trim       # 立刻衰减
+all freed         : RSS=5076 kB
 ```
 
 三个数字讲了三件事：
@@ -179,17 +179,30 @@ all freed         : RSS=4952 kB
 3. **`malloc_trim` 不是通用解**：它是 glibc 的私有接口，jemalloc 返回 0（no-op）。
    跨分配器的正确做法是调各自的衰减参数，或者干脆不管（RSS 稳态不是问题）。
 
-再看"存活数据"场景（8 线程各分配 200k × 128 B = 25 MiB 并保持存活）：
+再看"存活数据"场景（8 线程 × 200k × 128 B ≈ 195 MB 用户数据，全部保持存活）：
 
 ```console
-$ ./e12b 8 0                        # glibc：200 MiB 用户数据 -> RSS 239724 kB
-$ LD_PRELOAD=/tmp/jemalloc-rel/lib/libjemalloc.so ./e12b 8 0
-                                    # jemalloc：200 MiB 用户数据 -> RSS 223160 kB
+$ ./e12_arena 8 0                                             # glibc：RSS=239800 kB
+$ LD_PRELOAD=/tmp/jemalloc-rel/lib/libjemalloc.so ./e12_arena 8 0
+                                                              # jemalloc：RSS=229208 kB
+$ LD_PRELOAD=/usr/lib/libjemalloc.so ./e12_arena 8 0           # 发行版 5.3.1：227612 kB
+$ MALLOC_ARENA_MAX=2 ./e12_arena 8 0                           # glibc 限 arena：239764 kB
 ```
 
-存活数据下 **jemalloc 的元数据与碎片开销比 glibc 低约 7%**（223 vs 240 MB）。
+存活数据下 **jemalloc 的元数据与碎片开销比 glibc 低约 5%**（228 vs 240 MB）。
 这不是"jemalloc 一定更省"，而是"这个负载（大量小对象 + 多线程 + 全部存活）恰好打到
-glibc 每线程 arena 的碎片弱点"。换个负载（大量短命大块）结论可能反过来。
+glibc 每线程 arena 的碎片弱点"。换个负载（大量短命大块）结论可能反过来，
+`MALLOC_ARENA_MAX` 在这个负载上也几乎不起作用（碎片在 arena 内部，不在 arena 之间）。
+
+线程结束时**全部 free** 的对比更有意思：
+
+```console
+$ ./e12_arena 8 1                                             # glibc：RSS=15828 kB
+$ LD_PRELOAD=/tmp/jemalloc-rel/lib/libjemalloc.so ./e12_arena 8 1   # jemalloc：23184 kB
+```
+
+glibc 这一次反而降得更低——因为它会在 `free` 时收缩顶 chunk、线程退出时归还整个 heap；
+jemalloc 则按 `dirty_decay_ms` 的节奏慢慢还。**"谁省内存"必须绑定具体负载，否则只是信仰。**
 
 ## 10.5 泄漏排查：先分类，再定位，最后上工具
 

@@ -21,11 +21,11 @@
 - `mmap` 的四个象限（匿名/文件 × 私有/共享）各自的写时行为；
 - 内存不是 `mmap` 时分配的，而是**缺页时**分配的：匿名缺页、文件缺页、COW 缺页三条路径；
 - THP 把 16384 次缺页压成 34 次，代价是 2 MiB 粒度的浪费（实测 `AnonHugePages` 全额 512 MiB）；
-- 文件映射的缺页有 `fault-around`：一次缺页顺手映射 16 页（64 KiB），所以 64 MiB 顺序 touch 只有 1024 次缺页；
+- 文件映射的缺页有 `fault-around`：一次缺页顺手映射 16 页（64 KiB），所以 64 MiB 顺序 touch 只有约 1029 次缺页；
 - PSS 是"共享页按使用者数量均摊"的口径，是判断 COW 是否真的发生过的唯一简单办法；
 - 页表本身也是内存：64 GiB 稀疏触碰换来 128 MiB 页表；
 - `MADV_DONTNEED` 立刻丢页（RSS 立刻掉），`MADV_FREE` 只打标记（RSS 不动）；
-- 系统调用层的成本量级：`malloc/free` 5.7 ns，`mmap+munmap` 1.7 µs，多出来的部分几乎全是内核簿记与 TLB shootdown。
+- 系统调用层的成本量级：`malloc/free` 约 8 ns，`mmap+munmap` 约 1.4 µs，多出来的部分几乎全是内核簿记与 TLB shootdown。
 
 ## 8.1 地址空间是一组 VMA，不是一个堆
 
@@ -61,7 +61,7 @@ $ ./e14
 VMA 合并（`vma_merge()`，`mm/mmap.c`）：
 
 ```console
-$ ./e14 | tail -1
+$ ./e14_maps_vma | tail -1
 after 1000 mmap(4K): total VMAs = 26
 ```
 
@@ -69,10 +69,10 @@ after 1000 mmap(4K): total VMAs = 26
 **VMA 数量的敌人不是 mmap 次数，而是权限切分**：
 
 ```console
-$ ./e16
-1 个 256 MiB 映射        : VMAs=26
-每隔一页 mprotect PROT_READ: VMAs=65561  (32768 个 4 KiB 页, 每页一次 syscall)
-还能 mmap 吗: 成功
+$ ./e16_vma_explode
+1 x 256 MiB mapping        : VMAs=26
+32768 x mprotect(PROT_READ)   : VMAs=65561
+another mmap(4K)           : ok
 ```
 
 2 万页的映射，每隔一页改一次权限，VMA 从 1 个炸成 65561 个。本机 `vm.max_map_count = 1048576`
@@ -101,7 +101,7 @@ jemalloc 完全不用 `brk`，所有内存都通过 `mmap` 的 extent 拿。
 实测一次 `malloc(1 KiB)` / `malloc(1 MiB)` / `malloc(32 MiB)` 的系统调用轨迹：
 
 ```console
-$ strace -e trace=brk,mmap,munmap ./e3
+$ strace -e trace=brk,mmap,munmap ./e03_brk_vs_mmap
 brk(NULL)                                = 0x5565f913c000
 brk(0x5565f915d000)                      = 0x5565f915d000     # 主 arena 长 132 KiB
 mmap(NULL, 1052672, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f7ad2eca000
@@ -119,15 +119,18 @@ munmap(0x7f7ad0bff000, 33558528)         = 0                         # free(32 M
 成本量级（本机，`-O0`，100 万次）：
 
 ```console
-$ ./e15
-malloc(64)+free            :     5.7 ns/op
-mmap(4K)+munmap            :  1722.1 ns/op
-mmap(4K)+touch+munmap      :  2734.8 ns/op
-brk(+4K)                   :   279.6 ns/op  (只增不减)
+$ ./e15_syscall_cost
+malloc(64)+free           :     7.8 ns/op
+mmap(4K)+munmap           :  1424.2 ns/op
+mmap(4K)+touch+munmap     :  2537.9 ns/op
+brk(+4K)                  :   286.6 ns/op
 ```
 
-`malloc/free` 5.7 ns，`mmap/munmap` 1.7 µs——**差 300 倍**。这就是"分配器存在的全部理由"：
-把 2 µs 的内核簿记摊到 5.7 ns 的用户态操作上。而 `touch` 多出来的 1 µs 就是一次缺页 +
+（多次运行的噪声在 ±30% 内：`malloc/free` 5.7~7.8 ns，`mmap+munmap` 1.4~1.7 µs。
+绝对值不重要，量级差才是结论。）
+
+`malloc/free` 约 6~8 ns，`mmap/munmap` 约 1.4~1.7 µs——**差 200 倍以上**。这就是"分配器存在的全部理由"：
+把 1.4 µs 的内核簿记摊到 8 ns 的用户态操作上。而 `touch` 多出来的 1 µs 就是一次缺页 +
 4 KiB 清零。
 
 ## 8.3 mmap 家族：参数、四象限与内核路径
@@ -208,55 +211,72 @@ do_mmap()                     mm/mmap.c
 ### 实测：512 MiB 的 mmap 什么时候变成 RSS
 
 ```console
-$ ./e1
-[start                ] VmSize 3028 kB  VmRSS 1840 kB   AnonHugePages 0 kB
+$ ./e01_mmap_rss          # 精简显示：VmSize / VmRSS / AnonHugePages
+[start               ] VmSize 3028 kB  VmRSS 1840 kB   AnonHugePages 0 kB
 mmap -> 0x7ff72cc00000 (512 MiB)
-[after mmap           ] VmSize 527316 kB VmRSS 1904 kB  AnonHugePages 0 kB
-[after touch          ] VmSize 527316 kB VmRSS 526192 kB AnonHugePages 524288 kB
-[after DONTNEED       ] VmSize 527316 kB VmRSS 1904 kB  AnonHugePages 0 kB
-[after munmap         ] VmSize 3028 kB   VmRSS 1904 kB  AnonHugePages 0 kB
+[after mmap          ] VmSize 527316 kB VmRSS 1904 kB  AnonHugePages 0 kB
+[after touch         ] VmSize 527316 kB VmRSS 526192 kB AnonHugePages 524288 kB
+[after DONTNEED      ] VmSize 527316 kB VmRSS 1904 kB  AnonHugePages 0 kB
+[after munmap        ] VmSize 3028 kB   VmRSS 1904 kB  AnonHugePages 0 kB
 ```
 
 四句话读完这条时间线：
 
-1. `mmap` 之后 `VmRSS` 只涨了 **64 kB**，页表都还没建，`VmSize` 却涨了 512 MiB。
+1. `mmap` 之后 `VmRSS` 只涨了 **64 kB**，页表都还没建，`VmSize` 却涨 512 MiB。
 2. `for (i += 4096) p[i] = 1` 每页只写 1 字节，RSS 却涨满 **526192 kB**——
-   因为本机 `THP=always`，第一次碰到的那一页连带分配 2 MiB 大页，`AnonHugePages` 全额。
+   因为当时 `THP=always` 且系统里还有 order-9 连续块，第一次碰到的那一页连带分配 2 MiB 大页，
+   `AnonHugePages` 全额。
 3. `MADV_DONTNEED` 让 RSS 立刻回到 1904 kB，但 `VmSize` 不变。
 4. `munmap` 才把 `VmSize` 还回去。
 
-### 实测：THP 把缺页次数压掉三个数量级
+### 实测：THP 把缺页次数压掉三个数量级（以及它失效的样子）
 
 ```console
-$ ./e6                    # 64 MiB 匿名映射，memset 全写
-THP always   faults=34     AnonHugePages=65536 kB
-  madvise(NOHUGEPAGE) = 0
+$ ./e06_thp_faults        # 64 MiB 匿名映射，memset 全写；这一次系统里还有 order-9 块
+THP on       faults=34     AnonHugePages=65536 kB
 NOHUGEPAGE   faults=16384  AnonHugePages=0 kB
 ```
 
 64 MiB / 4 KiB = 16384 次缺页 vs 34 次。缺页成本（含清零）本机实测：
 
 ```console
-$ ./e17
-THP=always       1024 MiB:  133.51 ms,  509.3 ns/4K-touch
-NOHUGEPAGE       1024 MiB:  247.97 ms,  945.9 ns/4K-touch
-THP=always       4096 MiB:  761.93 ms,  726.6 ns/4K-touch
+$ ./e17_fault_cost        # 每 4 KiB 触碰一次 1 GiB；这一轮 THP 仍然生效
+THP on       1024 MiB:  133.51 ms,  509.3 ns/4K-touch
+NOHUGEPAGE   1024 MiB:  247.97 ms,  945.9 ns/4K-touch
 ```
 
 每页摊到 509 ns vs 946 ns：收益来自"清零的块更大、页表项少 512 倍、TLB 命中"，而不是神秘加速。
 代价在 8.6 与第 9 章：碎片、RSS 峰值、`AnonHugePages` 一旦分配就不好退。
 
+**同一个二进制、同一台机器，几小时之后跑出完全不同的数字**（系统被前面的实验吃干净了 order-9）：
+
+```console
+$ grep Normal /proc/buddyinfo
+Node 0, zone   Normal  16707  2779  4351  3791  1475  580   89   12   0    0    0
+$ ./e06_thp_faults
+THP on       faults=16388  AnonHugePages=0 kB     # 退回 4 KiB，是 34 次的 480 倍
+NOHUGEPAGE   faults=16384  AnonHugePages=0 kB
+$ ./e17_fault_cost
+THP on       1024 MiB:  250.07 ms,  953.9 ns/4K-touch   # 收益消失
+NOHUGEPAGE   1024 MiB:  244.70 ms,  933.5 ns/4K-touch
+```
+
+这就是生产里"THP 时好时坏"的真面目：`/proc/vmstat` 的 `thp_fault_fallback` 在涨、
+`AnonHugePages` 在跌，而 `THP=always` 这个设置看起来毫发无伤（详见第 9 章 §9.4、§9.10）。
+
 ### 实测：文件缺页有 fault-around
 
 ```console
-$ ./e4 blob.bin mmap-priv      # 64 MiB 文件，每 4 KiB touch 一次
-[minflt=90] -> [after mmap+touch: minflt=1140]
+$ ./e04_fault_counts blob.bin mmap-priv    # 64 MiB 文件，每 4 KiB touch 一次
+mmap-priv, sz=64 MiB, sum=5599
+[after mmap+touch        ] faults=+1029
+[end                     ] faults=+1029
 ```
 
-64 MiB 只需要 **1024** 次缺页，因为 `fault_around_bytes` 默认 64 KiB：
+64 MiB 只需要 **1029** 次缺页，因为 `fault_around_bytes` 默认 64 KiB：
 一次缺页顺手把周围 16 页都映射上（`do_fault_around()`）。所以文件映射顺序读的缺页次数
-比页数少 16 倍。对比 `read()`：同样 64 MiB，`minflt` 从 90 涨到 127——
-`read()` 走的是内核 `copy_to_user`，落在用户 buffer 上，THP 下 32 个大页就够。
+比页数少 16 倍。对比 `read()`：同样 64 MiB，THP 生效时 `minflt` 只涨 **37**（32 个大页就够），
+THP 失效后涨 **16390**——同一段代码，两种世界。
 
 ## 8.5 COW 与 PSS：fork 之后内存去哪了
 
@@ -266,11 +286,11 @@ $ ./e4 blob.bin mmap-priv      # 64 MiB 文件，每 4 KiB touch 一次
 实测（父进程 64 MiB 私有堆，`fork` 后子进程每页写 1 字节）：
 
 ```console
-$ ./e2
-[parent before fork      ] Rss 67504 kB  Pss 65693 kB  Shared_Dirty 0 kB       Private_Dirty 65684 kB
-[child after fork (COW)  ] Rss 66624 kB  Pss 32864 kB  Shared_Dirty 65640 kB   Private_Dirty 40 kB
-[child after 1 write/page] Rss 66624 kB  Pss 65632 kB  Shared_Dirty 104 kB     Private_Dirty 65576 kB
-[parent after child exit ] Rss 67504 kB  Pss 65693 kB  Shared_Dirty 0 kB       Private_Dirty 65684 kB
+$ ./e02_cow_pss
+[parent before fork      ]  Rss: 67508 kB  Pss: 65692 kB  Shared_Dirty: 0 kB  Private_Dirty: 65684 kB
+[child after fork        ]  Rss: 66624 kB  Pss: 32863 kB  Shared_Dirty: 65640 kB  Private_Dirty: 40 kB
+[child after 1 write/page]  Rss: 66624 kB  Pss: 65631 kB  Shared_Dirty: 104 kB  Private_Dirty: 65576 kB
+[parent after child exit ]  Rss: 67508 kB  Pss: 65692 kB  Shared_Dirty: 0 kB  Private_Dirty: 65684 kB
 ```
 
 读法：
@@ -312,15 +332,15 @@ x86_64 四级页表：`pgd → p4d → pud → pmd → pte`，页表项 8 字节
 稀疏访问时这个税率会爆表：
 
 ```console
-$ ./e5                # 64 GiB 地址空间，每 2 MiB 只 touch 一页
-touched 32768 pages spread over 64 GiB
-VmRSS: 2028 -> 133100 kB ; VmPTE: 44 -> 131372 kB
-PageTables (system): 367416 kB
+$ ./e05_page_tables   # 64 GiB 地址空间，每 2 MiB 只 touch 一页
+touched  : 32768 pages spread over 64 GiB
+          VmRSS 2036 -> 133108 kB, VmPTE 40 -> 131368 kB
+system   : PageTables=392804 kB
 ```
 
-用户数据 128 MiB（32768 × 4 KiB），**页表 128 MiB（131372 kB）**——1:1。这类负载
+用户数据 128 MiB（32768 × 4 KiB），**页表 128 MiB（131368 kB）**——1:1。这类负载
 （JVM 大堆预热、稀疏哈希表、Go 的 arena 保留）RSS 里有一半可能是页表。
-`munmap` 之后 `VmPTE` 立刻回到 44 kB，但系统 `PageTables` 因为其他进程还挂着没有立刻降。
+`munmap` 之后 `VmPTE` 立刻回到 40 kB，但系统 `PageTables` 因为其他进程还挂着没有立刻降。
 
 TLB 层面：
 
@@ -354,7 +374,7 @@ TLB 层面：
 实测 `MADV_FREE` 与 `MADV_DONTNEED` 的差别（256 MiB 匿名，全部写满）：
 
 ```console
-$ ./e7
+$ ./e07_madv_free_dontneed
 after memset      : RSS=263852 kB
 after MADV_FREE   : RSS=264176 kB     # 不动！只是打了标记
 after rewrite     : RSS=264176 kB
@@ -388,10 +408,11 @@ after PAGEOUT     : RSS=2032 kB
 本机实测（512 MiB 文件，page cache 已热，各跑 5 次）：
 
 ```console
-$ ./e13 /tmp/mmexp/big.bin
-read+write     : 0.931 s for 2560 MiB
-sendfile       : 0.974 s for 2560 MiB
-copy_file_range: 1.037 s for 2560 MiB
+$ dd if=/dev/urandom of=/tmp/big.bin bs=1M count=512
+$ ./e13_zero_copy /tmp/big.bin        # page cache 已热，各跑 5 次
+read+write     : 0.836 s for 2560 MiB
+sendfile       : 0.905 s for 2560 MiB
+copy_file_range: 0.961 s for 2560 MiB
 ```
 
 **热 cache 下看不出差别**，因为瓶颈是 memcpy 带宽而不是拷贝次数——这本身是个重要结论：
@@ -411,13 +432,13 @@ page cache 相关的三个坑：
 
 | 操作 | 主要成本 | 本机实测 |
 |---|---|---|
-| `malloc(64)` + `free` | 用户态查表 + 指针操作 | 5.7 ns |
-| `brk(+4K)` | 系统调用 + `mm->brk` + 随机化 | 280 ns |
-| `mmap(4K)` + `munmap` | 系统调用 + VMA 分配/合并 + shootdown | 1.7 µs |
-| `mmap(4K)` + touch + `munmap` | 上面 + 一次缺页 + 清零 | 2.7 µs |
-| 匿名缺页（THP） | 清零 2 MiB + 页表 | ~509 ns/4K 摊 |
-| 匿名缺页（4 KiB） | 清零 4 KiB + 页表 + TLB miss | ~946 ns/4K 摊 |
-| 文件缺页（顺序） | page cache 查找 + 16 页 fault-around | 64 MiB / 1024 次 |
+| `malloc(64)` + `free` | 用户态查表 + 指针操作 | 6~8 ns |
+| `brk(+4K)` | 系统调用 + `mm->brk` + 随机化 | ~290 ns |
+| `mmap(4K)` + `munmap` | 系统调用 + VMA 分配/合并 + shootdown | ~1.4 µs |
+| `mmap(4K)` + touch + `munmap` | 上面 + 一次缺页 + 清零 | ~2.5 µs |
+| 匿名缺页（THP 生效） | 清零 2 MiB + 页表 | ~510 ns/4K 摊 |
+| 匿名缺页（4 KiB） | 清零 4 KiB + 页表 + TLB miss | ~950 ns/4K 摊 |
+| 文件缺页（顺序） | page cache 查找 + 16 页 fault-around | 64 MiB / 1029 次 |
 
 工程上只需要记三件事：
 
@@ -429,25 +450,30 @@ page cache 相关的三个坑：
 
 ## 8.10 本章实验清单
 
-全部代码在本机跑过，可直接复制：
+全部代码在仓库 [`jemalloc-notes/experiments/`](./experiments/)，`make` 一次编译完：
+
+```bash
+cd jemalloc-notes/experiments
+make                 # 编译 e01~e17
+./e01_mmap_rss       # 或 make run-all 按章节顺序跑一遍
+```
 
 | 文件 | 验证什么 | 关键输出 |
 |---|---|---|
-| `e1_mmap_rss.c` | mmap → touch → DONTNEED → munmap 的 RSS 曲线 | RSS 1904 → 526192 → 1904 kB |
-| `e2_cow.c` | fork 后 COW 与 PSS | Pss 65693 → 32864 → 65632 kB |
-| `e3_brk_mmap.c` | malloc 何时用 `brk`、何时用 `mmap` | 132 KiB / 1 MiB+4 KiB / 32 MiB+4 KiB |
-| `e4_faults.c` | `read()` 与 `mmap` 的缺页次数、fault-around | 64 MiB 顺序 touch = 1024 次缺页 |
-| `e5_pagetables.c` | 稀疏访问的页表税 | 128 MiB 数据 → 131372 kB `VmPTE` |
-| `e6_hugetest.c` | THP 对缺页次数的影响 | 34 vs 16384；`AnonHugePages` 65536 kB |
-| `e7_madv.c` | `MADV_FREE` vs `MADV_DONTNEED` | RSS 264176 不变 vs 2032 kB |
-| `e8_buddy.c` | 4 GiB 触碰前后的 buddy 分布（第 9 章用） | order-9 154 → 0 |
-| `e13_zero_copy.c` | `read`/`sendfile`/`copy_file_range` 对比 | 0.93 / 0.97 / 1.04 s |
-| `e14_maps.c` | VMA 合并、maps 行格式 | 1000 次 mmap 只多 2 个 VMA |
-| `e15_cost.c` | malloc / mmap / brk 成本量级 | 5.7 ns / 1.7 µs / 280 ns |
-| `e16_vma_expand.c` | `mprotect` 让 VMA 爆炸 | 1 → 65561 个 VMA |
-| `e17_faultcost.c` | THP 与 4 KiB 页的缺页成本 | 509 vs 946 ns/4K |
+| `e01_mmap_rss.c` | mmap → touch → DONTNEED → munmap 的 RSS 曲线 | RSS 1904 → 526192 → 1904 kB；`AnonHugePages` 0 → 524288 → 0 |
+| `e02_cow_pss.c` | fork 后 COW 与 PSS | Pss 65692 → 32863 → 65631 kB；Shared_Dirty 65640 → 104 kB |
+| `e03_brk_vs_mmap.c` | malloc 何时用 `brk`、何时用 `mmap`（配 `strace`） | 132 KiB / 1 MiB+4 KiB / 32 MiB+4 KiB |
+| `e04_fault_counts.c` | `read()` 与 `mmap` 的缺页次数、fault-around | 64 MiB 顺序 touch = 1029 次缺页 |
+| `e05_page_tables.c` | 稀疏访问的页表税 | 128 MiB 数据 → 131368 kB `VmPTE` |
+| `e06_thp_faults.c` | THP 对缺页次数的影响 | 34 vs 16384（碎片化后 16388 vs 16384） |
+| `e07_madv_free_dontneed.c` | `MADV_FREE` vs `MADV_DONTNEED` | RSS 264176 不变 vs 2032 kB |
+| `e13_zero_copy.c` | `read`/`sendfile`/`copy_file_range` 对比（需一个大文件） | 0.84 / 0.91 / 0.96 s |
+| `e14_maps_vma.c` | VMA 合并、maps 行格式 | 1000 次 mmap 只多 2 个 VMA |
+| `e15_syscall_cost.c` | malloc / mmap / brk 成本量级 | 7.8 ns / 1.4 µs / 287 ns |
+| `e16_vma_explode.c` | `mprotect` 让 VMA 爆炸 | 26 → 65561 个 VMA |
+| `e17_fault_cost.c` | THP 与 4 KiB 页的缺页成本 | 509 vs 946 ns/4K（碎片化后几乎相等） |
 
-`e8` 与第 9 章的 buddy 分析共用；`e9_slabgrowth.sh` 见第 9 章。
+`e08_buddyinfo.c` 与第 9 章的 buddy 分析共用；`e09_slab_churn.sh` 见第 9 章。
 
 ## 8.11 自测
 

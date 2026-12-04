@@ -104,7 +104,7 @@ buddy 的规则简单到能背下来：
 ## 9.4 实测：抹 4 GiB 之后 buddy 发生了什么
 
 ```console
-$ ./e8
+$ ./e08_buddyinfo            # 第一次实测：系统还有一批 order-8/9 块
 == baseline ==
      zone o0    o1    o2    o3    o4    o5    o6    o7    o8    o9    o10
       DMA 0     0     0     0     0     0     0     0     1     1     2
@@ -134,6 +134,21 @@ $ ./e8
 
 > 释放了 ≠ 合并了。**高 order 的连续块是最贵的资源**，一旦被 order-0 的碎页占满，
 > 下次要 2 MiB 大页就得靠 compaction 搬页（贵、有延迟毛刺）或者回收。
+
+`buddyinfo` 的基线完全取决于机器当时的状态。同一台机器在跑完上面这些实验之后再测一次，
+`Normal` 已经是 `... 92 0 0`（o8/o9 = 0）、order-0 反而更多：
+
+```console
+$ ./e08_buddyinfo            # 第二次实测（被前面的实验吃干净了高阶块）
+   Normal 11637 9766  13420 8361  6370  3823  2012  953   92    0     0
+== after touching 4 GiB ==
+   Normal 1039  148   61    220   697   126   1     0     116   0     0
+== after munmap ==
+   Normal 70162 18958 17601 9474  6538  3903  2058  2172  589   11    0
+```
+
+这一次 `THP=always` 的 `memset` 拿不到 order-9 块，静默退回 4 KiB 页——就是第 8 章 §8.4 里
+"同一段代码 34 次缺页 vs 16388 次缺页"的原因。`thp_fault_fallback` 的计数就是这么涨上去的。
 
 ## 9.5 slab 家族：slab → slub → slob
 
@@ -419,16 +434,16 @@ sudo bpftrace -e 'tracepoint:kmem:kmalloc /args->bytes > 8192/ { @[kstack] = cou
 
 ## 9.14 实测：5 万个空文件把 Slab 抬高 47 MB
 
-不需要 root 的"slab 可回收性"实验（`e9_slabgrowth.sh`）：
+不需要 root 的"slab 可回收性"实验（[`experiments/e09_slab_churn.sh`](./experiments/e09_slab_churn.sh)）：
 
 ```console
-$ bash e9_slabgrowth.sh
+$ bash e09_slab_churn.sh
 --- baseline ---
-Slab=3308168 kB SReclaimable=2698880 kB SUnreclaim=609288 kB
+Slab=3397408 kB SReclaimable=2788784 kB SUnreclaim=608624 kB
 --- after 50k empty files ---
-Slab=3355004 kB SReclaimable=2708692 kB SUnreclaim=646312 kB
+Slab=3437888 kB SReclaimable=2792464 kB SUnreclaim=645424 kB
 --- after rm -rf ---
-Slab=3314316 kB SReclaimable=2702564 kB SUnreclaim=611752 kB
+Slab=3399344 kB SReclaimable=2788800 kB SUnreclaim=610544 kB
 ```
 
 三条结论：

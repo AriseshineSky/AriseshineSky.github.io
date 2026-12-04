@@ -57,11 +57,12 @@ make -j"$(nproc)"
 - 想复现第 6 章的调用次数：用一个 `phase()` 标记函数 + gdb 断点计数脚本（章节内有完整脚本）。
 - 常用开关：`MALLOC_CONF=narenas:1`（去掉 arena 干扰）、`tcache:false`（强制走 bin）、`stats_print:true`（退出时打快照）。
 
-内核侧（08-10）不需要编译任何东西，实验都是 C 程序 + `/proc` 观测：
+内核侧（08-10）不需要编译任何东西，实验都是 C 程序 + `/proc` 观测，代码在 [`experiments/`](./experiments/)：
 
-- `08`-`10` 每章的实验代码都在正文内（`e1`~`e17`、`e9_slabgrowth.sh`），`gcc -O0` 直接跑。
+- `cd jemalloc-notes/experiments && make` 一次编译完 `e01`~`e17`，`make run-all` 按章顺序跑一遍。
 - 大部分观测（`VmRSS`/`VmPTE`/`smaps_rollup`/`meminfo`/`buddyinfo`/`memory.stat`）**不需要 root**；`slabtop`、`/proc/slabinfo`、`/proc/pagetypeinfo`、`/proc/vmallocinfo` 需要 root，书中只给读法不贴伪造输出。
-- 内核侧数字随版本/配置漂移很快（`THP` 模式、zone 布局、`vm.max_map_count`），复现前先记录 `uname -r`、`THP` 状态、`vm.overcommit_memory`。
+- 内核侧数字随版本/配置漂移很快（`THP` 模式、zone 布局、`vm.max_map_count`），复现前先记录 `uname -r`、THP 状态、`vm.overcommit_memory`。
+- 书中保留了同一程序两次相反的实测结果（THP 生效 / 因碎片化退化为 4 KiB），因为"同一段代码两种世界"本身就是最该被理解的部分。
 
 ## 本系列的十五个核心结论
 

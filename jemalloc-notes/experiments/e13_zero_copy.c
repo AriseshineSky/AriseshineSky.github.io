@@ -19,7 +19,9 @@ static double now(void) {
 
 int main(int argc, char **argv) {
     if (argc != 2) { fprintf(stderr, "usage: %s <file>\n", argv[0]); return 1; }
-    const char *src = argv[1], *dst = "/tmp/e13_copy.out";
+    const char *src = argv[1];
+    char dst[4096];                       /* 目标放在源文件同一目录：copy_file_range 不能跨文件系统 */
+    snprintf(dst, sizeof dst, "%s.copy.out", src);
     struct stat st;
     if (stat(src, &st) != 0) { perror(src); return 1; }
     const int reps = 5;
@@ -64,6 +66,7 @@ int main(int argc, char **argv) {
         int in = open(src, O_RDONLY), out = open(dst, O_WRONLY | O_CREAT | O_TRUNC, 0644);
         ssize_t n;
         while ((n = copy_file_range(in, NULL, out, NULL, 1 << 20, 0)) > 0) total += n;
+        if (n < 0) perror("copy_file_range");
         close(in);
         close(out);
     }
