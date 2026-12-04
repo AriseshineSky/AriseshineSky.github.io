@@ -159,6 +159,7 @@ exclude:
   - "*.gemspec"
   - docs
   - tools
+  - cmu-db-notes
   - README.md
   - LICENSE
   - purgecss.js
