@@ -15,6 +15,10 @@ blurb: 以 mruby 为主线读 Ruby 实现：对象模型与执行管线两条线
 - [mruby 是怎么跑起来的](/posts/mruby-runtime-pipeline/) — Prism → 寄存器字节码 → 一栈一帧的 VM，附 mruby/CRuby 差异对照
 - [mruby 与 CRuby 的 8 个大区别](/posts/mruby-vs-cruby/) — 交付、字节码、栈、对象、GC、标准库、性能的实测对照
 
+CRuby 自己的 GC（与 mruby 的单代 mark-sweep 正好对照）另开了一个专栏：
+[CRuby GC 源码研究](/learning/ruby-gc/) — RVALUE 与 size pool、四条触发线、写屏障与分代、
+[全景导读](/posts/cruby-gc-internals/)。
+
 ## 分章笔记（仓库内）
 
 源文件在站点仓库 [`ruby-notes/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/ruby-notes)：
