@@ -203,9 +203,32 @@ GC.auto_compact = true      # major GC 顺手压
 11119 gc_compact                    ← 可选的移动
 ```
 
-## 9. 相关
+## 9. 自己验证：三个一分钟实验
 
-- 专栏：[CRuby GC 源码研究](/learning/ruby-gc/)（六章逐段源码笔记）
+读完不跑一遍，这些数字就只是别人的数字。三个最小实验（完整 14 个在专栏第 07 篇）：
+
+```ruby
+# ① major 是被谁触发的
+keep = []; 6000.times { keep << ('z' * 10_000) }
+p GC.latest_gc_info[:major_by]        # => :oldmalloc
+
+# ② 晋升到底由什么推动（3 次 major 也会晋升）
+require 'objspace'; require 'json'
+o = Object.new
+3.times { GC.start(full_mark: true) }
+p JSON.parse(ObjectSpace.dump(o))['flags']   # => {"old"=>true, ...}
+
+# ③ 参数量化：GC 次数差 36 倍
+#    RUBY_GC_HEAP_0_INIT_SLOTS=1000   → minor 73
+#    RUBY_GC_HEAP_0_INIT_SLOTS=200000 → minor 2（页数 25 → 151）
+```
+
+可执行版：`ruby ruby-gc-notes/lab/gc_lab.rb size|trigger|aging|sweep|fragment|profiler|hotspot|stat`
+（源码在 [仓库](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/ruby-gc-notes/lab)）。
+
+## 10. 相关
+
+- 专栏：[CRuby GC 源码研究](/learning/ruby-gc/)（六章源码笔记 + 一章实验手册 + `gc_lab.rb`）
 - 内存分配器一侧：[malloc 如何管理内存](/posts/malloc-memory-management-glibc/) ·
   [jemalloc 内存管理全景](/posts/jemalloc-internals-overview/)
 - Ruby 运行时：[mruby 是怎么跑起来的](/posts/mruby-runtime-pipeline/)（mruby 的 GC 是单代 mark-sweep，

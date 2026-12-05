@@ -21,6 +21,8 @@
 | [04-mark-writebarrier.md](./04-mark-writebarrier.md) | 三色标记的 bitmap 实现、增量标记四函数、写屏障与 remembered set、RGenGC 的"受限"、C 扩展契约 |
 | [05-sweep-and-generations.md](./05-sweep-and-generations.md) | 惰性清扫、freelist/tomb/eden 三态、minor 与 major 的差别、年龄与晋升、minor 为什么便宜 9 倍 |
 | [06-compact-observability.md](./06-compact-observability.md) | `GC.compact` 与 pinned/`T_MOVED`/read barrier、`GC.stat` 怎么读、症状对参数的调优表、四个常见调参错误 |
+| [07-experiments.md](./07-experiments.md) | **实验手册**：14 个可跑的实验（分档边界、oldmalloc 触发、INIT_SLOTS 对 GC 次数、惰性清扫、碎片与压缩、Profiler、分配热点），每个都有对照组与实测输出 |
+| [lab/gc_lab.rb](./lab/gc_lab.rb) | 上面实验的可执行版：`ruby gc_lab.rb size|trigger|aging|sweep|fragment|profiler|hotspot|stat` |
 
 ## 一页速查
 

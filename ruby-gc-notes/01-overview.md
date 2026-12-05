@@ -45,11 +45,10 @@ gc_start(objspace, reason):
 
 ```text
 newobj_of()  ──分配 slot──▶  young (age 0)
-      │                        │  minor GC：从根 + remembered set 标记
-      │                        │  存活 → age +1
+      │                        │  任一次 GC 标记到 → age +1（minor/major 都算）
       │                        ▼
       │                     age 1, 2 …（仍是 young）
-      │                        │  再活过一次 minor GC
+      │                        │  再被标记 1 次（共 3 次）
       │                        ▼
       │                     age 3 = RVALUE_OLD_AGE（gc.c:1104）→ 晋升为 old
       │                        │  major GC：从根全量标记

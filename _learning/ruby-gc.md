@@ -32,3 +32,9 @@ blurb: 以 CRuby v3.3.8 的 gc.c 为基准，把 Ruby 的 GC 读通：RVALUE 与
    惰性清扫与 `before_sweep`、eden/tomb 三态、年龄 3 次晋升、finalizer 与 weakref
 6. [压缩、可观测性与调优](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/06-compact-observability.md) —
    `pinned`/`T_MOVED`/read barrier、`GC.stat` 的 12 个键、症状对参数的调优表、四个常见调参错误
+7. [实验手册：用用户态 API 看 GC 在干什么](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/07-experiments.md) —
+   14 个可跑实验：载荷嵌入边界 ~610 B、`:oldmalloc` 直接强制 major、`INIT_SLOTS` 把 minor 从 73 降到 2、
+   惰性清扫要 2M 对象才看得出、碎片与压缩的真实收益、逐次 GC 耗时表、分配热点
+
+实验代码：[`ruby-gc-notes/lab/gc_lab.rb`](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/lab/gc_lab.rb) —
+`ruby gc_lab.rb <size|trigger|aging|sweep|fragment|profiler|hotspot|stat>`。

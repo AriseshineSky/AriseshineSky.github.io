@@ -58,7 +58,12 @@ page_sweep(page):
 | 根 | 栈/全局变量 + **remembered set** | 同左（remembered set 不再需要） |
 | 扫描范围 | 新生代 + 被 remembered 的老对象 | 全堆 |
 | 回收对象 | 只有新生代 | 所有代 |
-| 晋升 | 存活者 age +1，满 3 晋升 | 不改年龄 |
+| 晋升 | 存活者 age +1，满 3 晋升 | **同样 age +1**（`gc_aging`，`gc.c:7027` 在标记路径上） |
+
+**注意：age 不是"活过几次 minor"，而是"被标记过几次"。** `gc_aging()`（`gc.c:7027`）在标记
+路径上对每个被标记的对象做 `RVALUE_AGE_INC`，所以连续 3 次 **major** 也会把对象晋升——第 07 篇
+的 E7 就是这个实验。顺带：WB 未保护页上的对象**完全不计年龄**（`gc_aging` 里直接跳过），
+这又是一个"C 扩展拖慢 GC"的侧面。
 
 年龄实现是每个对象 2 bit（`RVALUE_AGE_BIT_COUNT`，`gc.c:1024`，位图在 `age_bits`）：
 
