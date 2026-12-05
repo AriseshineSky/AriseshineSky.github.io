@@ -21,7 +21,8 @@ blurb: 把 git 当成内容寻址的对象数据库来读：四个对象、41 �
 1. [Git 的工作原理（一）：四个对象、一个引用、一个索引](/posts/git-object-model/) —
    对象格式与内容寻址、手工 `mktree`/`commit-tree` 造提交、分支是 41 字节文件、index 的 stat 缓存与
    `--assume-unchanged` 陷阱、240 KiB → 8 KiB 的 packfile
-2. index 深挖 —— v2/v3/v4 格式、路径压缩、split index、sparse index、fsmonitor 与 untracked cache
+2. [Git 的工作原理（二）：index 深挖](/posts/git-index-internals/) ——
+   v2/v3/v4 与前缀压缩、`TREE`/`UNTR`/`link`/`sdir` 扩展、racy-git 判定、split/sparse index 实测
 3. 引用与 reflog —— packed-refs、引用事务、`HEAD` 游离、worktree 与多个 index、reflog 的边界
 4. 合并的实现 —— merge-base（多个候选时怎么办）、三路合并、`ort` 策略、rename 检测、`rerere`
 5. packfile 与 delta —— repack/gc 策略、`pack.window`/`pack.depth` 的取舍、bitmap、commit-graph
@@ -41,6 +42,9 @@ blurb: 把 git 当成内容寻址的对象数据库来读：四个对象、41 �
 | `.git/index`（1 个文件） | 137 字节，魔数 `DIRC` |
 | 松散对象 → pack | 60 对象 / 240 KiB → 8 KiB（约 30×） |
 | delta 深度（20 个版本的同一文件） | 19 个 blob 全为深度 1 |
+| index v2 → v4（10,000 文件） | 845 KB → 703 KB（‑17%） |
+| split index 的主 index | 12 KB（+ `sharedindex.*`） |
+| sparse index（只检出 1/200 目录） | 845 KB → 24 KB，`--sparse` 249 条 vs 10,000 条 |
 
 ## 怎么读
 
