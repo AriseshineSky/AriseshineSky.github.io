@@ -387,3 +387,47 @@ User.where(name: "sky").first
 
 下一篇从 `ConnectionPool` 开始：`checkout` 超时到底在等谁、`Reaper` 怎么回收僵死连接、
 `with_connection` 与 `lease_connection` 在 Fiber 调度下为什么会互相踩。
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`rails/rails@v8.1.3`](https://github.com/rails/rails/tree/v8.1.3)（Rails 8.1.3）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+
+| 文件 | 位置 | 源码 |
+| --- | --- | --- |
+| `activerecord/lib/active_record/base.rb` | L282 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/base.rb#L282) |
+| `activerecord/lib/active_record/base.rb` | L283-L330 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/base.rb#L283-L330) |
+| `activerecord/lib/active_record/connection_handling.rb` | L50 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_handling.rb#L50) |
+| `activerecord/lib/active_record/connection_handling.rb` | L272 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_handling.rb#L272) |
+| `activerecord/lib/active_record/connection_handling.rb` | L345 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_handling.rb#L345) |
+| `activerecord/lib/active_record/relation/query_methods.rb` | L1033 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/relation/query_methods.rb#L1033) |
+| `activerecord/lib/active_record/relation/query_methods.rb` | L1043 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/relation/query_methods.rb#L1043) |
+| `activerecord/lib/active_record/relation/query_methods.rb` | L1750 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/relation/query_methods.rb#L1750) |
+| `activerecord/lib/active_record/connection_adapters/abstract/database_statements.rb` | L72 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_adapters/abstract/database_statements.rb#L72) |
+| `activerecord/lib/active_record/persistence.rb` | L100 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/persistence.rb#L100) |
+| `activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb` | L355 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L355) |
+| `activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb` | L450 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L450) |
+| `activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb` | L630 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L630) |
+| `activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb` | L1156 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L1156) |
+| `activerecord/lib/active_record/connection_adapters/abstract/connection_handler.rb` | L191 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_adapters/abstract/connection_handler.rb#L191) |
+| `activerecord/lib/active_record/connection_adapters/abstract/connection_handler.rb` | L212 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_adapters/abstract/connection_handler.rb#L212) |
+| `activerecord/lib/active_record/relation/spawn_methods.rb` | L9 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/relation/spawn_methods.rb#L9) |
+| `activerecord/lib/active_record/relation/finder_methods.rb` | L173 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/relation/finder_methods.rb#L173) |
+| `activerecord/lib/active_record/relation.rb` | L1199 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/relation.rb#L1199) |
+| `activerecord/lib/active_record/relation.rb` | L1423 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/relation.rb#L1423) |
+| `activerecord/lib/active_record/relation.rb` | L1447 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/relation.rb#L1447) |
+| `activerecord/lib/active_record/relation.rb` | L1479 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/relation.rb#L1479) |
+| `activerecord/lib/active_record/relation.rb` | L1490 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/relation.rb#L1490) |
+| `activerecord/lib/active_record/relation/where_clause.rb` | L99 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/relation/where_clause.rb#L99) |
+| `activerecord/lib/active_record/querying.rb` | L67 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/querying.rb#L67) |
+| `activerecord/lib/active_record/connection_adapters/abstract_adapter.rb` | L1206 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_adapters/abstract_adapter.rb#L1206) |
+| `activerecord/lib/active_record/connection_adapters/abstract/query_cache.rb` | L263 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_adapters/abstract/query_cache.rb#L263) |
+| `activerecord/lib/active_record/result.rb` | L107 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/result.rb#L107) |
+| `activemodel/lib/active_model/attribute_set/builder.rb` | L21 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/attribute_set/builder.rb#L21) |
+| `activerecord/lib/active_record/attribute_methods/read.rb` | L38 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/attribute_methods/read.rb#L38) |
+| `activemodel/lib/active_model/type/value.rb` | L57 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/type/value.rb#L57) |
+| `activerecord/lib/active_record/model_schema.rb` | L604 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/model_schema.rb#L604) |
+| `activerecord/lib/active_record/transactions.rb` | L231 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/transactions.rb#L231) |
+
+<!-- source-index:end -->
