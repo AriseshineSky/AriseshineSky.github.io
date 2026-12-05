@@ -14,6 +14,7 @@
 - 管理地址空间只需要三个系统调用：`mmap` 增/改映射、`munmap` 删映射、`mprotect` 改权限；`MAP_ANONYMOUS` 申请匿名内存，给 `fd` 则把文件搬进地址空间。
 - 所有和内存相关的功能底层几乎都是 `mmap`：malloc 的大块内存、Memory-mapped I/O、`shm_open` 共享内存、JIT 生成代码。
 - 一个进程可以访问别的进程的地址空间（`ptrace`、`process_vm_writev`、`/proc/[pid]/mem`），这既是调试器的基础，也是游戏修改器的原理。
+- “映射进地址空间”和“允许访问”是两套开关：内核那一半确实映射在每个进程里（所以 `syscall` 不用换页表），但页表项的 U/S 位让用户态一碰就 `SIGSEGV`；KPTI 是“真不映射”的版本，代价是每次进出内核都要切 CR3。
 
 ## 1. 地址空间就是 struct proc 里的那块 mem
 
@@ -124,7 +125,131 @@ int main() {
 
 `mmap` 失败返回 `MAP_FAILED`（即 `(void *)-1`），不是 NULL；`length` 会按页向上取整。
 
-## 4. 一切内存功能底层都是 mmap
+## 4. 内核空间为什么在每个进程的地址空间里
+
+`/proc/[pid]/maps` 里列出来的全是用户半区（`0x7fff_ffff_f000` 往下），上面那一半 —— x86-64 的 `0xffff_8000_0000_0000` 往上 —— 是内核（唯一的例外是 `[vsyscall]` 那一行，4.4 再说）。问题很自然：**既然用户程序碰不到，为什么不干脆不映射，让它彻底不存在？**
+
+因为“映射”和“可访问”是两套独立的机制，而“不映射”买到的东西远不如想象的多。
+
+### 4.1 翻译表和权限位是两个开关
+
+| 机制 | 由谁实现 | 决定什么 | 违反的后果 |
+| --- | --- | --- | --- |
+| 页表项存在 | MMU 查表 | 这个地址能不能翻译（有没有映射） | `#PF` |
+| 页表项 U/S 位 | MMU 查表 | `CPL=3` 时能不能访问这页 | `#PF` |
+| `CR4.SMEP` / `SMAP` | CPU | 内核态不能执行用户页 / 不能读写用户页 | `#PF` |
+| `CR0.WP` | CPU | 内核态也不能写只读页 | `#PF` |
+
+用户态看到的都是 `SIGSEGV`，**架构上分不出 “没映射” 和 “映射了但不许碰”**——这正是保护该有的样子。想确认内核页确实在表里，得换个角度（4.3、4.4 给了两个观测点）。本机实测三个探针：
+
+```text
+$ gcc -O0 probe.c -o probe && ./probe
+用户栈附近          : 0x7fff809c9828
+mmap 默认落点       : 0x7fcb5251e000
+mmap 到内核半区     : 失败 (errno=12 Cannot allocate memory)
+读内核地址          : 信号 11，shell 报 139
+```
+
+- 用户栈永远贴着用户半区顶端往下长 —— 这条边界就是 `TASK_SIZE`；
+- 往内核半区 `mmap(MAP_FIXED)` 直接 `ENOMEM`（地址超过 `TASK_SIZE`，内核连 “建映射” 都不给）；
+- 直接解引用内核地址是 `SIGSEGV`（而且 `maps` 里根本不会有这一行）。
+
+### 4.2 为什么必须映射：CPU 没有 “进程” 这个概念
+
+MMU 只认当前 `CR3` 指向的那张表，不知道 “现在是哪个进程”。而内核替进程干活时，**用的就是这张表**：
+
+1. **陷入内核不换 `CR3`。** x86-64 的 `syscall` / 中断 / 异常只改 `CPL`、换栈，页表不动；跳进去的第一条内核指令取指就用当前 `CR3` 翻译。内核不在表里，第一条指令就 `#PF`。
+2. **内核要同时看见两边。** `read(fd, buf, n)` 里，内核代码在 `0xffff...` 半区、要写的 `buf` 在用户半区，一张表里两边都在，才能一句 `copy_from_user` 完成。
+3. **内核态现场挂在高半区。** 每个线程的内核栈、`thread_info`、`current`（x86 从栈指针 / GS 反推）都在高半区，本来就是这个进程地址空间的一部分。
+
+代价对比：
+
+| 设计 | 每次 syscall / 中断 | 访问用户内存 | 备注 |
+| --- | --- | --- | --- |
+| 内核映射在同一张表（默认） | 0 次切表、0 次 TLB 失效 | 直接解引用 | 内核页表在所有进程间**共享** |
+| 入口切到独立内核页表 | 写 `CR3` + TLB 失效（PCID 可缓解） | 用户映射要镜像进内核表 | KPTI 走这条 |
+
+“共享”是设计的关键：所有进程 `PGD` 的高 256 项（index 256–511）指向同一批内核页表（`init_top_pgt`），所以 “每个进程都映射 128 TiB 内核空间” 几乎不占内存，只多几个表项。x86-64 因此敢把地址空间对半分；32 位时代不敢，才有 3G/1G 拆分和用户内存不够用的历史（见 [32 位 Linux 的 3G/1G 地址空间](/posts/linux-32bit-1g-kernel-space/)）。顺带记住：4 级页表下 `0x0000_7fff_ffff_ffff` 以上、`0xffff_8000_0000_0000` 以下中间那片是**非规范地址**，访问它连翻译都不做，直接 `#GP`。
+
+### 4.3 真有人把内核从地址空间里撤掉：KPTI
+
+Meltdown 之后 Linux 加了 KPTI（Kernel Page Table Isolation，`CONFIG_PAGE_TABLE_ISOLATION`）：用户页表里只留极小一块 `cpu_entry_area`（固定地址 `0xffff_fe00_0000_0000`，装 trampoline、per-CPU entry stack、GDT/IDT/TSS），入口先切 `CR3` 再进内核。这就回答了最初的问题：**可以不让应用“看到”，代价是每次进出内核都要切表**（PCID 只能减小 TLB 失效，不能消除 `CR3` 写），系统调用密集型负载会明显变慢。
+
+注意它仍然必须在用户页表里留一小块——连 “换页表” 的那几条指令都得有地方放。所以 “彻底不让应用看到内核” 工程上做不到，只能做到 “只留一条门缝”。
+
+同类设计不止一个：
+
+| 平台 / 方案 | 做法 | 代价 |
+| --- | --- | --- |
+| x86-64 + KPTI | 双页表，入口切 `CR3` | syscall / 中断变慢 |
+| ARM64 | 硬件分好 `TTBR0`（用户）/ `TTBR1`（内核），内核常驻 `TTBR1` | 内核态必须有映射，省不掉 |
+| 32 位 x86 的 4G/4G split 补丁（历史） | 内核独立地址空间，进出刷 TLB | 性能太差，被 x86-64 高半区方案取代 |
+| 微内核 | 内核在独立地址空间，靠 IPC 通信 | 每次通信都要切表 / 拷贝 |
+
+### 4.4 反方向的两个观测点
+
+**vDSO / vsyscall：内核故意映射给用户的一页。** 同一套机制，权限位反着设，语义就从 “禁止” 变成 “共享”。`clock_gettime` 之所以不用进内核，就是因为内核把一页代码（vDSO，在用户半区）和一小段 vsyscall 页（`0xffff_ffff_ff60_0000`，**在内核半区**）映射了进来：
+
+```text
+$ grep ffff /proc/self/maps
+ffffffffff600000-ffffffffff601000 --xp 00000000 00:00 0                  [vsyscall]
+```
+
+这一行说明两件事：地址空间里 “在不在” 和 “能不能用” 确实是两个开关；而 `--xp`（没有 `r`、没有 `w`）这种权限组合，只有映射机制能表达。
+
+**从内核侧确认。** 非 root 看 `/proc/kallsyms` 里 `_stext` 是 `0000000000000000`（`kptr_restrict`），root 能看到 `0xffffffff8...`；`/sys/kernel/debug/x86/pti_enabled`（需 root）直接告诉你有没有开 KPTI；`/sys/devices/system/cpu/vulnerabilities/meltdown` 则说明机器需不需要它。本机是 `Not affected`，PTI 不必开，所以内核半区是完整映射的。
+
+**一句话：映射进地址空间买的是 “零成本的模式切换”，不是 “安全”；安全由页表项的权限位负责。** 想让内核从地址空间消失当然可以，那就是 KPTI，代价付在每次系统调用的入口。
+
+> MMU、页表项、TLB 和 CR3 之间具体怎么分工（包括 `pgd` 是虚拟地址而 CR3 是物理地址、一次缺页的完整路径、TLB 覆盖范围实测），见 [页表在 RAM 里，MMU 只负责走](/posts/mmu-page-table-linux/)。
+
+### 关键代码 / 命令
+
+三个探针可以用一个小程序一次跑完（子进程负责去碰内核地址，免得把父进程打死）：
+
+```c
+#define _GNU_SOURCE
+#include <stdio.h>
+#include <errno.h>
+#include <string.h>
+#include <signal.h>
+#include <unistd.h>
+#include <sys/mman.h>
+#include <sys/wait.h>
+
+#define KADDR 0xffff800000000000UL
+
+int main(void) {
+  int local;
+  printf("用户栈附近          : %p\n", (void *)&local);
+  printf("mmap 默认落点       : %p\n",
+         mmap(NULL, 4096, PROT_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0));
+
+  errno = 0;
+  void *hi = mmap((void *)KADDR, 4096, PROT_READ | PROT_WRITE,
+                  MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0);
+  printf("mmap 到内核半区     : %s (errno=%d %s)\n",
+         hi == MAP_FAILED ? "失败" : "成功", errno, strerror(errno));
+
+  fflush(stdout);
+  if (fork() == 0) { volatile char c = *(volatile char *)KADDR; (void)c; _exit(0); }
+  int st; waitpid(-1, &st, 0);
+  if (WIFSIGNALED(st))
+    printf("读内核地址          : 信号 %d，shell 报 %d\n", WTERMSIG(st), 128 + WTERMSIG(st));
+  return 0;
+}
+```
+
+配套的几条只读命令：
+
+```bash
+grep ffff /proc/self/maps                                  # 只会有 [vsyscall] 那一行
+cat /sys/devices/system/cpu/vulnerabilities/meltdown       # 要不要 KPTI
+sudo cat /sys/kernel/debug/x86/pti_enabled                 # KPTI 实际开没开
+sudo grep -E " _stext$" /proc/kallsyms                     # 内核代码的真实地址
+```
+
+## 5. 一切内存功能底层都是 mmap
 
 讲义列的清单：
 
@@ -135,7 +260,7 @@ int main() {
 
 这就是“机制与策略分离”的样子：内核只提供“改变这段虚拟地址到物理内存的映射”这一种机制，分配器、共享内存、JIT 都是在这个机制上长出来的策略。
 
-## 5. 入侵地址空间：从金手指到调试器
+## 6. 入侵地址空间：从金手指到调试器
 
 既然地址空间只是内存加上一张映射表，那“访问别的进程的地址空间”就不是魔法。
 
@@ -196,9 +321,17 @@ state = state_new;
 
    </details>
 
+6. 内核地址用户态访问不到，那为什么不把它从每个进程的页表里删掉？
+   <details><summary>答案</summary>
+
+   因为“有没有映射”和“能不能访问”是两个开关：删掉映射省下的只是几个共享的表项，代价却是内核运行时要换页表。`syscall`/中断进入内核不切 `CR3`，内核指令要用当前这张表取指，内核还要在同一张表里同时够到用户 `buf` 和内核代码，每个线程的内核栈/`current` 也在高半区。真正“删掉”的方案是 KPTI，它仍然要在用户页表里留 `cpu_entry_area` 那一小块，并为此付出每次进出内核切 `CR3` 的开销。
+
+   </details>
+
 ## 与实验 / 前后讲的关系
 
 - 05 讲说 `fork` 复制状态机，本讲把被复制的那份“内存”展开成地址空间；07 讲接着处理进程里另外那些不属于内存的状态（打开的文件）。
+- 第 4 节（内核为什么常驻高半区）是理解 07 讲 “execve 不换地址空间的上半部分”、以及 lab 里为什么内核代码能直接用用户指针的前提；`/proc/[pid]/maps` 只描述用户侧，内核映射不在其中。
 - 与 lab：M1 需要理解 `execve` 后进程的初始内存布局（`PT_LOAD`、栈上的 `argv`）才能正确加载程序；`mmap` 也是后续 M 系列里实现大块内存分配和共享的基础。
 - 05 讲的 `fork` 复制的是地址空间的语义快照（写时复制），本讲的 `mmap` 则是改变这张映射表的唯一入口——两者共同构成“进程的封闭世界”。
 - 讲义推荐 OSTEP 第 12 章 Dialogue、第 13 章 Address Spaces、第 14 章 Memory API。
