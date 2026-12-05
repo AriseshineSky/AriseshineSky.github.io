@@ -271,3 +271,18 @@ make -j"$(nproc)"
 本文所有数字（尺寸表、stats、gdb 计数）都来自这台机器上的这次构建；换平台或换版本需要
 重新核对。读 allocator 源码最大的收获不是记住函数名，而是**知道每一步代价是多少、
 以及怎么自己量出来**。
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`jemalloc/jemalloc@ea6b3e9`](https://github.com/jemalloc/jemalloc/tree/ea6b3e9)（jemalloc 5.2.1）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+
+| 文件 | 位置 | 源码 |
+| --- | --- | --- |
+| `include/jemalloc/internal/sz.h` | L163 | [查看](https://github.com/jemalloc/jemalloc/blob/ea6b3e9/include/jemalloc/internal/sz.h#L163) |
+| `src/jemalloc.c` | L2323 | [查看](https://github.com/jemalloc/jemalloc/blob/ea6b3e9/src/jemalloc.c#L2323) |
+| `src/tcache.c` | L89 | [查看](https://github.com/jemalloc/jemalloc/blob/ea6b3e9/src/tcache.c#L89) |
+| `src/pages.c` | L179 | [查看](https://github.com/jemalloc/jemalloc/blob/ea6b3e9/src/pages.c#L179) |
+
+<!-- source-index:end -->

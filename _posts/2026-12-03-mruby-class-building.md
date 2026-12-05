@@ -300,3 +300,23 @@ build/host/bin/mrbc -v -o /dev/null /tmp/foo.rb
 1. [01 · 一个类是怎么被构建出来的](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/01-class.md) — `RClass` 布局、启动期自举、`OP_CLASS` / `OP_EXEC`、metaclass、命名、C API 对照
 2. [02 · 方法表与方法查找](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/02-method.md) — `mrb_method_t`、ROM / COW 分层、墓碑与 undef、aspec、2-way 缓存
 3. [03 · 祖先链与 ICLASS](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/03-ancestry.md) — `include` 去重与传播、`prepend` 的 origin、单例类链与 `extend`
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`mruby/mruby@f601369`](https://github.com/mruby/mruby/tree/f601369)（mruby 4.1.0-dev）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+
+| 文件 | 位置 | 源码 |
+| --- | --- | --- |
+| `mrbgems/mruby-compiler/src/codegen.c` | L6217 | [查看](https://github.com/mruby/mruby/blob/f601369/mrbgems/mruby-compiler/src/codegen.c#L6217) |
+| `src/vm.c` | L5213 | [查看](https://github.com/mruby/mruby/blob/f601369/src/vm.c#L5213) |
+| `src/vm.c` | L5248 | [查看](https://github.com/mruby/mruby/blob/f601369/src/vm.c#L5248) |
+| `src/class.c` | L355 | [查看](https://github.com/mruby/mruby/blob/f601369/src/class.c#L355) |
+| `src/class.c` | L1174 | [查看](https://github.com/mruby/mruby/blob/f601369/src/class.c#L1174) |
+| `src/class.c` | L3562 | [查看](https://github.com/mruby/mruby/blob/f601369/src/class.c#L3562) |
+| `src/class.c` | L556 | [查看](https://github.com/mruby/mruby/blob/f601369/src/class.c#L556) |
+| `src/class.c` | L640 | [查看](https://github.com/mruby/mruby/blob/f601369/src/class.c#L640) |
+| `src/class.c` | L3955 | [查看](https://github.com/mruby/mruby/blob/f601369/src/class.c#L3955) |
+
+<!-- source-index:end -->

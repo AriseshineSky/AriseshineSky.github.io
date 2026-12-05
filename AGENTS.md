@@ -73,6 +73,31 @@ bundle exec htmlproofer _site --disable-external \
   (`layout: post`, `comments: true`, `toc: true`, `permalink: /posts/:title/`).
 - Post filenames must use the `YYYY-MM-DD-title.md` pattern; permalinks are derived from title.
 - Chinese content follows the Chinese copywriting guidelines style already used across posts.
+- **Citing real source code — always pin a version.** Upstream code moves; a bare `file:line`
+  rots. When a post or note quotes Ruby/Rails (or any other repo's) real code:
+  1. **In the body**, keep the citation as plain inline code: `` `internal/box.h:40-42` ``,
+     `` `src/class.c:355` ``. Do not wrap every citation in a link — it makes the prose noisy.
+  2. **At the top**, state the exact version: `CRuby master, ruby 4.1.0dev, commit e83592ba14`,
+     `mruby 4.1.0-dev, commit f601369`, `rails/bootsnap v1.26.2`, `glibc-2.44`. A tag is fine when
+     the project ships releases; otherwise use the commit SHA. Verify the ref resolves before
+     publishing.
+  3. **At the end**, add a `## 源码索引` table that maps every cited `file:line` to a **permalink at
+     that ref** (`blob/<sha>/<path>#Lx-Ly`), never a `master`/`main` link. Wrap it in
+     `<!-- source-index:begin -->` / `<!-- source-index:end -->` so it can be regenerated.
+
+  Generate or refresh the table with:
+
+  ```bash
+  python3 tools/source_index.py --repo ruby/ruby --ref e83592ba14 --note "ruby 4.1.0dev" --write _posts/xxx.md
+  python3 tools/source_index.py --repo mruby/mruby --ref f601369 --group --write ruby-notes/*.md
+  # non-GitHub upstreams (glibc on sourceware) via a URL template:
+  python3 tools/source_index.py --repo glibc --ref glibc-2.44 --path-prefix malloc/ \
+    --url-template 'https://sourceware.org/git/?p=glibc.git;a=blob;f={path};hb={ref}#l{start}' \
+    --version-url 'https://sourceware.org/git/?p=glibc.git;a=shortlog;h=refs/tags/glibc-2.44' \
+    --write _posts/xxx.md
+  ```
+
+  A citation without a pinned version + permalink is a bug, not a style preference.
 - Never edit files in `_site/`, `.jekyll-cache/`, or `vendor/` — they are generated.
 - Excluded from the build: `docs`, `tools`, `README.md`, `LICENSE`, `package*.json`.
 

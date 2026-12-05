@@ -464,3 +464,21 @@ MRB_OBJ_SHAPED_P(o)  /* tt == MRB_TT_OBJECT && flags & MRB_FL_OBJ_SHAPED */
 7. 为什么 `OP_RETURN` 里要先 `mrb_gc_protect`？
 
 上一章：[05 · 代码生成与字节码](./05-codegen-bytecode.md) ｜ 下一章：[07 · 常量与哈希表](./07-constants-hash.md)
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`mruby/mruby@f601369`](https://github.com/mruby/mruby/tree/f601369)（mruby 4.1.0-dev）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+
+| 文件 | 引用位置 | 源码 |
+| --- | --- | --- |
+| `src/vm.c` | L53、L106、L126、L239、L946、L1274、L2968、L4099、L4370、L5363 | [查看](https://github.com/mruby/mruby/blob/f601369/src/vm.c#L53) |
+| `include/mruby/irep.h` | L52 | [查看](https://github.com/mruby/mruby/blob/f601369/include/mruby/irep.h#L52) |
+| `include/mrbconf.h` | L64 | [查看](https://github.com/mruby/mruby/blob/f601369/include/mrbconf.h#L64) |
+| `src/class.c` | L5554 | [查看](https://github.com/mruby/mruby/blob/f601369/src/class.c#L5554) |
+| `include/mruby/internal.h` | L1006 | [查看](https://github.com/mruby/mruby/blob/f601369/include/mruby/internal.h#L1006) |
+| `include/mruby/object.h` | L10 | [查看](https://github.com/mruby/mruby/blob/f601369/include/mruby/object.h#L10) |
+| `include/mruby/internal.h` | L1010 | [查看](https://github.com/mruby/mruby/blob/f601369/include/mruby/internal.h#L1010) |
+
+<!-- source-index:end -->

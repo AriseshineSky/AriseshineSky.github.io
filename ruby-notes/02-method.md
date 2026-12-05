@@ -417,3 +417,17 @@ p E.new.respond_to?(:a)                     #=> false
 6. `MRB_ARGS_REQ(2) | MRB_ARGS_OPT(1)` 对应 Ruby 的什么签名？校验发生在哪一步？
 
 上一章：[01 · 一个类是怎么被构建出来的](./01-class.md) ｜ 下一章：[03 · 祖先链与 ICLASS](./03-ancestry.md)
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`mruby/mruby@f601369`](https://github.com/mruby/mruby/tree/f601369)（mruby 4.1.0-dev）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+
+| 文件 | 引用位置 | 源码 |
+| --- | --- | --- |
+| `include/mruby/proc.h` | L251、L276 | [查看](https://github.com/mruby/mruby/blob/f601369/include/mruby/proc.h#L251) |
+| `src/class.c` | L182、L1089、L1174、L3203、L3224、L3562、L4351 | [查看](https://github.com/mruby/mruby/blob/f601369/src/class.c#L182) |
+| `include/mruby.h` | L1132 | [查看](https://github.com/mruby/mruby/blob/f601369/include/mruby.h#L1132) |
+
+<!-- source-index:end -->

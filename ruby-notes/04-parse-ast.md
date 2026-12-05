@@ -173,3 +173,17 @@ mrc_load_exec(mrc_ccontext *c, mrc_node *ast)
 6. Prism 的深度限制留了什么洞，mruby 怎么补的？
 
 下一章：[05 · 代码生成与字节码](./05-codegen-bytecode.md)
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`mruby/mruby@f601369`](https://github.com/mruby/mruby/tree/f601369)（mruby 4.1.0-dev）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+
+| 文件 | 引用位置 | 源码 |
+| --- | --- | --- |
+| `mrbgems/mruby-compiler/src/mruby_compat.c` | L566、L596 | [查看](https://github.com/mruby/mruby/blob/f601369/mrbgems/mruby-compiler/src/mruby_compat.c#L566) |
+| `mrbgems/mruby-compiler/src/compile.c` | L83、L400 | [查看](https://github.com/mruby/mruby/blob/f601369/mrbgems/mruby-compiler/src/compile.c#L83) |
+| `mrbgems/mruby-compiler/src/codegen.c` | L5195 | [查看](https://github.com/mruby/mruby/blob/f601369/mrbgems/mruby-compiler/src/codegen.c#L5195) |
+
+<!-- source-index:end -->

@@ -217,3 +217,34 @@ RUBY_BOX=1 ./ruby -W:no-experimental -e 'p Ruby::Box.current, Ruby::Box.enabled?
 ```
 
 想看每个 box 的 classext 长什么样，需要 `RUBY_DEBUG=1` 构建，然后 `dump_classext(String)`（`box.c:1230` 起）——那是理解写时复制最直观的工具。
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`ruby/ruby@e83592ba14`](https://github.com/ruby/ruby/tree/e83592ba14)（ruby 4.1.0dev）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+
+| 文件 | 位置 | 源码 |
+| --- | --- | --- |
+| `box.c` | L877 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/box.c#L877) |
+| `box.c` | L914 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/box.c#L914) |
+| `box.c` | L980 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/box.c#L980) |
+| `box.c` | L1096 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/box.c#L1096) |
+| `box.c` | L1230 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/box.c#L1230) |
+| `class.c` | L195 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/class.c#L195) |
+| `class.c` | L329 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/class.c#L329) |
+| `class.c` | L630 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/class.c#L630) |
+| `class.c` | L639 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/class.c#L639) |
+| `internal/class.h` | L204-L206 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/internal/class.h#L204-L206) |
+| `internal/class.h` | L305 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/internal/class.h#L305) |
+| `vm.c` | L943 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L943) |
+| `vm.c` | L3300 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L3300) |
+| `vm.c` | L3371 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L3371) |
+| `vm.c` | L3423 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L3423) |
+| `vm.c` | L3486 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L3486) |
+| `variable.c` | L1052 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/variable.c#L1052) |
+| `internal/box.h` | L24-L35 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/internal/box.h#L24-L35) |
+| `vm_method.c` | L462 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_method.c#L462) |
+| `vm_eval.c` | L406 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_eval.c#L406) |
+
+<!-- source-index:end -->

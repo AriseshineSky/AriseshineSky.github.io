@@ -371,3 +371,20 @@ sym_inline_pack(const char *name, size_t len)
 8. 哪些符号完全不占内存？条件是什么？
 
 上一章：[06 · VM、栈与对象](./06-vm-stack-object.md) ｜ 返回：[目录](./README.md)
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`mruby/mruby@f601369`](https://github.com/mruby/mruby/tree/f601369)（mruby 4.1.0-dev）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+
+| 文件 | 引用位置 | 源码 |
+| --- | --- | --- |
+| `src/variable.c` | L21 | [查看](https://github.com/mruby/mruby/blob/f601369/src/variable.c#L21) |
+| `src/variable.c` | L47、L589、L1459、L1991、L2036、L2104 | [查看](https://github.com/mruby/mruby/blob/f601369/src/variable.c#L47) |
+| `src/hash.c` | L15 | [查看](https://github.com/mruby/mruby/blob/f601369/src/hash.c#L15) |
+| `src/hash.c` | L373、L447 | [查看](https://github.com/mruby/mruby/blob/f601369/src/hash.c#L373) |
+| `src/gc.c` | L36 | [查看](https://github.com/mruby/mruby/blob/f601369/src/gc.c#L36) |
+| `src/symbol.c` | L289 | [查看](https://github.com/mruby/mruby/blob/f601369/src/symbol.c#L289) |
+
+<!-- source-index:end -->

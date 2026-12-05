@@ -1,0 +1,18 @@
+{
+  "mruby/mruby@f601369": {
+    "class.c": "src/class.c",
+    "codegen.c": "mrbgems/mruby-compiler/src/codegen.c",
+    "compile.c": "mrbgems/mruby-compiler/src/compile.c",
+    "gc.c": "src/gc.c",
+    "vm.c": "src/vm.c",
+    "hash.c": "src/hash.c",
+    "variable.c": "src/variable.c",
+    "internal.h": "include/mruby/internal.h",
+    "object.h": "include/mruby/object.h",
+    "mruby_compat.c": "mrbgems/mruby-compiler/src/mruby_compat.c",
+    "build/host/include/mrbconf.h": "include/mrbconf.h"
+  },
+  "glibc@glibc-2.44": {
+    "malloc.c": "malloc/malloc.c"
+  }
+}

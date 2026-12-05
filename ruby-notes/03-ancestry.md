@@ -340,3 +340,15 @@ cd ~/src/mruby && build/host/bin/mruby -e 'module M; end; class C; prepend M; en
 6. `extend M` 与 `include M` 在链上分别插入哪里？`module_function` 又有什么不同？
 
 上一章：[02 · 方法表与方法查找](./02-method.md) ｜ 返回：[目录](./README.md)
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`mruby/mruby@f601369`](https://github.com/mruby/mruby/tree/f601369)（mruby 4.1.0-dev）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+
+| 文件 | 引用位置 | 源码 |
+| --- | --- | --- |
+| `src/class.c` | L2221、L2240、L2295、L2521、L2597 | [查看](https://github.com/mruby/mruby/blob/f601369/src/class.c#L2221) |
+
+<!-- source-index:end -->

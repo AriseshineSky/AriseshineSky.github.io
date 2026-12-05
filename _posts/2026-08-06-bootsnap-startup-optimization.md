@@ -9,7 +9,7 @@ description: >-
   编译缓存如何跳过重复解析与编译。
 ---
 
-> 项目地址：[rails/bootsnap](https://github.com/rails/bootsnap)。实测效果：Discourse 启动时间减少约 50%（6s → 3s）；Shopify 核心应用减少约 75%（25s → 6.5s），其中约 75% 来自路径缓存、约 25% 来自编译缓存。
+> 项目地址：[rails/bootsnap](https://github.com/rails/bootsnap)，对照 **v1.26.2**（commit `bdf8f2e`，2026-12-05 核对；1.x 系列的文件布局一致）。实测效果：Discourse 启动时间减少约 50%（6s → 3s）；Shopify 核心应用减少约 75%（25s → 6.5s），其中约 75% 来自路径缓存、约 25% 来自编译缓存。
 
 Bootsnap 不改变 Ruby 语义，而是在几个关键的运行时 hook 点插入「结果缓存」层，用一次性扫描 / 编译换取后续启动时的直接读取。整体分为两大子系统：**路径预扫描缓存（LoadPathCache）** 与 **编译结果缓存（CompileCache）**。
 
@@ -232,3 +232,19 @@ end
 - `lib/bootsnap/load_path_cache/path_scanner.rb` — 目录扫描、可 require 文件的收集
 - `lib/bootsnap/compile_cache/iseq.rb` — ISeq 字节码缓存的 hook 与序列化逻辑
 - `README.md` — 整体设计说明、性能数据、Cache Key 结构说明
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`rails/bootsnap@v1.26.2`](https://github.com/rails/bootsnap/tree/v1.26.2)（commit `bdf8f2e`）。本文只引用文件、不引用行号——这些路径在整个 1.x 系列里都稳定，但链接仍然钉在 tag 上，避免以后被改掉。
+
+| 文件 | 在文中对应 | 源码 |
+| --- | --- | --- |
+| `lib/bootsnap/load_path_cache/core_ext/kernel_require.rb` | `Kernel#require` 的 hook 落点，命中后直接短路 | [查看](https://github.com/rails/bootsnap/blob/v1.26.2/lib/bootsnap/load_path_cache/core_ext/kernel_require.rb) |
+| `lib/bootsnap/load_path_cache/cache.rb` | LoadPathCache 主体：查表、回填、失效 | [查看](https://github.com/rails/bootsnap/blob/v1.26.2/lib/bootsnap/load_path_cache/cache.rb) |
+| `lib/bootsnap/load_path_cache/path_scanner.rb` | 路径预扫描：一次 `Dir.glob` 建表 | [查看](https://github.com/rails/bootsnap/blob/v1.26.2/lib/bootsnap/load_path_cache/path_scanner.rb) |
+| `lib/bootsnap/load_path_cache/path.rb` | Path 对象与 `$LOAD_PATH` 版本比较 | [查看](https://github.com/rails/bootsnap/blob/v1.26.2/lib/bootsnap/load_path_cache/path.rb) |
+| `lib/bootsnap/compile_cache/iseq.rb` | ISeq 编译缓存的读写与校验 | [查看](https://github.com/rails/bootsnap/blob/v1.26.2/lib/bootsnap/compile_cache/iseq.rb) |
+
+<!-- source-index:end -->

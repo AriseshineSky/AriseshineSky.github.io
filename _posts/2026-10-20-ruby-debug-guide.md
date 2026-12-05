@@ -819,3 +819,22 @@ config set show_src_lines 15
 - Jekyll-style note: everything above was exercised with debug 1.11.1 on Ruby 3.3.8
 - Migration guide: <https://st0012.dev/from-byebug-to-ruby-debug>
 - Cheatsheet: <https://st0012.dev/ruby-debug-cheatsheet>
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`ruby/debug@v1.11.1`](https://github.com/ruby/debug/tree/v1.11.1)（本文所有命令与输出都在 `debug 1.11.1` / Ruby 3.3.8 上跑过）。`debug` 的内部结构在小版本之间变化很快，下面的链接固定在 v1.11.1。
+
+| 文件 | 在文中对应 | 源码 |
+| --- | --- | --- |
+| `lib/debug.rb` | 入口与 `DEBUGGER__::start` | [查看](https://github.com/ruby/debug/blob/v1.11.1/lib/debug.rb) |
+| `lib/debug/session.rb` | 会话：断点集合、命令分发、`quit`/`continue` | [查看](https://github.com/ruby/debug/blob/v1.11.1/lib/debug/session.rb) |
+| `lib/debug/thread_client.rb` | 每个线程一个 client：断点命中、单步、帧操作 | [查看](https://github.com/ruby/debug/blob/v1.11.1/lib/debug/thread_client.rb) |
+| `lib/debug/server.rb` | UDS/TCP 传输层 | [查看](https://github.com/ruby/debug/blob/v1.11.1/lib/debug/server.rb) |
+| `lib/debug/client.rb` | `rdbg` 客户端与协议 | [查看](https://github.com/ruby/debug/blob/v1.11.1/lib/debug/client.rb) |
+| `lib/debug/config.rb` | `CONFIG` 项与环境变量 | [查看](https://github.com/ruby/debug/blob/v1.11.1/lib/debug/config.rb) |
+| `lib/debug/breakpoint.rb` | 断点类型（行/方法/watch/检查） | [查看](https://github.com/ruby/debug/blob/v1.11.1/lib/debug/breakpoint.rb) |
+| `lib/debug/tracer.rb` | trace 与 record/replay | [查看](https://github.com/ruby/debug/blob/v1.11.1/lib/debug/tracer.rb) |
+
+<!-- source-index:end -->

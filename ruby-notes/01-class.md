@@ -437,3 +437,20 @@ OP_EXEC（self = 类，cref = 类）
 6. `class MyInt < Integer` 能通过编译吗？`MyInt.new` 抛什么？`MyInt.allocate` 又抛什么？（前者可以；`.new` 抛 `NoMethodError`，因为 `Integer` 的元类上 undef 了 `new`；`.allocate` 抛 `TypeError: allocator undefined`）
 
 下一章：[02 · 方法表与方法查找](./02-method.md)
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`mruby/mruby@f601369`](https://github.com/mruby/mruby/tree/f601369)（mruby 4.1.0-dev）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+
+| 文件 | 引用位置 | 源码 |
+| --- | --- | --- |
+| `include/mruby/class.h` | L55 | [查看](https://github.com/mruby/mruby/blob/f601369/include/mruby/class.h#L55) |
+| `src/vm.c` | L5187、L5213、L5248、L5279、L5291、L5301、L5310、L5318、L5323 | [查看](https://github.com/mruby/mruby/blob/f601369/src/vm.c#L5187) |
+| `src/class.c` | L355、L640、L4108、L4210、L4279、L5702 | [查看](https://github.com/mruby/mruby/blob/f601369/src/class.c#L355) |
+| `mrbgems/mruby-compiler/src/codegen.c` | L6209 | [查看](https://github.com/mruby/mruby/blob/f601369/mrbgems/mruby-compiler/src/codegen.c#L6209) |
+| `src/variable.c` | L2006、L2487 | [查看](https://github.com/mruby/mruby/blob/f601369/src/variable.c#L2006) |
+| `src/class.c` | L556、L640、L910、L3955、L4247 | [查看](https://github.com/mruby/mruby/blob/f601369/src/class.c#L556) |
+
+<!-- source-index:end -->

@@ -332,3 +332,16 @@ local variable names:
 6. 为什么 `mrb_generate_code()` 要 dump 再 reload？不这么做会失去什么保证？
 
 上一章：[04 · 解析与 AST](./04-parse-ast.md) ｜ 下一章：[06 · VM、栈与对象](./06-vm-stack-object.md)
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`mruby/mruby@f601369`](https://github.com/mruby/mruby/tree/f601369)（mruby 4.1.0-dev）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+
+| 文件 | 引用位置 | 源码 |
+| --- | --- | --- |
+| `mrbgems/mruby-compiler/src/codegen.c` | L99、L454、L521、L630 | [查看](https://github.com/mruby/mruby/blob/f601369/mrbgems/mruby-compiler/src/codegen.c#L99) |
+| `src/vm.c` | L2968 | [查看](https://github.com/mruby/mruby/blob/f601369/src/vm.c#L2968) |
+
+<!-- source-index:end -->

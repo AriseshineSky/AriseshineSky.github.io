@@ -179,3 +179,17 @@ static const mrb_code new_iseq[] = {
 5. [05 · 代码生成与字节码](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/05-codegen-bytecode.md)
 6. [06 · VM、栈与对象](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/06-vm-stack-object.md)
 7. [07 · 常量与哈希表](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/07-constants-hash.md)
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`mruby/mruby@f601369`](https://github.com/mruby/mruby/tree/f601369)（mruby 4.1.0-dev）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+
+| 文件 | 位置 | 源码 |
+| --- | --- | --- |
+| `mrbgems/mruby-compiler/src/mruby_compat.c` | L209 | [查看](https://github.com/mruby/mruby/blob/f601369/mrbgems/mruby-compiler/src/mruby_compat.c#L209) |
+| `mrbgems/mruby-compiler/src/codegen.c` | L318 | [查看](https://github.com/mruby/mruby/blob/f601369/mrbgems/mruby-compiler/src/codegen.c#L318) |
+| `src/vm.c` | L4113 | [查看](https://github.com/mruby/mruby/blob/f601369/src/vm.c#L4113) |
+
+<!-- source-index:end -->

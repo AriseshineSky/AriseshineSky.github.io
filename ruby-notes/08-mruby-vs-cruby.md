@@ -98,7 +98,7 @@ CRuby 4.0.3（`ObjectSpace.memsize_of`）：`Object.new` **40 B**、`{}` **160 B
 | | mruby | CRuby |
 |---|---|---|
 | 标记 | 三色 + 显式灰栈（溢出退化） | 三色 + 增量标记 |
-| 分代 | **有**：minor 只扫 young，major 增量进行（`gc.c:166` 注释） | 有（WB 保护的 minor/major） |
+| 分代 | **有**：minor 只扫 young，major 增量进行（`src/gc.c:166` 注释） | 有（WB 保护的 minor/major） |
 | 清扫 | freelist + 页（页全空才归还） | 分代 + **压缩**（`GC.compact`） |
 | 步进驱动 | 分配债务（`gc_debt`）+ 可选 scheduler 驱动 | 分配阈值 + 后台线程 |
 | 根 | globals、符号表、整个 value stack、callinfo、arena | 类似 + machine stack 保守扫描 |
@@ -160,7 +160,7 @@ CRuby 4.0.3（`ObjectSpace.memsize_of`）：`Object.new` **40 B**、`{}` **160 B
 
 | 语义 | mruby | CRuby |
 |---|---|---|
-| 整数溢出 | 有 bigint 就升；没编则 `RangeError`（`vm.c:4627`） | 自动 Bigint |
+| 整数溢出 | 有 bigint 就升；没编则 `RangeError`（`src/vm.c:4627`） | 自动 Bigint |
 | 关键字参数 | 支持 `**kw` / `**nil`，但边界（如 `Hash` 自动转 kw）与 3.x 不同 | 长期演进后的完整语义 |
 | 冻结字符串 | 字面量不冻结 | 3.0+ 默认冻结（magic comment 可关） |
 | 错误信息 | Prism 文案 + 简化 backtrace，无 `did_you_mean` | 完整位置 + 建议 |
@@ -241,3 +241,18 @@ CRuby 4.0.3（`ObjectSpace.memsize_of`）：`Object.new` **40 B**、`{}` **160 B
 6. 从 CRuby 迁移代码时，`String` 相关的两个坑是什么？
 
 上一章：[07 · 常量与哈希表](./07-constants-hash.md) ｜ 返回：[目录](./README.md)
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`mruby/mruby@f601369`](https://github.com/mruby/mruby/tree/f601369)（mruby 4.1.0-dev）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+
+| 文件 | 引用位置 | 源码 |
+| --- | --- | --- |
+| `src/gc.c` | L166、L827 | [查看](https://github.com/mruby/mruby/blob/f601369/src/gc.c#L166) |
+| `src/vm.c` | L3543、L4627 | [查看](https://github.com/mruby/mruby/blob/f601369/src/vm.c#L3543) |
+| `src/class.c` | L355、L1174 | [查看](https://github.com/mruby/mruby/blob/f601369/src/class.c#L355) |
+| `src/variable.c` | L1543 | [查看](https://github.com/mruby/mruby/blob/f601369/src/variable.c#L1543) |
+
+<!-- source-index:end -->

@@ -502,3 +502,25 @@ curl -sSL -o malloc.c \
 
 同一条主线的另一侧：[jemalloc 内存管理全景](/posts/jemalloc-internals-overview/)，
 以及它的分章笔记 [jemalloc 源码研究](/learning/jemalloc/)。
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`glibc@glibc-2.44`](https://sourceware.org/git/?p=glibc.git;a=shortlog;h=refs/tags/glibc-2.44)（tag `glibc-2.44`；文中把 `malloc/malloc.c` 简写成 `malloc.c`）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+
+| 文件 | 位置 | 源码 |
+| --- | --- | --- |
+| `malloc/malloc.c` | L802 | [查看](https://sourceware.org/git/?p=glibc.git;a=blob;f=malloc/malloc.c;hb=glibc-2.44#l802) |
+| `malloc/malloc.c` | L1110 | [查看](https://sourceware.org/git/?p=glibc.git;a=blob;f=malloc/malloc.c;hb=glibc-2.44#l1110) |
+| `malloc/malloc.c` | L1375 | [查看](https://sourceware.org/git/?p=glibc.git;a=blob;f=malloc/malloc.c;hb=glibc-2.44#l1375) |
+| `malloc/malloc.c` | L1657 | [查看](https://sourceware.org/git/?p=glibc.git;a=blob;f=malloc/malloc.c;hb=glibc-2.44#l1657) |
+| `malloc/malloc.c` | L2131 | [查看](https://sourceware.org/git/?p=glibc.git;a=blob;f=malloc/malloc.c;hb=glibc-2.44#l2131) |
+| `malloc/malloc.c` | L2163 | [查看](https://sourceware.org/git/?p=glibc.git;a=blob;f=malloc/malloc.c;hb=glibc-2.44#l2163) |
+| `malloc/malloc.c` | L3071 | [查看](https://sourceware.org/git/?p=glibc.git;a=blob;f=malloc/malloc.c;hb=glibc-2.44#l3071) |
+| `malloc/malloc.c` | L3554 | [查看](https://sourceware.org/git/?p=glibc.git;a=blob;f=malloc/malloc.c;hb=glibc-2.44#l3554) |
+| `malloc/malloc.c` | L3629 | [查看](https://sourceware.org/git/?p=glibc.git;a=blob;f=malloc/malloc.c;hb=glibc-2.44#l3629) |
+| `malloc/malloc.c` | L4225 | [查看](https://sourceware.org/git/?p=glibc.git;a=blob;f=malloc/malloc.c;hb=glibc-2.44#l4225) |
+| `malloc/malloc.c` | L4452 | [查看](https://sourceware.org/git/?p=glibc.git;a=blob;f=malloc/malloc.c;hb=glibc-2.44#l4452) |
+
+<!-- source-index:end -->

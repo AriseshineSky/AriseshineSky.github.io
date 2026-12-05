@@ -74,3 +74,15 @@ p A.ancestors                    #=> [A, M, Object, Kernel, BasicObject]
 ## 后续可扩展
 
 `OP_SEND` 调用约定与 `mrb_callinfo` 栈帧、`mrb_get_args` 的 aspec 解析、`MRB_USE_DEBUG_HOOK`、GC 的 `MRB_TT_ICLASS` 特殊处理、`mrbgems` 的 gem 初始化顺序（`mrb_init_mrbgems`）。
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`mruby/mruby@f601369`](https://github.com/mruby/mruby/tree/f601369)（mruby 4.1.0-dev）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+
+| 文件 | 引用位置 | 源码 |
+| --- | --- | --- |
+| `src/class.c` | L566、L5655 | [查看](https://github.com/mruby/mruby/blob/f601369/src/class.c#L566) |
+
+<!-- source-index:end -->
