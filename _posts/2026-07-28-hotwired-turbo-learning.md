@@ -1,7 +1,7 @@
 ---
 title: "Hotwired Turbo 学习总结：Drive / Frames / Streams"
 date: 2026-07-28 09:40:00 -0500
-categories: [JavaScript, Rails]
+categories: [ruby, rails]
 tags: [turbo, hotwire, stimulus, html-over-the-wire, spa]
 description: >-
   基于 hotwired/turbo 8.x 源码与官方 Handbook 的中文学习总结：HTML over the Wire 理念，

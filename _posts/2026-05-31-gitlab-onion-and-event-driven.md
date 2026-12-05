@@ -1,7 +1,7 @@
 ---
 title: "洋葱架构、事件驱动与 GitLab 架构模式对照"
 date: 2026-05-31 17:30:00 +0800
-categories: [GitLab, Architecture]
+categories: [gitlab, architecture]
 tags: [onion-architecture, event-driven, cqrs, modular-monolith, layered-architecture]
 description: >-
   讲解洋葱架构、事件驱动、CQRS、分层架构等概念，并与 GitLab 模块化单体中的 pragmatic 实现对照。

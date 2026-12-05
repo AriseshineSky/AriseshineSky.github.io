@@ -81,6 +81,7 @@ module Jekyll
       generate_pagination_redirects(site)
       generate_static_redirects(site)
       generate_legacy_collection_redirects(site)
+      generate_category_redirects(site)
     end
 
     private
@@ -158,6 +159,24 @@ module Jekyll
       # The collection index pages themselves (/fragments, and bare /wiki is
       # already handled via STATIC_REDIRECTS).
       site.pages << LegacyRedirectPage.new(site, "fragments", "/archives/") if legacy["fragments"]
+    end
+
+    # 两级分类改造（2026-12）把 31 个混乱的一级分类收敛成
+    # 栏目 + 子主题（_data/columns.yml）。旧分类归档页不再生成，
+    # 这里为它们补一个跳转页，避免外链与搜索引擎 404。
+    # 仍然存在的分类（例如 rails / architecture）跳过，交给 jekyll-archives。
+    def generate_category_redirects(site)
+      rows = site.data["category_redirects"]
+      return unless rows.is_a?(Array)
+
+      live = site.categories.keys.map { |name| Jekyll::Utils.slugify(name.to_s) }
+      rows.each do |row|
+        old = Jekyll::Utils.slugify(row["old"].to_s)
+        target = row["target"].to_s
+        next if old.empty? || target.empty? || live.include?(old)
+
+        site.pages << LegacyRedirectPage.new(site, "categories/#{old}", target)
+      end
     end
 
     def add_dated_redirects(site, year, month, day, slug, target_url)

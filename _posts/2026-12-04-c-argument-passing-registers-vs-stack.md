@@ -1,7 +1,7 @@
 ---
 title: "C 的参数传递：走寄存器还是栈"
 date: 2026-12-04 07:30:00 -0600
-categories: [C, ABI]
+categories: [c, abi]
 tags: [c, abi, assembly, x86-64, calling-convention, sysv, backend]
 description: >-
   C 标准不管参数怎么传，管这件事的是 ABI。本机 x86-64 Linux 用 SysV AMD64，

@@ -1,7 +1,7 @@
 ---
 title: "Liquid Templates in Practice: How This Jekyll Site Renders Itself"
 date: 2026-10-20 09:00:00 -0500
-categories: [Web, Jekyll]
+categories: [tooling, jekyll]
 tags: [liquid, jekyll, chirpy, templating, tutorial]
 excerpt_separator: ""
 description: >-

@@ -1,7 +1,7 @@
 ---
 title: "GitLab 中的 DDD 概念与 Project 示例"
 date: 2026-05-29 10:00:00 +0800
-categories: [GitLab, DDD]
+categories: [gitlab, ddd]
 tags: [domain-driven-design, project, aggregate, bounded-context, value-object]
 description: >-
   基于 GitLab 代码库目录结构与官方设计文档，理解 DDD 战术模式在 Rails 模块化单体中的映射，以 Project 为例。

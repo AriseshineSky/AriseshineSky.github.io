@@ -1,7 +1,7 @@
 ---
 title: "mruby 与 CRuby 的 8 个大区别"
 date: 2026-12-03 14:00:00 -0600
-categories: [Ruby, mruby]
+categories: [ruby, mruby]
 tags: [ruby, mruby, cruby, comparison, vm, gc, bytecode]
 description: >-
   同一门语言，两种实现：mruby 4.1.0-dev 与 CRuby 4.0.3 在交付形态、字节码模型、

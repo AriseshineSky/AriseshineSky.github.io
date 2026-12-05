@@ -1,7 +1,7 @@
 ---
 title: "jyy 操作系统原理 2026：30 讲课程地图"
 date: 2026-12-04 21:30:00 +0800
-categories: [OS]
+categories: [linux, os]
 tags: [os, process, concurrency, filesystem, jyy-os, nju]
 description: >-
   南京大学 2026「操作系统原理」（蒋炎岩）的课程地图：为什么这门课砍掉了所有内核内容、

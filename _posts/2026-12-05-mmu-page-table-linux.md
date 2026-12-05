@@ -1,7 +1,7 @@
 ---
 title: "页表在 RAM 里，MMU 只负责走：Linux 地址翻译的四个角色"
 date: 2026-12-05 09:40:00 -0600
-categories: [Linux, Memory]
+categories: [linux, memory]
 tags: [linux, memory, mmu, pagetable, tlb, x86, backend]
 description: >-
   页表不是 MMU 内部的存储，而是 Linux 在物理内存里分配、初始化的数据结构；MMU 只是在每次

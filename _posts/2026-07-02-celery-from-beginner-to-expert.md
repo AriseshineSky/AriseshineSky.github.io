@@ -1,7 +1,7 @@
 ---
 title: "Celery 从入门到精通：以 em-celery 生产项目为例"
 date: 2026-07-02 10:00:00 +0800
-categories: [Python, DevOps]
+categories: [python, celery]
 tags: [celery, kombu, redis, distributed-tasks, em-celery, sp-api]
 description: >-
   从 Celery 基础概念到生产级实践，结合 em-celery 真实项目讲解任务定义、发送、消费、队列路由、限流、错误重试与 VPS 部署，并给出兼容升级的演进路径。

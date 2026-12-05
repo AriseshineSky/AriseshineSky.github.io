@@ -1,7 +1,7 @@
 ---
 title: "jemalloc 内存管理全景：从 malloc(33) 到 RSS"
 date: 2026-12-03 15:00:00 -0600
-categories: [C, Memory]
+categories: [c, memory]
 tags: [c, jemalloc, memory, allocator, malloc, source-code]
 description: >-
   以 jemalloc 5.2.1 源码为线索，把一个分配器拆成四层：线程缓存、arena 的 bin/slab、

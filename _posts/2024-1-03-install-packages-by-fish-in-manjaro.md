@@ -1,6 +1,6 @@
 ---
 title: Init Manjaro
-categories: [fish]
+categories: [tooling, linux-setup]
 description: 在 utuntu 上部署 rails 应用
 keywords: fish, manjaro
 mermaid: false

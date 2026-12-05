@@ -1,7 +1,7 @@
 ---
 title: "mruby 是怎么跑起来的：Prism → 寄存器字节码 → 一栈一帧的 VM"
 date: 2026-12-03 13:20:00 -0600
-categories: [Ruby, mruby]
+categories: [ruby, mruby]
 tags: [ruby, mruby, source-code, vm, parser, bytecode, hash-table]
 description: >-
   把 mruby 4.x 的执行管线拆成四段读：Prism 前端与 AST、单趟 codegen 与寄存器分配、

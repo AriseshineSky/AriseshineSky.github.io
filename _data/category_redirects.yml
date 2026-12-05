@@ -1,0 +1,20 @@
+# 两级分类改造后消失的旧分类 → 新栏目/归档页（仍然存在的分类不要列，交给 jekyll-archives）。
+# 由 _plugins/legacy_redirects.rb 生成 /categories/<old>/ 的跳转页，
+# 避免老链接（含搜索引擎与外部引用）404。
+- { old: cruby,    target: /categories/ruby/ }
+- { old: projects, target: /categories/engineering/ }
+- { old: project,  target: /categories/engineering/ }
+- { old: releases, target: /categories/gitlab/ }
+- { old: issues,   target: /categories/gitlab/ }
+- { old: tools,    target: /categories/tooling/ }
+- { old: web,      target: /categories/tooling/ }
+- { old: fish,     target: /categories/tooling/ }
+- { old: awk,      target: /categories/tooling/ }
+- { old: http,     target: /categories/database/ }
+- { old: javascript, target: /categories/ruby/ }
+- { old: string,   target: /categories/engineering/ }
+- { old: design-pattern, target: /categories/engineering/ }
+- { old: software-engineering, target: /categories/engineering/ }
+- { old: devops,   target: /categories/python/ }
+- { old: cate1,    target: /categories/ }
+- { old: cate2,    target: /categories/ }

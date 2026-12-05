@@ -1,7 +1,7 @@
 ---
 title: "Bootsnap 启动优化原理分析"
 date: 2026-08-06 17:00:00 -0500
-categories: [Ruby, Rails]
+categories: [ruby, internals]
 tags: [bootsnap, ruby, rails, startup, performance, cache]
 description: >-
   结合 rails/bootsnap 源码，拆解 LoadPathCache 与 CompileCache 两大子系统：

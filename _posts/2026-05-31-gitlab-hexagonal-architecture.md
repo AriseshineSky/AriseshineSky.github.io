@@ -1,7 +1,7 @@
 ---
 title: "六边形架构（Hexagonal Architecture）在 GitLab 中的实践"
 date: 2026-05-31 17:00:00 +0800
-categories: [GitLab, Architecture]
+categories: [gitlab, architecture]
 tags: [hexagonal-architecture, ports-and-adapters, primary-adapter, secondary-adapter]
 description: >-
   用 GitLab 源码讲解六边形架构的 Port/Adapter、驱动侧与被驱动侧适配器，以及 REST、GraphQL、Gitaly、Webhook 等实例。

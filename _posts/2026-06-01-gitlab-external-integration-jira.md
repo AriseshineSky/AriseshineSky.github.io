@@ -1,7 +1,7 @@
 ---
 title: "GitLab 与外部系统交互：以 Jira 集成为例（高内聚、低耦合与 DDD）"
 date: 2026-06-01 10:00:00 +0800
-categories: [GitLab, Architecture, DDD]
+categories: [gitlab, architecture]
 tags: [integrations, jira, bounded-context, hexagonal-architecture, cohesion, coupling, anti-corruption-layer, lib-gitlab]
 mermaid: true
 description: >-

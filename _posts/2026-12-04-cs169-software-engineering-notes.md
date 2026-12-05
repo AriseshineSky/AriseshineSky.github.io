@@ -1,7 +1,7 @@
 ---
 title: "UC Berkeley CS169 课程笔记：从需求到部署的软件工程闭环"
 date: 2026-12-04 22:30:00 +0800
-categories: [Software Engineering]
+categories: [engineering, process]
 tags: [software-engineering, agile, tdd, bdd, refactoring, rails, devops, cs169, berkeley]
 description: >-
   UC Berkeley CS169A「Introduction to Software Engineering」的课程地图：12 个模块如何串成

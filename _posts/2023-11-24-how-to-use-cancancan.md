@@ -1,6 +1,6 @@
 ---
-title: UJS in Rails 7
-categories: [string]
+title: "在 Rails 中使用 CanCanCan"
+categories: [ruby, rails]
 description: Add Rails UJS in rails 7
 keywords: rails 7, rails ujs
 mermaid: false

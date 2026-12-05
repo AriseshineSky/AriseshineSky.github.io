@@ -1,7 +1,7 @@
 ---
 title: "GitLab 中的 DDD 战略模式与跨上下文设计"
 date: 2026-05-31 16:00:00 +0800
-categories: [GitLab, DDD]
+categories: [gitlab, ddd]
 tags: [bounded-context, domain-event, event-store, anti-corruption-layer, ubiquitous-language, context-mapping]
 description: >-
   用 GitLab 源码实例讲解 DDD 战略模式：限界上下文、上下文映射、通用语言、领域事件、EventStore、防腐层与模块化单体。

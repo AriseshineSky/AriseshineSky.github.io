@@ -1,6 +1,6 @@
 ---
 title: 如何使用devise
-categories: [ruby]
+categories: [ruby, rails]
 description: 在Rails中使用devise实现用户的注册，登陆
 keywords: rails, devise
 mermaid: false

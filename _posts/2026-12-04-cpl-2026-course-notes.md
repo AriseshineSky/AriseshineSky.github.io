@@ -1,7 +1,7 @@
 ---
 title: "CPL 2026 课程笔记：从 hello.c 到链表"
 date: 2026-12-04 21:45:00 +0800
-categories: [C]
+categories: [c, basics]
 tags: [c, pointers, struct, debugging, cpl, nju]
 description: >-
   南京大学软件学院 2026「C 语言程序设计基础」（why_hy_y）的课程地图：12 讲正课怎么从 hello.c

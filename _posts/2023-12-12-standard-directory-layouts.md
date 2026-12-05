@@ -1,6 +1,6 @@
 ---
 title: Standard Directory Layout
-categories: [project]
+categories: [engineering, layout]
 description: Standard Directory Layout
 keywords: maven, directory
 mermaid: false

@@ -1,3 +1,7 @@
+---
+title: "DMV English：4 小时课程教案"
+categories: [misc, teaching]
+---
 I'd be happy to consolidate all the previous information—the overall lecture plan, the specific material, and the detailed lesson plan (教案)—into a single, comprehensive Markdown document for your 4-hour DMV English class.
 
 Here is the complete teaching material package in Markdown.

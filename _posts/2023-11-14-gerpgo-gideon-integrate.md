@@ -1,6 +1,6 @@
 ---
 title: Upgrade 
-categories: [project]
+categories: [misc, operations]
 description: G+ and Gideon description
 keywords: 
 mermaid: false

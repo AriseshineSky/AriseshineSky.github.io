@@ -1,7 +1,7 @@
 ---
 title: "GitLab Release：概念、代码实现与 DDD 分析"
 date: 2026-05-31 10:00:00 +0800
-categories: [GitLab, Releases, DDD]
+categories: [gitlab, ddd]
 tags: [release, domain-driven-design, bounded-context, aggregate, use-case, finder, release-evidence, release-assets]
 description: >-
   说明 GitLab Release 的产品含义、代码分层（Model / Service / Client / Finder / API）、各功能实现路径，以及 Releases:: 限界上下文中的 DDD 战术模式。

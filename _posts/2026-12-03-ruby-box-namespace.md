@@ -1,7 +1,7 @@
 ---
 title: "Ruby::Box：进程内的命名空间隔离是怎么实现的"
 date: 2026-12-03 14:30:00 -0600
-categories: [Ruby, CRuby]
+categories: [ruby, internals]
 tags: [ruby, cruby, box, namespace, monkey-patch, source-code]
 description: >-
   以 CRuby master（e83592ba14）为线索拆 Ruby::Box：内建类为什么能在 box 里被单独改写

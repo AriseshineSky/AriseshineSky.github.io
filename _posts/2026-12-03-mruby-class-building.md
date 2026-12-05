@@ -1,7 +1,7 @@
 ---
 title: "mruby 类是怎么构建出来的：从 mrb_init_class 到 OP_CLASS"
 date: 2026-12-03 13:00:00 -0600
-categories: [Ruby, mruby]
+categories: [ruby, mruby]
 tags: [ruby, mruby, source-code, object-model, class, method-table]
 description: >-
   以 mruby 4.1.0-dev 源码为线索，把「一个类如何被构建」拆成四步：分配 RClass、

@@ -1,7 +1,7 @@
 ---
 title: "GitLab Project 创建：代码分层与架构原则"
 date: 2026-05-31 19:00:00 +0800
-categories: [GitLab, Projects, Architecture, DDD]
+categories: [gitlab, architecture]
 tags: [project, namespace, use-case, service, adapter, bounded-context, event-store, gitaly]
 description: >-
   以 Project 创建为完整用例，分析 GitLab 从 REST/Web 入口到 Model、Namespace、Gitaly 仓库、Worker、EventStore 的分层组织，以及与 Issue 创建的模式差异。

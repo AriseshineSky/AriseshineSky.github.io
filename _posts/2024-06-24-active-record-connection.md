@@ -1,6 +1,6 @@
 ---
 title: Active Record Connection
-categories: [http]
+categories: [ruby, rails]
 description: 
 keywords: 
 mermaid: false

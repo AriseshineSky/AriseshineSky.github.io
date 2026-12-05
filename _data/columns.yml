@@ -1,0 +1,90 @@
+# 分类（category）的“栏目”层元数据。
+#
+# 文章 front matter 统一写成两级：`categories: [<栏目 slug>, <子主题 slug>]`，
+# 全部小写 ASCII，避免历史上 Ruby/ruby、Rails/rails 各自生成一个归档页。
+# `/categories/` 页面按本文件的 order 渲染，新增栏目只改这里，不再新增侧边栏项。
+
+- slug: ruby
+  title: Ruby 与 Rails
+  icon: fas fa-gem
+  order: 1
+  blurb: 语言运行时（CRuby / mruby）、Rails 框架机制、调试与官方文档。
+  topics:
+    - { slug: rails, title: Rails 框架 }
+    - { slug: internals, title: 运行时与内部机制 }
+    - { slug: mruby, title: mruby 实现 }
+    - { slug: debugging, title: 调试 }
+    - { slug: ecosystem, title: 文档与生态 }
+
+- slug: c
+  title: C 与内存
+  icon: fas fa-microchip
+  order: 2
+  blurb: 分配器（glibc malloc / jemalloc）、调用约定与 ABI、C 语言基础。
+  topics:
+    - { slug: memory, title: 分配器与内存 }
+    - { slug: abi, title: 调用约定与 ABI }
+    - { slug: basics, title: 语言基础与课程 }
+
+- slug: linux
+  title: Linux 与操作系统
+  icon: fas fa-server
+  order: 3
+  blurb: 地址空间、页表与 MMU，以及操作系统课程笔记。
+  topics:
+    - { slug: memory, title: 虚拟内存与页表 }
+    - { slug: os, title: 操作系统课程 }
+
+- slug: python
+  title: Python 与后端任务
+  icon: fas fa-python
+  order: 4
+  blurb: 环境与安装、并发与 sleep、爬虫、Celery 任务队列、数据库长连接。
+  topics:
+    - { slug: environment, title: 环境与安装 }
+    - { slug: concurrency, title: 并发与调度 }
+    - { slug: scrapy, title: 爬虫 }
+    - { slug: celery, title: 任务队列 }
+    - { slug: database, title: 数据库连接 }
+
+- slug: gitlab
+  title: GitLab 架构剖析
+  icon: fas fa-code-branch
+  order: 5
+  blurb: 用 GitLab 的真实代码对照 DDD、整洁架构、六边形与事件驱动。
+  topics:
+    - { slug: architecture, title: 架构模式对照 }
+    - { slug: ddd, title: DDD 分析 }
+
+- slug: engineering
+  title: 软件工程与架构
+  icon: fas fa-diagram-project
+  order: 6
+  blurb: 代码评审、项目结构、设计模式、工程流程，以及跨语言的实现对比。
+  topics:
+    - { slug: review, title: 代码评审 }
+    - { slug: layout, title: 项目结构 }
+    - { slug: design-patterns, title: 设计模式 }
+    - { slug: process, title: 工程流程 }
+    - { slug: language-design, title: 语言实现对比 }
+
+- slug: tooling
+  title: 工具链与环境
+  icon: fas fa-screwdriver-wrench
+  order: 7
+  blurb: Shell 与文本处理、Linux 初始配置、容器、站点构建、AI 工具。
+  topics:
+    - { slug: shell, title: Shell 与文本处理 }
+    - { slug: linux-setup, title: Linux 环境 }
+    - { slug: docker, title: 容器 }
+    - { slug: jekyll, title: 站点构建 }
+    - { slug: ai, title: AI 工具 }
+
+- slug: misc
+  title: 其它笔记
+  icon: fas fa-box-archive
+  order: 8
+  blurb: 业务需求梳理、教学材料等不属于技术专栏的记录。
+  topics:
+    - { slug: operations, title: 业务与运营 }
+    - { slug: teaching, title: 教学材料 }

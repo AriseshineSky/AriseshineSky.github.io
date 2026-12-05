@@ -1,6 +1,6 @@
 ---
 title: Table-Driven Approach - a more elegant form of if-else or switch-case
-categories: [design-pattern]
+categories: [engineering, design-patterns]
 description: Table-Driven Approach
 keywords: design pattern, Table-Driven Approach
 mermaid: false

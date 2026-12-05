@@ -1,6 +1,6 @@
 ---
 title: 不同程序语言的字符串实现
-categories: [string]
+categories: [engineering, language-design]
 description: 不同程序语言的字符串实现
 keywords: 
 mermaid: false

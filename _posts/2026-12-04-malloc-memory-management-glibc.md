@@ -1,7 +1,7 @@
 ---
 title: "malloc 如何管理内存：glibc 2.44 的一条完整路径"
 date: 2026-12-04 09:00:00 -0600
-categories: [C, Memory]
+categories: [c, memory]
 tags: [c, glibc, malloc, ptmalloc, memory, allocator, source-code]
 description: >-
   malloc 只有两个函数，真正的活全在"复用"上。本文拿 glibc 2.44 的

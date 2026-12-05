@@ -1,7 +1,7 @@
 ---
 title: "整洁架构（Clean Architecture）在 GitLab 中的映射"
 date: 2026-05-31 16:30:00 +0800
-categories: [GitLab, Architecture]
+categories: [gitlab, architecture]
 tags: [clean-architecture, dependency-rule, use-case, entity, adapter]
 description: >-
   用 GitLab 源码说明 Clean Architecture 的同心圆分层、依赖规则，以及 Entity、Use Case、Interface Adapter 在 Rails 模块化单体中的 pragmatic 实现。

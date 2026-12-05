@@ -1,7 +1,7 @@
 ---
 title: "32 位 Linux 的 1 GB 内核空间：共享的是什么，限制的是什么"
 date: 2026-12-03 16:30:00 -0600
-categories: [Linux, Memory]
+categories: [linux, memory]
 tags: [linux, memory, kernel, x86, pagetable, highmem, vmalloc, backend]
 description: >-
   以 32 位 x86、4 GB 物理内存为例拆开 3G/1G 分割：每个进程的页目录里，内核那 1 GB 是

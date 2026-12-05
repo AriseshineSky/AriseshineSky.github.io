@@ -1,4 +1,5 @@
 ---
+categories: [ruby, internals]
 title: "Autoloading and Reloading Constants"
 ---
 

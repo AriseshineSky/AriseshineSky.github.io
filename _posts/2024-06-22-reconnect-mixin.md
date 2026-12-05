@@ -1,6 +1,6 @@
 ---
 title: Reconnect
-categories: [http]
+categories: [python, database]
 description: 
 keywords: 
 mermaid: false

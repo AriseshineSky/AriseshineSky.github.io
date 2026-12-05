@@ -1,7 +1,7 @@
 ---
 title: "Pi 高效使用学习规划：官方视角下的进阶路线"
 date: 2026-09-22 09:00:00 -0500
-categories: [Tools, AI]
+categories: [tooling, ai]
 tags: [pi, coding-agent, cli, ai-assistant, workflow]
 description: >-
   以 pi 官方文档为纲、结合本机实际配置（模型、prompts、agents、skills、extensions）的

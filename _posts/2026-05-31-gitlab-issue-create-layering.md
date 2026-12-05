@@ -1,7 +1,7 @@
 ---
 title: "GitLab Issue 创建：代码分层与架构原则"
 date: 2026-05-31 18:00:00 +0800
-categories: [GitLab, Issues, Architecture, DDD]
+categories: [gitlab, architecture]
 tags: [issue, work-items, use-case, service, adapter, bounded-context, event-store, issuable]
 description: >-
   以 Issue 创建为完整用例，分析 GitLab 从 REST/GraphQL/Web 入口到 Model、Callback、Worker、EventStore 的分层组织，以及符合的 DDD 与 Clean Architecture 原则。

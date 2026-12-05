@@ -1,6 +1,6 @@
 ---
-title: Standard Directory Layout
-categories: [project]
+title: "代码评审案例：不可变对象与重试机制"
+categories: [engineering, review]
 description: Standard Directory Layout
 keywords: maven, directory
 mermaid: false

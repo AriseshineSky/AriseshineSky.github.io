@@ -1,7 +1,7 @@
 ---
 title: "GitLab Release 创建：代码分层与架构原则"
 date: 2026-05-31 20:00:00 +0800
-categories: [GitLab, Releases, Architecture, DDD]
+categories: [gitlab, architecture]
 tags: [release, use-case, service, adapter, bounded-context, gitaly, evidence, finder]
 description: >-
   以 Release 创建为完整用例，分析 GitLab 从 REST/GraphQL 入口到 Tag、Model、Evidence Worker 的分层组织，以及与 Issue/Project 创建的模式对照。

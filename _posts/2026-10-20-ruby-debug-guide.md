@@ -1,7 +1,7 @@
 ---
 title: "Debugging Ruby with ruby/debug: rdbg, Breakpoints, Tracing, and Remote Sessions"
 date: 2026-10-20 10:00:00 -0500
-categories: [Ruby, Tools]
+categories: [ruby, debugging]
 tags: [ruby, debug, debugger, rdbg, tutorial]
 description: >-
   A complete guide to the official ruby/debug gem (debug.rb): the four ways to
