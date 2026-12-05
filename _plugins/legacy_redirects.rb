@@ -100,6 +100,13 @@ module Jekyll
       deleted = site.data["deleted_posts"]
       return unless deleted.is_a?(Array)
 
+      # /posts/<slug>/ 形式只在 Chirpy 迁移之后才存在，所以只给
+      # “已删除但 permalink 曾经上线过”的文章补跳转；同时也兼容
+      # 被删除后同名重建的情况（live 优先，绝不覆盖）。
+      live_slugs = site.posts.docs.map { |post| post_slug(post) }
+      seen = {}
+      permalink_done = {}
+
       deleted.each do |entry|
         year = entry["year"].to_i
         month = entry["month"].to_i
@@ -107,7 +114,20 @@ module Jekyll
         slug = entry["slug"].to_s
         next if slug.empty?
 
+        # 历史数据里有重复条目（basis / kindle-tips-2023 / learn-python-practise），
+        # 去重后再生成，避免同一目标写两次。
+        key = [year, month, day, slug]
+        next if seen[key]
+
+        seen[key] = true
+
         add_dated_redirects(site, year, month, day, slug, "/archives/")
+        next if live_slugs.include?(slug) || permalink_done[slug]
+
+        # 同一个 slug 可能出现在不同日期的条目里（basis 等），/posts/<slug>/
+        # 只能写一次。
+        permalink_done[slug] = true
+        site.pages << LegacyRedirectPage.new(site, "posts/#{slug}", "/archives/")
       end
     end
 

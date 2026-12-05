@@ -894,3 +894,9 @@
   month_raw: '12'
   day_raw: '12'
   slug: code-review-cases
+- year: '2023'
+  month: '11'
+  day: '21'
+  month_raw: '11'
+  day_raw: '21'
+  slug: install-cv2-on-windows-server-2012

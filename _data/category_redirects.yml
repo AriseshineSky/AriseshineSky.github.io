@@ -18,3 +18,4 @@
 - { old: devops,   target: /categories/python/ }
 - { old: cate1,    target: /categories/ }
 - { old: cate2,    target: /categories/ }
+- { old: environment, target: /categories/python/ }   # 唯一一篇（opencv 安装）已删除，分类随之空掉
