@@ -1,0 +1,11 @@
+# run.sh 编译产物
+/bench_switch
+/bench_create
+/bench_many
+/ctx_ucontext
+/ctx_setjmp
+/ctx_setjmp_chk
+/demo_depth
+/demo_guard
+/fpu_demo
+/inspect_jmpbuf
