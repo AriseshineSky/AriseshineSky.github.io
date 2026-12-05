@@ -79,6 +79,7 @@
     - { slug: linux-setup, title: Linux 环境 }
     - { slug: docker, title: 容器 }
     - { slug: jekyll, title: 站点构建 }
+    - { slug: git, title: Git 与版本控制 }
     - { slug: ai, title: AI 工具 }
 
 - slug: misc
