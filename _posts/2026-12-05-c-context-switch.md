@@ -359,14 +359,16 @@ depth=100  到达 100 层, 栈水位 13808 bytes, 剩余 51728 bytes
 换算一下：**8 KiB 栈只够约 55 层这种帧，64 KiB 约 480 层**。这就是"默认栈多大"这个问题的答案
 ——取决于你的调用链深度，别照抄 64 KiB。
 
-### 5.7 `MXCSR`：省不掉的两条指令
+### 5.7 `MXCSR` 与 x87 控制字：省不掉的几条指令
 
 前面 `fpu_demo` 已经量过：不存 `MXCSR` 会让协程的舍入模式泄漏给所有人，而存它的成本在噪声里。
-要存的话，在 `co_ctx` 里加一个 `unsigned int mxcsr`，切换里加两条：
+要存的话，在 `co_ctx` 里加一个 `unsigned int mxcsr`（若要同时覆盖 `long double` / x87 运算，
+glibc 的 `fesetround` 会同时修改 `MXCSR` 和 x87 控制字 `fcw`，可再加 `unsigned short fcw`），切换里加：
 
 ```c
-"  stmxcsr 8(%rdi)\n"     /* from->mxcsr = 当前控制字 */
+"  stmxcsr 8(%rdi)\n"     /* from->mxcsr = 当前 SSE/AVX 控制字 */
 "  ldmxcsr 8(%rsi)\n"     /* 恢复 to 的控制字 */
+/* 如需兼容 x87 / long double：fnstcw 12(%rdi) / fldcw 12(%rsi) */
 ```
 
 ## 六、实测总表
@@ -404,13 +406,21 @@ depth=100  到达 100 层, 栈水位 13808 bytes, 剩余 51728 bytes
 
 ## 七、这个原语的边界（下一篇要补什么）
 
-- **单线程**：`g_cur` 在 TLS 里，多线程只是"每个线程一份"，但 `co` 之间不能跨线程 `resume`
-  ——需要 per-thread run queue 和跨线程唤醒（下一篇）。
+- **单线程与 TLS 陷阱**：`g_cur` 在 TLS 里，多线程只是"每个线程一份"，`co` 之间不能跨线程 `resume`
+  ——需要 per-thread run queue 和跨线程唤醒（下一篇）。如果要做跨线程 work-stealing，还要注意
+  **编译器会缓存 TLS 变量（包括 `errno`）的地址到 callee-saved 寄存器**：协程在线程 A 切出、在线程 B
+  恢复后，缓存的地址仍指向线程 A 的 TLS。
 - **没有调度器**：`co_resume` 必须由当前协程或 main 主动调用；一旦协程里发生阻塞 IO，
   整个线程停摆。
 - **没有超时**：需要 `timeout` 堆 + 定时器。
 - **只有非对称**：想要 actor 风格的 `transfer`，得再加一个入口（参考 Ruby 的 `Fiber#transfer`）。
 - **栈不可增长**：固定大小 + 守卫页，只能"早死"，不能"扩容"。
+- **工具链与硬件兼容**：
+  - **调试与采样（CFI）**：裸汇编没有 `.cfi_*` 指令，`gdb` / `perf` 回溯到 `co_trampoline` 会断掉，
+    生产库通常会补 `.cfi_undefined rip` 标明栈底。
+  - **AddressSanitizer（ASan）**：在 `-fsanitize=address` 下自己换栈会触发栈溢出误报，需要调用
+    `__sanitizer_start_switch_fiber` / `__sanitizer_finish_switch_fiber` 通知运行时。
+  - **Intel CET / Shadow Stack**：开启 `-fcf-protection=full` 时，硬件影子栈会拦截对伪造返回地址的 `ret`。
 
 这些正好是 C 协程库（libco / NtyCo）剩下的全部工作量：下一篇做调度器和 IO 协程化（epoll +
 run queue + `hook` 掉阻塞 syscall）。
