@@ -15,6 +15,12 @@ blurb: 以 CRuby v3.3.8 的 gc.c 为基准，把 Ruby 的 GC 读通：RVALUE 与
 
 - [CRuby GC 全景：从 RVALUE 到 major GC](/posts/cruby-gc-internals/) — 五个维度、四条触发线、
   minor 与 major 的 9 倍差距、`GC.stat` 速查
+- [论文解读：Reworking Memory Management in CRuby（ISMM '25）](/posts/ismm2025-reworking-cruby-gc/) —
+  可插拔 GC 是怎么落地的：11 个挑战、12 条教训，以及 4.0.3 里能验证的接口（`GC.config`、
+  `gc/gc_impl.h`）与 616 字节嵌入边界
+
+> 论文与源码笔记的关系：笔记讲"现在的 GC 怎么工作"，这篇讲"为什么它能被换成别的 GC"、
+> 以及哪些假设是改不动的（pinning、WB-unprotected、finalization）。
 
 ## 分章笔记（仓库内）
 
