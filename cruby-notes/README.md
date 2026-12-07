@@ -13,8 +13,9 @@
 
 | 文档 | 内容 |
 |------|------|
-| [02-lex-parse-iseq.md](./02-lex-parse-iseq.md) | 源码到字节码：Prism 词法（换行是 token）、Prism AST（带 location、错误恢复）、Prism/parse.y 两条前端、AST→ISeq 的节点映射与 `[LiCa]` 事件位、`to_a` 的 14 个字段、`to_binary` 的 `YARB` 头与版本校验、以及和 ELF（`PT_LOAD`/`.bss`/`ld.so`/重定位）的逐项对照与内存分布实测 |
-| [01-box.md](./01-box.md) | `Ruby::Box` 的实现：`rb_classext_t.box` 与 `box_classext_tbl` 的写时复制、`def->box` 与 `current_box_on_cfp` 的帧级判定、常量/方法查找与缓存失效、per-box 全局变量与 require 状态、原生扩展的每 box 拷贝、代价清单 |
+| [02-lex-parse-iseq.md](./02-lex-parse-iseq.md) | 源码到字节码：Prism 词法（换行是 token）、Prism AST（带 location、错误恢复）、Prism/parse.y 两条前端、AST→ISeq 的节点映射与 `[LiCa]` 事件位、`to_a` 的 14 个字段、`to_binary` 的 `YARB` 头与版本校验、ISeq 在内存里的三层（imemo 槽 / constant body / `iseq_encoded`）与 direct threading，以及对 ELF 的逐项对照 |
+| [lab/iseq_layout.rb](./lab/iseq_layout.rb) | 用 Fiddle + `/proc/self/maps` 打印一个方法的 ISeq 三层地址，并解码 `iseq_encoded` 的前若干 word（指令标签 / VALUE / 指针） |
+| [01-box.md](./01-box.md) | `Ruby::Box` 的实现：`rb_box_t` 的逐字段解剖（身份/加载状态/GC/生命周期）、`rb_classext_t.box` 与 `box_classext_tbl` 的写时复制、`def->box` 与 `current_box_on_cfp` 的帧级判定、常量/方法查找与缓存失效、per-box 全局变量与 require 状态、原生扩展的每 box 拷贝、代价清单 |
 
 ## 阅读前先立四句话
 
@@ -39,7 +40,8 @@ RUBY_BOX=1 ./ruby -W:no-experimental -e 'p Ruby::Box.current, Ruby::Box.enabled?
 
 | 主题 | 文件 | 入口 |
 |------|------|------|
-| box 结构与生命周期 | `box.c`、`internal/box.h` | `box_initialize`（`box.c:406`）、`rb_box_eval`（`:980`）、`rb_initialize_mandatory_boxes`（`:1016`） |
+| box 结构与生命周期 | `box.c`、`internal/box.h` | 字段 `internal/box.h:14`；`box_entry_initialize`（`box.c:170`）、`rb_box_entry_mark`（`:224`）、`box_entry_free`（`:309`） |
+| box 创建与启动顺序 | `box.c`、`ruby.c`、`vm.c` | `box_initialize`（`box.c:406`）、`initialize_master_box`（`:930`）、`rb_initialize_mandatory_boxes`（`:1016`）、`Init_top_self`（`vm.c:5171`） |
 | classext 与 COW | `internal/class.h`、`class.c` | `RCLASS_EXT_READABLE`（`internal/class.h:393`）、`rb_class_duplicate_classext`（`class.c:329`） |
 | 帧级 box | `vm.c`、`vm_core.h`、`method.h` | `current_box_on_cfp`（`vm.c:3423`）、`VM_ENV_BOX`（`vm_core.h:1712`） |
 | 方法定义与失效 | `vm_method.c` | `def->box`（`:1228`）、`clear_method_cache_by_id_in_class`（`:462`） |

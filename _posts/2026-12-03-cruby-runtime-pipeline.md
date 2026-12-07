@@ -81,6 +81,68 @@ $ ruby -e 'def demo(n) = n * 2
 
 这就是"一栈一帧"里"一帧多大"的答案：不是固定大小，而是**调用者的栈顶 + 被调用者的 stack_max**。
 
+### 3.1 物理位置：ISeq 分三层，而且都不在同一个地方
+
+`to_a` 是逻辑视图。物理上，一个方法的方法体分散在三块互不相邻的内存里：
+
+| 层 | 结构 | 谁分配 | 落在哪 | 谁回收 |
+| --- | --- | --- | --- | --- |
+| 对象头 | `struct rb_iseq_struct`：`flags`/`wrapper`/`body`/16 B union，正好 **5 个 word = 40 B**（`vm_core.h:572`） | `iseq_imemo_alloc()`（`iseq.h:176`） | **Ruby 堆页里的一个 40 B slot**（T_IMEMO，64 KB 一页） | GC；`gc_is_moveable_obj` 的 `case T_IMEMO` 说明它可被 compaction 移动（`gc/default/default.c:6907`） |
+| 元数据 | `struct rb_iseq_constant_body`：`type`、`iseq_size`、`iseq_encoded`、`param`、`local_table`、`catch_table`、`insns_info`…（`vm_core.h:405`） | `ZALLOC`（`iseq.c:543`） | **Ruby 的 malloc**（`[heap]` 或 mmap），计入 `malloc_increase_bytes` | `rb_iseq_free` → `xfree` |
+| 指令数组 | `VALUE *iseq_encoded`（`vm_core.h:409`） | `ALLOC_N(VALUE, code_index)`（`compile.c:2668`），编译收尾时填进 body（`compile.c:2916`） | 同上（另一块 malloc） | 同上 |
+| 辅助表 | `mark_bits`（`vm_core.h:537`）、`call_data`、`opt_table`、`local_table`（ID 数组）、`catch_table`、IC 槽 | `ZALLOC_N`/`ALLOC_N` | 同上 | 同上 |
+| 指令元表 | `rb_insn_data` / `insn_name` | 编译期 | **libruby 的 .rodata** | 永不 |
+
+实测（`cruby-notes/lab/iseq_layout.rb`；下面是本机 ruby 3.3.8 的输出，4.0.3 的字段偏移一致、地址当然不同）：
+
+```console
+wrapper  0x00007f036b6408c8  rw-p anon            ← RubyVM::InstructionSequence 的 T_DATA 包装
+iseq     0x00007f036b640d00  rw-p anon            ← 页首 0x7f036b640000 + 0xd00
+body     0x000055a8ca13cc70  rw-p data [heap]     ← Ruby xmalloc
+encoded  0x000055a8ca13a8b0  rw-p data [heap]     ← Ruby xmalloc
+iseq_size = 7 个 word = 56 B；memsize_of(wrapper) = 544 B
+```
+
+**`iseq_size` 数的是 word，不是字节。** 一条指令 = 1 个 word 的操作码位 + N 个操作数 word，N 由
+`insns.def` 的声明决定（`getlocal (lindex_t idx, rb_num_t level)` 在 `insns.def:77`、
+`putobject (VALUE val)` 在 `insns.def:351`、`opt_mult (CALL_DATA cd)` 在 `insns.def:1329`）。
+`demo(n) = n * 2` 的 7 个 word 解出来是：
+
+```console
+[0] 0x7f036bb1d085  指令标签（code）    ← getlocal_WC_0 的 handler 地址
+[1] 0x3             VALUE 1            ← lindex 1（n 的槽号）
+[2] 0x7f036bb1d9d5  指令标签            ← putobject
+[3] 0x5             VALUE 2            ← 字面量 2
+[4] 0x7f036bb1fd48  指令标签            ← opt_mult
+[5] 0x55a8ca13a9a0  指针 → [heap]       ← CALL_DATA（内联缓存）
+[6] 0x7f036bb1d468  指令标签            ← leave
+```
+
+**第 0 个 word 不是 opcode 编号，而是 handler 的代码地址。** 这就是第五节要讲的 direct threading：
+`vm_exec.h:89` 的 `goto *(void const *)GET_CURRENT_INSN()`，而 `GET_CURRENT_INSN()` 就是
+`(*GET_PC())`（`vm_insnhelper.h:97`）。所以**内存里的 Ruby 字节码不是可移植的字节序列**——它是
+"宿主代码地址 + VALUE"的数组，换进程、换机器、换编译选项都不一样。能跨进程搬的只有
+`to_binary`（`rb_iseq_ibf_dump`）那套序列化格式，以及 `--dump=insns` 的文本。
+
+**GC 怎么扫它**：`iseq_encoded` 是 VALUE 数组，但它不在 Ruby 堆里，所以 GC 必须显式扫。
+`rb_iseq_mark_and_move()`（`iseq.c:364`）用 `body->mark_bits` 这张**按 word 的位图**
+（编译期在 `compile.c:2755` 用 `ISEQ_MBITS_SET` 给每个对象操作数置位），只把确认为引用的格子
+当真引用（`iseq_scan_bits()`，`iseq.c:241`）。compaction 时同一个函数把里面的引用改到新地址，
+并同步 `ISEQ_ORIGINAL_ISEQ`。两个推论：
+
+- `ID`/`lindex`/`num` 操作数不会被误当成 VALUE；
+- **不要缓存 `rb_iseq_t *` 或 `iseq_encoded` 的裸指针**——除非 `GC.disable` 或明确 pin，
+  compaction 之后它们就是悬垂的。
+
+**一个方法占多少**：`rb_iseq_memsize()`（`iseq.c:485`）逐项相加——`sizeof(body)` + `iseq_size × 8`
++ `insns_info` + `local_table_size × sizeof(ID)` + `mark_bits` + `catch_table` + `opt_table` + keyword + IC 槽。
+上面那个 7 word 的小方法实测 544 B，其中编码数组只占 56 B；`ObjectSpace.memsize_of(iseqw)` 走的
+就是这条路径（`iseqw_memsize`，`iseq.c:1572`）。
+
+**4.0 的一个细节**：`iseq_imemo_alloc()` 在 4.x 用 `SHAREABLE_IMEMO_NEW`（`iseq.h:178`），也就是
+ISeq 对象本身是 **shareable** 的（跨 Ractor 共享），但 `gc_is_moveable_obj` 里 `T_IMEMO` 仍返回
+可移动（`gc/default/default.c:6935`）——"别缓存裸指针"的告诫在 4.x 照样成立。
+
 ## 四、指令：特化、内联操作数、事件标记
 
 ```console
@@ -150,6 +212,9 @@ ruby -e 'puts RubyVM::InstructionSequence.of([1].method(:map)).nil?'   # true：
 
 # 4) 看方法的真实位置
 ruby -e 'def f; end; p method(:f).source_location'
+
+# 5) 看 ISeq 在内存里的三层（Fiddle 读结构体 + /proc/self/maps 判定映射）
+ruby cruby-notes/lab/iseq_layout.rb
 ```
 
 `--dump=insns` 的输出里，block 会被单独列一个 ISeq（`block in <main>`），因为 block 是**独立的作用域**，
@@ -164,6 +229,8 @@ ruby -e 'def f; end; p method(:f).source_location'
 - 指令里有三种"编译期决定"：特化（`putobject_INT2FIX_1_`、`opt_plus`）、内联操作数、trace 事件标记
   （`[Li]`/`[CcCr]`，表在 `iseq.c:2747`）。
 - `stack_max` 是编译期算出的精确栈需求；进帧时检查并可能扩栈（`vm_push_frame`）。
+- ISeq 物理上分三层：40 B 的 imemo 槽（Ruby 堆页）＋ `constant body`（malloc）＋ `iseq_encoded`（malloc）；
+  `iseq_size` 数 word，一条指令 = handler 地址 + N 个操作数，默认构建里**不存 opcode 编号**。
 - 线程栈 128K slots、Fiber 16K slots，实测递归深度 11912 vs 1487，正好 8 倍。
 - 方法调用点带内联缓存；`opt_*` 走快速路径，失败回退通用 `send`。
 
@@ -176,12 +243,30 @@ ruby -e 'def f; end; p method(:f).source_location'
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
 | `prism_compile.c` | L567 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/prism_compile.c#L567) |
+| `iseq.c` | L241 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/iseq.c#L241) |
+| `iseq.c` | L364 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/iseq.c#L364) |
+| `iseq.c` | L485 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/iseq.c#L485) |
+| `iseq.c` | L543 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/iseq.c#L543) |
 | `iseq.c` | L1095 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/iseq.c#L1095) |
+| `iseq.c` | L1572 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/iseq.c#L1572) |
 | `iseq.c` | L2747 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/iseq.c#L2747) |
 | `compile.c` | L864 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/compile.c#L864) |
-| `vm_exec.c` | L45 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_exec.c#L45) |
-| `vm_insnhelper.c` | L372 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_insnhelper.c#L372) |
+| `compile.c` | L2668 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/compile.c#L2668) |
+| `compile.c` | L2755 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/compile.c#L2755) |
+| `compile.c` | L2916 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/compile.c#L2916) |
+| `vm_core.h` | L405 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_core.h#L405) |
+| `vm_core.h` | L409 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_core.h#L409) |
+| `vm_core.h` | L537 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_core.h#L537) |
+| `vm_core.h` | L572 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_core.h#L572) |
 | `vm_core.h` | L911 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_core.h#L911) |
 | `vm_core.h` | L1035 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_core.h#L1035) |
+| `iseq.h` | L176 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/iseq.h#L176) |
+| `iseq.h` | L178 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/iseq.h#L178) |
+| `gc/default/default.c` | L6907 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/gc/default/default.c#L6907) |
+| `gc/default/default.c` | L6935 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/gc/default/default.c#L6935) |
+| `vm_exec.h` | L89 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_exec.h#L89) |
+| `vm_insnhelper.h` | L97 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_insnhelper.h#L97) |
+| `vm_exec.c` | L45 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_exec.c#L45) |
+| `vm_insnhelper.c` | L372 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_insnhelper.c#L372) |
 
 <!-- source-index:end -->

@@ -238,8 +238,23 @@ $ awk '{print $2, $6}' /proc/<pid>/maps | sort | uniq -c | sort -rn | head
 
 三点值得注意：
 
-1. **Ruby 的"代码"不在可执行映射里**：`iseq` 住在 `rw-p` 的匿名页上，由 GC 管；执行靠 VM 的
-   `switch` 循环解释字节码。真正的机器码只有 ruby 二进制自身、libc、以及 C 扩展（`.so`）。
+1. **"Ruby 的代码"要分三层看**，三层的映射属性完全不同：
+
+   - `rb_iseq_t` 这个对象头（`vm_core.h:534`，5 个 word = 40 B）住在 **`rw-p` 匿名页**上，
+     是 GC 堆里的一个槽位；
+   - `rb_iseq_constant_body` 与 `iseq_encoded` 是 `ruby_xmalloc` 出来的 **`[heap]` / 匿名 mmap**，
+     GC 靠 `rb_iseq_mark_and_move()`（`iseq.c:319`）+ `mark_bits` 位图（`iseq.c:219`）扫其中的引用；
+   - 但 `iseq_encoded[0]` 里存的**不是 opcode 编号，而是 handler 的地址**：默认构建是
+     direct threaded code，`vm_exec.h:89` 的 `goto *(void const *)GET_CURRENT_INSN()`
+     （`GET_CURRENT_INSN()` = `(*GET_PC())`，`vm_insnhelper.h:84`）直接跳进 libruby 的 `.text`。
+
+   所以"Ruby 程序没有机器码"只说对了一半：指令处理函数一直是机器码，只是它们属于 libruby、
+   不属于你的 `.rb`。`iseq_encoded` 本质上是**"指向 libruby 代码的指针数组 + 操作数"**，
+   所以它没有可移植的字节序列（要跨进程只能用 `to_binary`）。看自己机器上的实际地址：
+
+   ```bash
+   ruby cruby-notes/lab/iseq_layout.rb
+   ```
 2. **C 扩展是 ELF**：`encdb.so`、`monitor.so` 这类走的是"常规 `dlopen` + 重定位"那条路，
    所以"Ruby 程序里也有 ELF 装载"——只是装载的是扩展，不是你的 `.rb`。
 3. **guard page 多**：32 个 `---p` 是线程栈的保护页；Ruby 的线程比 C 程序多得多。
@@ -267,6 +282,9 @@ ruby -e 'b = RubyVM::InstructionSequence.compile("1+2").to_binary
 
 # 6) 和 ELF 对照
 gcc -O0 -o /tmp/hello hello.c && size /tmp/hello && readelf -lW /tmp/hello | head -20
+
+# 7) ISeq 在内存里的三层：imemo 槽 / constant body / iseq_encoded
+ruby cruby-notes/lab/iseq_layout.rb
 ```
 
 ## 10. 自测
