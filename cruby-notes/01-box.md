@@ -141,21 +141,41 @@ main: false  box: true
 `rb_box_t` 本身是一个"每 box 的运行时大礼包"（`internal/box.h:14`）：
 
 ```c
-/* internal/box.h:14（节选） */
+/* internal/box.h:14（完整字段） */
 struct rb_box_struct {
-    VALUE box_object;                 /* 对应的 Ruby::Box 对象 */
-    long box_id;                      /* 用于扩展文件名等 */
-    VALUE top_self;                   /* 这个 box 的 main 对象 */
-    VALUE load_path;                  /* 自己的 $LOAD_PATH */
-    VALUE loaded_features;            /* 自己的 $LOADED_FEATURES */
-    struct st_table *loading_table;   /* 自己的 require 进行中表 */
-    VALUE gvar_tbl;                   /* 自己的全局变量表 */
+    VALUE box_object;                  /* 对应的 Ruby::Box 对象 */
+    long  box_id;                      /* 生成 per-box 扩展文件名 */
+    VALUE top_self;                    /* 这个 box 的 main 对象 */
+    VALUE load_path;                   /* 自己的 $LOAD_PATH */
+    VALUE load_path_snapshot;          /* 快照：判断是否被改过 */
+    VALUE load_path_check_cache;       /* 可读性/realpath 检查缓存 */
+    VALUE expanded_load_path;          /* 展开后的路径缓存 */
+    rb_len_t expanded_load_path_maxlen;
+    VALUE loaded_features;             /* 自己的 $LOADED_FEATURES */
+    VALUE loaded_features_snapshot;
+    VALUE loaded_features_realpaths;
+    VALUE loaded_features_realpath_map;
+    struct st_table *loaded_features_index;
+    struct st_table *loading_table;    /* require 进行中（循环检测） */
+    VALUE ruby_dln_libmap;             /* 本 box 的 dlopen 句柄表 */
+    VALUE gvar_tbl;                    /* 全局变量快照表 */
     struct st_table *classext_cow_classes;  /* 在本 box 里 COW 过的类 */
     bool is_root, is_user, is_optional;
 };
 ```
 
-注意 `classext_cow_classes`：它是"这个 box 改过哪些类"的集合，缓存失效时要用（§1.6.4）。
+两个容易低估的字段：
+
+- `classext_cow_classes`：既是缓存失效的依据，也是**释放时回滚的依据**——box 结束时
+  `st_foreach(..., free_classext_for_box, box)` 逐个释放本 box 复制出去的 classext；
+- `ruby_dln_libmap`：每个 box 自己的 `dlopen` 句柄表。原生扩展"每 box 一份拷贝"不是提示词，
+  而是这张表 + `box_id` 拼出的不同文件名。
+
+标志位与宏一一对应（`internal/box.h:57-63`）：`BOX_ROOT_P` / `BOX_USER_P` / `BOX_OPTIONAL_P` /
+`BOX_MASTER_P`（两个都 false）/ `BOX_MAIN_P`（user 且非 optional）/ `BOX_MUTABLE_P`。
+`inspect` 把它们打了出来：`#<Ruby::Box:1,master>`、`#<Ruby::Box:2,root>`、
+`#<Ruby::Box:3,user,main>`、`#<Ruby::Box:4,user,optional>`。
+GC 标记列表见 `box.c:229-245`（12 个 VALUE + `rb_mark_set(classext_cow_classes)`）。
 
 ## 1.4 类与模块：给 `rb_classext_t` 加一层指针
 
