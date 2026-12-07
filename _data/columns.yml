@@ -102,3 +102,12 @@
   topics:
     - { slug: operations, title: 业务与运营 }
     - { slug: teaching, title: 教学材料 }
+
+- slug: algorithms
+  title: 数据结构与算法
+  icon: fas fa-sitemap
+  order: 10
+  blurb: 用 C 从零手写数据结构与算法：复杂度账本、可编译带断言的实现、sanitizer 下的越界与泄漏，以及按主题分布的 LeetCode 题目。
+  topics:
+    - { slug: data-structures, title: 数据结构与实现 }
+    - { slug: complexity, title: 复杂度与正确性 }

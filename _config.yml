@@ -161,6 +161,7 @@ exclude:
   - tools
   - cmu-db-notes
   - ruby-notes   # mruby 笔记正在改写成 CRuby，先不上线（文件保留）
+  - dsa-notes/examples
   - README.md
   - LICENSE
   - purgecss.js
