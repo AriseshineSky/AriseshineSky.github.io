@@ -25,6 +25,7 @@
 | [17-keybindings-terminal.md](17-keybindings-terminal.md) | 快捷键与终端 | 动作 ID、值得绑的键、主题 `system`、终端能力覆盖 |
 | [18-codemode-rpc-sdk.md](18-codemode-rpc-sdk.md) | codemode / RPC / SDK | 沙箱脚本并行与过滤、JSON-RPC 嵌入、`createAgentSession` |
 | [19-ops-troubleshooting.md](19-ops-troubleshooting.md) | 运维与排错 | 十类故障表、会话体积治理、周/月清单、二分法 |
+| [20-worker-orchestration.md](20-worker-orchestration.md) | Worker 编排实现 | 工具契约、Fast/Normal/Deep 路由（无 Max）、子进程隔离、写保护三关、并行冲突判定、验收清单 |
 
 ## 学习顺序建议
 

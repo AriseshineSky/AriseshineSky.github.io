@@ -37,6 +37,7 @@ blurb: 以 pi 官方文档为纲、结合本机配置整理的 pi 高效使用�
 17. [快捷键、主题与终端体验](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/pi-notes/17-keybindings-terminal.md) — 动作 ID 与值得绑的键、`system` 主题、图片/真彩/Alt 键的覆盖变量
 18. [codemode / RPC / SDK：把流程脚本化](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/pi-notes/18-codemode-rpc-sdk.md) — QuickJS 沙箱与并行过滤、JSON-RPC、`createAgentSession`
 19. [日常运维与排错清单](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/pi-notes/19-ops-troubleshooting.md) — 十类故障表、会话体积治理、周/月清单、二分法
+20. [Worker 编排：我这份配置是怎么搭起来的](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/pi-notes/20-worker-orchestration.md) — 工具契约、`fast/normal/deep` 路由（`max` 只是思考档）、子进程隔离与 `PI_WORKER_DEPTH`、写保护三关、并行冲突判定、审阅与验收清单
 
 ## 推荐阅读顺序
 
@@ -50,6 +51,7 @@ blurb: 以 pi 官方文档为纲、结合本机配置整理的 pi 高效使用�
 8. **15（sub-agent）** —— 强弱模型分工，最直接的降本手段
 9. **16（同步）→ 17（快捷键/终端）** —— 换机器不重学、手速问题
 10. **18（脚本化）→ 19（运维）** —— 把 pi 当系统来跑
+11. **20（worker 编排）** —— 把"强模型规划、便宜模型执行"落成可运行的配置（配 15 一起读）
 
 ## 现成的教程在哪
 
