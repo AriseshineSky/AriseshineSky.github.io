@@ -26,6 +26,12 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
 `lease_connection` 取代 `connection`、`with_connection` 的 `prevent_permanent_checkout:`、`permanent_lease?` 告警，
 遇到时会在对应章节单独标注。
 
+## 先读这篇（前置）
+
+- [从 Ruby 到 Rails 中间的五层桥](/posts/ruby-to-rails-gap/) —— Rack 协议、Zeitwerk 自动加载、
+  ActiveSupport 扩展、ActiveRecord 抽象，以及它们在启动链路里的位置。**读源码之前先有这层地图**，
+  否则 `Relation`/Arel 里"常量从哪来、`self` 是谁"会一直糊着。
+
 ## 分章
 
 1. [Active Record 一条 SQL 的完整往返：从 where 到 @attributes](/posts/activerecord-sql-round-trip/) —— 六步时序、`sql.active_record` payload、QueryCache、LazyAttributeSet（本篇已发布）
