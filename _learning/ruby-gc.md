@@ -2,14 +2,15 @@
 title: CRuby GC 源码研究
 icon: fas fa-recycle
 order: 12
-blurb: 以 CRuby v3.3.8 的 gc.c 为基准，把 Ruby 的 GC 读通：RVALUE 与 size pool、四条触发线、标记与写屏障、惰性清扫与分代、压缩与调优，全部配本机实测。
+blurb: 十一篇把 CRuby 的 GC 读通：调用链与耗时、RVALUE/页/解引用、四条触发线、标记与写屏障（含 RB_OBJ_WRITE 全链路）、惰性清扫与分代、压缩与 read barrier、C 扩展契约、finalizer/weak、3.3→4.x 的结构变化、Ractor，全部配本机实测。
 ---
 
 这个专栏只回答一个问题：**Ruby 的 GC 到底怎么工作、代价花在哪**。不背"三色标记"的名词，而是把
 `gc.c` 的关键路径拆开，每一步都对应一个可以在 `GC.stat` 里观察到的数字。
 
-对照 **CRuby v3.3.8**（`gc.c` 14470 行）。3.4 起 GC 被拆成 `gc/default.c` + `gc/gc.c`
-（MMTk 可插拔）并新增 `GC.config`，概念不变、行号会漂移。
+对照 **CRuby v3.3.8**（`gc.c` 14470 行）。3.4/4.x 之后实现搬到 `gc/default/default.c`，仓库根的 `gc.c`
+变成接口层，并多了 Modular GC（`RUBY_GC_LIBRARY`、MMTk）与 `GC.config`；这段结构变化单独写在
+第 10 篇（对照 commit `e83592ba14`），其余各篇的行号都钉在 v3.3.8。
 
 ## 导读
 
@@ -26,22 +27,33 @@ blurb: 以 CRuby v3.3.8 的 gc.c 为基准，把 Ruby 的 GC 读通：RVALUE 与
 
 源文件在站点仓库 [`ruby-gc-notes/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/ruby-gc-notes)：
 
-1. [GC 的坐标系：CRuby 选了哪几条路](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/01-overview.md) —
-   五个维度（时机/分代/增量/并发/移动）、一次 GC 的四段骨架、三本账、3.3 与 3.4 的差异
-2. [一个对象占多少：RVALUE、slot、页与 size pool](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/02-objects-and-pages.md) —
-   40 字节槽位、五个尺寸池、64 KB 页与 7 组 bitmap、freelist 就地复用、`rb_objspace_t` 的读法
+1. [GC 的坐标系：一次 GC 的完整调用链](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/01-overview.md) —
+   五个维度（时机/分代/增量/并发/移动）、从 `GC.start` 到 `gc_start` 的调用树、major/minor 的 mark/sweep 耗时占比实测
+2. [一个对象占多少：RVALUE、页与解引用](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/02-objects-and-pages.md) —
+   40 字节槽位、五个尺寸池、64 KB 页与 7 组 bitmap、`VALUE → slot` 的位运算、大对象载荷与 615 B 嵌入阈值
 3. [分配与触发：GC 到底什么时候跑](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/03-allocation-trigger.md) —
-   `newobj_of → heap_prepare → heap_add_pages`、四条触发线、扩堆公式、按池子的 `INIT_SLOTS`
+   `newobj_of → heap_prepare → heap_add_pages`、四条触发线各自的调用链、`heap_extend_pages` 的扩堆公式与参数实测
 4. [标记与写屏障：RGenGC 的两个核心机制](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/04-mark-writebarrier.md) —
-   三色的 bitmap 实现、增量标记四函数；重点是 `RB_OBJ_WRITE` 的三层展开与四道门、分代屏障记父/增量屏障涂子、
-   remembered 按对象而不是按页记、`RB_OBJ_WRITTEN` 与 `RB_OBJ_WB_UNPROTECT`、C 扩展漏屏障的实测后果（`WB miss (O->Y)` 与静默错值）
+   `RB_OBJ_WRITE` 的三层展开与四道门、分代屏障记父/增量屏障涂子、remembered 按对象记、`RB_OBJ_WRITTEN`、
+   按“对象 × GC 周期”计费的实测成本、漏屏障的两种后果与 `WB miss (O->Y)`
 5. [清扫与分代：minor 为什么比 major 便宜 9 倍](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/05-sweep-and-generations.md) —
-   惰性清扫与 `before_sweep`、eden/tomb 三态、年龄 3 次晋升、finalizer 与 weakref
-6. [压缩、可观测性与调优](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/06-compact-observability.md) —
-   `pinned`/`T_MOVED`/read barrier、`GC.stat` 的 12 个键、症状对参数的调优表、四个常见调参错误
+   `gc_sweep` 调用链、eden/tomb 三态与 `munmap` 归还、年龄 3 次晋升、惰性清扫的代价实测
+6. [压缩、read barrier 与调优](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/06-compact-observability.md) —
+   `T_MOVED` 转发与 `rb_gc_location`、`GC.stat` 全 31 键与三条恒等式、从默认值推到“下一轮阈值”的公式
 7. [实验手册：用用户态 API 看 GC 在干什么](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/07-experiments.md) —
-   14 个可跑实验：载荷嵌入边界 ~610 B、`:oldmalloc` 直接强制 major、`INIT_SLOTS` 把 minor 从 73 降到 2、
-   惰性清扫要 2M 对象才看得出、碎片与压缩的真实收益、逐次 GC 耗时表、分配热点
+   14 个可跑实验：载荷嵌入边界、oldmalloc 触发、`INIT_SLOTS` 把 minor 从 73 降到 2、
+   惰性清扫要多少对象才看得出、碎片与压缩的真实收益、逐次 GC 耗时、分配热点
+8. [C 扩展与 GC 的契约](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/08-c-extensions.md) —
+   TypedData 的四个回调、四个 flag 的真实含义、`rb_gc_mark_movable`/`dcompact`、非 RVALUE 引用、
+   漏 mark/漏屏障的汇编级后果与可照抄的骨架
+9. [finalizer、WeakMap 与“快死的对象”](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/09-finalizers-weak.md) —
+   `T_ZOMBIE` → postponed job → finalizer 的完整时序、为什么不能拿 finalizer 释放资源、
+   WeakMap/WeakKeyMap 的删除时机与 `WeakRef`
+10. [3.3 → 3.4/4.x：GC 被拆开之后](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/10-version-changes.md) —
+    Modular GC API、`gc/default/default.c`、`GC.config`、`gc/wbcheck`、行号漂移的函数名对照
+11. [Ractor 与 GC：一个堆、多个分配缓存](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/11-ractor.md) —
+    单 objspace + per-ractor `newobj_cache`、GC 是全局停顿、shareable 边界、多 Ractor 下计数器的已知丢更新
 
-实验代码：[`ruby-gc-notes/lab/gc_lab.rb`](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/lab/gc_lab.rb) —
-`ruby gc_lab.rb <size|trigger|aging|sweep|fragment|profiler|hotspot|stat>`。
+实验代码：[`ruby-gc-notes/lab/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/ruby-gc-notes/lab) —
+`gc_lab.rb <size|trigger|aging|sweep|fragment|profiler|hotspot|stat>`，以及
+`wb_demo.rb`（TypedData 带/不带 `RB_OBJ_WRITE` 的三种结局：verify 干净 / `WB miss (O->Y)` / 静默错值）。

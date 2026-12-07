@@ -272,3 +272,15 @@ T_OBJECT=357 T_STRING=18490 T_ARRAY=1664 T_HASH=130 T_DATA=243 TOTAL=35504
    就不再计入——对比 `heap_eden_pages` 与 RSS 才不会误读。
 
    </details>
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`ruby/ruby@v3_3_8`](https://github.com/ruby/ruby/tree/v3_3_8)（CRuby 3.3.8）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+
+| 文件 | 引用位置 | 源码 |
+| --- | --- | --- |
+| `gc.c` | L7027 | [查看](https://github.com/ruby/ruby/blob/v3_3_8/gc.c#L7027) |
+
+<!-- source-index:end -->
