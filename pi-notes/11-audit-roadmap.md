@@ -15,7 +15,7 @@
 | compaction | enabled, reserve 16384, keep 20000 | 与默认一致，可按模型调优 |
 | retry | enabled, 3 次 | 保持 |
 | defaultProjectTrust | ask | 安全取向，建议保持 |
-| packages | catppuccin、pi-free | 装包前审查（10 章） |
+| packages | catppuccin | 装包前审查（10 章） |
 | keybindings | ctrl+y → resume | 可继续加常用绑定 |
 
 ### prompts（4 个）与 agents（4 个）与 skills（15 个）
