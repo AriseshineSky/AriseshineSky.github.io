@@ -2,7 +2,8 @@
 
 读 [CRuby](https://github.com/ruby/ruby)（`ruby/ruby`）实现的中文笔记。和本博客的 [mruby 笔记](../ruby-notes/README.md) 互补：mruby 用来把对象模型读薄，CRuby 用来看"真家伙"怎么在兼容性、性能、实验特性之间取舍。
 
-- 对照版本：**CRuby master**，`ruby 4.1.0dev (2026-11-02T08:40:53Z master e83592ba14)`（本机 `~/src/ruby`）
+- 对照版本：**CRuby master**，`ruby 4.1.0dev (2026-11-02T08:40:53Z master e83592ba14)`（本机 `~/src/ruby`）；
+  第 2 章另以 **v3.3.8 / v3.4.11** 发行版为准（`iseq.c` 行号与实测都在发行版上，便于复现）
 - 文中 `box.c:406`、`internal/class.h:393` 这类行号**均以该 commit 为准**，换版本会漂移
 - 官方文档：源码内 `doc/language/*.md`、`NEWS.md`
 
@@ -12,6 +13,7 @@
 
 | 文档 | 内容 |
 |------|------|
+| [02-lex-parse-iseq.md](./02-lex-parse-iseq.md) | 源码到字节码：Prism 词法（换行是 token）、Prism AST（带 location、错误恢复）、Prism/parse.y 两条前端、AST→ISeq 的节点映射与 `[LiCa]` 事件位、`to_a` 的 14 个字段、`to_binary` 的 `YARB` 头与版本校验、以及和 ELF（`PT_LOAD`/`.bss`/`ld.so`/重定位）的逐项对照与内存分布实测 |
 | [01-box.md](./01-box.md) | `Ruby::Box` 的实现：`rb_classext_t.box` 与 `box_classext_tbl` 的写时复制、`def->box` 与 `current_box_on_cfp` 的帧级判定、常量/方法查找与缓存失效、per-box 全局变量与 require 状态、原生扩展的每 box 拷贝、代价清单 |
 
 ## 阅读前先立四句话

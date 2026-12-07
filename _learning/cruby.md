@@ -18,6 +18,7 @@ blurb: 读 CRuby 源码的中文笔记，与 mruby 专栏互补：看 CRuby 在�
 源文件在站点仓库 [`cruby-notes/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/cruby-notes)：
 
 1. [Ruby::Box 如何实现命名空间隔离](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/cruby-notes/01-box.md) — `rb_classext_t.box`、`box_classext_tbl` 写时复制、`def->box` 与 `current_box_on_cfp`、常量/方法缓存失效、per-box 全局变量与 require、原生扩展每 box 拷贝、代价清单
+2. [从源码到字节码：Prism → AST → ISeq，以及它和 ELF 的根本差别](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/cruby-notes/02-lex-parse-iseq.md) — 换行是 token、Prism AST 的 location 与错误恢复、两条前端、AST→ISeq 节点映射与事件位、`to_a` 十四字段、`YARB` 头与版本校验、无 verifier 的风险、ELF 段表/`.bss`/`ld.so`/重定位逐项对照与两份 `/proc/pid/maps` 实测
 
 ## 推荐阅读顺序
 
@@ -25,6 +26,8 @@ blurb: 读 CRuby 源码的中文笔记，与 mruby 专栏互补：看 CRuby 在�
 2. `doc/language/box.md`（357 行）——把语义与已知问题过一遍，比读代码快
 3. 第 1 章 §1.4（classext COW）→ §1.5（帧级 box）——两条主线
 4. 自己用 `RUBY_BOX=1 ./ruby` 跑一遍章末四段实验，再回头看 `vm.c:3423`
+5. 第 2 章可以独立读：先用 `Prism.lex` / `Prism.parse` 建立"token → 树"的直觉，再看 `disasm`，
+   最后用 `readelf -lW` 与 `/proc/pid/maps` 把 ELF 和 ISeq 的差别落到具体字节上
 
 ## 结论速记
 
