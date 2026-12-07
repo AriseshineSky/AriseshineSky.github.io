@@ -19,6 +19,7 @@ blurb: 读 CRuby 源码的中文笔记，与 mruby 专栏互补：看 CRuby 在�
 
 1. [Ruby::Box 如何实现命名空间隔离](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/cruby-notes/01-box.md) — `rb_classext_t.box`、`box_classext_tbl` 写时复制、`def->box` 与 `current_box_on_cfp`、常量/方法缓存失效、per-box 全局变量与 require、原生扩展每 box 拷贝、代价清单
 2. [从源码到字节码：Prism → AST → ISeq，以及它和 ELF 的根本差别](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/cruby-notes/02-lex-parse-iseq.md) — 换行是 token、Prism AST 的 location 与错误恢复、两条前端、AST→ISeq 节点映射与事件位、`to_a` 十四字段、`YARB` 头与版本校验、无 verifier 的风险、ELF 段表/`.bss`/`ld.so`/重定位逐项对照与两份 `/proc/pid/maps` 实测
+3. [YARV 字节码：指令流、操作数与 dispatch 循环](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/cruby-notes/03-bytecode.md) — `iseq_encoded` 的 `[opcode][操作数…]` 布局与宽度表、局部变量下标为什么是 `k+3`、`insns.def` → `vm.inc`/`insns_info.inc`/`vmtc.inc` 的生成、Prism 链表到字节码的编码与五道编译期优化（可逐个关掉验证）、`IC`/`IVC`/`CALL_DATA` 与 ci 位域打包、`vm_exec_core` 的 direct-threaded 派发与 `opt_plus` 的 PC 回退、行号/`catch_table`、trace/ZJIT 变体、`YARB` 头部版本，附 228 行可跑的迷你 YARV
 
 ## 推荐阅读顺序
 
@@ -28,6 +29,9 @@ blurb: 读 CRuby 源码的中文笔记，与 mruby 专栏互补：看 CRuby 在�
 4. 自己用 `RUBY_BOX=1 ./ruby` 跑一遍章末四段实验，再回头看 `vm.c:3423`
 5. 第 2 章可以独立读：先用 `Prism.lex` / `Prism.parse` 建立"token → 树"的直觉，再看 `disasm`，
    最后用 `readelf -lW` 与 `/proc/pid/maps` 把 ELF 和 ISeq 的差别落到具体字节上
+6. 第 3 章建议配着源码读：`--dump=insns` 看形态 → `vm_core.h` 对字段 → `insns.def` 与 `vm.inc`
+   对一条指令 → `iseq_set_sequence` 看编码 → `vm_exec.h`/`vm_exec.c` 看派发；最后跑
+   `cruby-notes/examples/yarv_mini.c` 把布局复述一遍
 
 ## 结论速记
 
@@ -38,6 +42,10 @@ blurb: 读 CRuby 源码的中文笔记，与 mruby 专栏互补：看 CRuby 在�
 - `box::FOO` 能工作，因为 Box 对象的常量表指向 box 内 `Object` 的常量表（`box.c:428`）
 - box 属于代码：方法帧看 `cme->def->box`，所以 main 的 proc 在 box 里仍按 main 解析
 - 代价：COW 触发频繁、`rb_funcall` 全局缓存按 box 分 key、仍是实验特性
+- 字节码是一块 `VALUE` 数组：`[opcode][操作数…]`，宽度 = `1 + 操作数个数`；运行期槽位被换成 label 地址
+- 跳转存相对偏移（基准是下一条指令），局部变量下标 = 序号 + 3（`ep[0]` 是 flags）
+- `getlocal_WC_0` / `putobject_INT2FIX_1_` 是编译期"操作数合一"的产物；关掉 `operands_unification` 就变回通用形式
+- `opt_plus` 快路径失败时把 PC 退回指令头，直接跳 `opt_send_without_block`，两者共享同一份 `CALL_DATA`
 
 ## 本机源码与构建
 
@@ -45,8 +53,11 @@ blurb: 读 CRuby 源码的中文笔记，与 mruby 专栏互补：看 CRuby 在�
 - 构建：`make -j"$(nproc)"`，产物 `./ruby`
 - 启用：`RUBY_BOX=1 ./ruby -W:no-experimental ...`（实验特性默认关闭）
 - 调试：`RUBY_DEBUG=1` 构建后有 `dump_classext(String)` 可以打印每个 box 的 classext
+- 字节码：`./ruby --dump=insns file.rb`、`RubyVM::InstructionSequence.compile_option`、`to_a`/`to_binary`
+- 示例：`cruby-notes/examples/yarv_mini.c`（228 行迷你 YARV，`cc -std=c11 -Wall -Wextra -Werror` 可编译）
 
 ## 后续可扩展
 
 对象形状（shape）与 ivar 布局、GC 写屏障与 box、Ractor 与 box 的共存、
-`cc_tbl` 移出 classext 后的 COW 频率。
+`cc_tbl` 移出 classext 后的 COW 频率；字节码之后可继续：YJIT/ZJIT 如何消费 iseq、
+`YARB` 的完整字段与 bootsnap 缓存策略、`trace_*` 与 `TracePoint` 的性能代价。

@@ -13,9 +13,11 @@
 
 | 文档 | 内容 |
 |------|------|
-| [02-lex-parse-iseq.md](./02-lex-parse-iseq.md) | 源码到字节码：Prism 词法（换行是 token）、Prism AST（带 location、错误恢复）、Prism/parse.y 两条前端、AST→ISeq 的节点映射与 `[LiCa]` 事件位、`to_a` 的 14 个字段、`to_binary` 的 `YARB` 头与版本校验、ISeq 在内存里的三层（imemo 槽 / constant body / `iseq_encoded`）与 direct threading，以及对 ELF 的逐项对照 |
-| [lab/iseq_layout.rb](./lab/iseq_layout.rb) | 用 Fiddle + `/proc/self/maps` 打印一个方法的 ISeq 三层地址，并解码 `iseq_encoded` 的前若干 word（指令标签 / VALUE / 指针） |
 | [01-box.md](./01-box.md) | `Ruby::Box` 的实现：`rb_box_t` 的逐字段解剖（身份/加载状态/GC/生命周期）、`rb_classext_t.box` 与 `box_classext_tbl` 的写时复制、`def->box` 与 `current_box_on_cfp` 的帧级判定、常量/方法查找与缓存失效、per-box 全局变量与 require 状态、原生扩展的每 box 拷贝、代价清单 |
+| [02-lex-parse-iseq.md](./02-lex-parse-iseq.md) | 源码到字节码：Prism 词法（换行是 token）、Prism AST（带 location、错误恢复）、Prism/parse.y 两条前端、AST→ISeq 的节点映射与 `[LiCa]` 事件位、`to_a` 的 14 个字段、`to_binary` 的 `YARB` 头与版本校验、ISeq 在内存里的三层（imemo 槽 / constant body / `iseq_encoded`）与 direct threading，以及对 ELF 的逐项对照 |
+| [03-bytecode.md](./03-bytecode.md) | YARV 字节码（4.1.0dev）：`iseq_encoded` 的指令/操作数布局与宽度表、`insns.def` → `vm.inc` 的生成、Prism → 链表 → 字节码的编码过程、五道编译期优化、`IC`/`IVC`/`CALL_DATA` 内联缓存与 ci 位域、`vm_exec_core` 的 direct-threaded 派发与 `opt_plus` 回退、行号/`catch_table` 元数据、trace/ZJIT 变体与 `YARB` 二进制，附 228 行可跑的迷你 YARV |
+| [lab/iseq_layout.rb](./lab/iseq_layout.rb) | 用 Fiddle + `/proc/self/maps` 打印一个方法的 ISeq 三层地址，并解码 `iseq_encoded` 的前若干 word（指令标签 / VALUE / 指针） |
+| [examples/yarv_mini.c](./examples/yarv_mini.c) | 228 行迷你 YARV：复刻 `[opcode][操作数]` 布局、宽度表、相对跳转与 `opt_plus` 回退，手写 `sum(n)` 的字节码并断言 `sum(10)==45` |
 
 ## 阅读前先立四句话
 
@@ -47,12 +49,18 @@ RUBY_BOX=1 ./ruby -W:no-experimental -e 'p Ruby::Box.current, Ruby::Box.enabled?
 | 方法定义与失效 | `vm_method.c` | `def->box`（`:1228`）、`clear_method_cache_by_id_in_class`（`:462`） |
 | 全局变量 | `variable.c` | `gvar_use_box_tbl`（`:1052`） |
 | require / 扩展 | `load.c`、`box.c` | `rb_provide`（`load.c:717`）、`rb_box_local_extension`（`box.c:877`） |
+| 字节码编码 | `compile.c`、`insns.def` | `iseq_set_sequence`（`:2695`）、`iseq_optimize`（`:4649`）、`rb_iseq_translate_threaded_code`（`:1016`） |
+| 字节码执行 | `vm_exec.c`、`vm_exec.h`、`vm.inc` | `vm_exec_core`（`:59`）、`INSN_ENTRY`（`vm_exec.h:80`）、`GET_OPERAND`（`vm_insnhelper.h:98`） |
+| 调用与缓存 | `vm_insnhelper.c`、`vm_callinfo.h` | `vm_sendish`（`:6364`）、`rb_call_data`（`:607`）、`vm_ci_*`（`:146`） |
+| 指令流元数据 | `iseq.h`、`iseq.c` | `iseq_insn_info_entry`（`:334`）、`rb_catch_type`（`:351`）、`rb_iseq_disasm` |
 
 ## 后续可扩展
 
 对象形状（shape）与 ivar 布局、GC 的写屏障与 box（`gc.c` 里的 `gc_mark_classext_*`）、
 `RubyVM::InstructionSequence` 与 box 的边界、Ractor 与 box 能否共存、
 以及 `cc_tbl` 移出 classext 之后（`doc/language/box.md:351` 的 TODO）COW 频率会降到什么程度。
+字节码一章之后可以继续：YJIT/ZJIT 如何消费 iseq（HIR、类型推断、side exit）、
+`YARB` 二进制的完整字段与 bootsnap 的缓存策略、`trace_*` 指令与 `TracePoint` 的性能代价。
 
 ## 维护
 
