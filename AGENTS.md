@@ -23,7 +23,7 @@ via GitHub Actions (`.github/workflows/pages-deploy.yml`).
 | `_plugins/` | Custom Jekyll plugins (`legacy_redirects.rb`, `posts-lastmod-hook.rb`) |
 | `assets/` | Images and static assets (Chirpy starter submodule layout) |
 | `tools/` | `run.sh` (serve) and `test.sh` (build + html-proofer) |
-| `pi-notes/`, `python-notes/`, `turbo-notes/` | Source notes for learning pages |
+| `pi-notes/`, `python-notes/`, `turbo-notes/`, `cruby-notes/`, `dsa-notes/` | Source notes for learning pages（`_learning/*.md` 是站内索引页） |
 | `_site/` | Build output — generated, never edit by hand |
 | `.jekyll-cache/`, `.bundle/` | Local caches, generated |
 
