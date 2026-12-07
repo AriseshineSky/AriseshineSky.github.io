@@ -1,0 +1,298 @@
+# Ruby Central 精读 —— 素材登记表
+#
+# 这个文件是栏目的“待办 + 索引”。每读一份 rubycentral.org 的材料（新闻、公告、
+# RubyConf 录像、开源项目文档），就在这里登记一条：
+#
+#   id      稳定标识（新闻用 slug，演讲用 YouTube video id）
+#   kind    news | talk | project | docs
+#   status  done（已写成文章，填 post） | todo（已收录，等待整理） | skip（看过但没价值）
+#
+# 新增一篇文章的流程：登记一条 → 写 _posts/ 里的文章（照 docs/rubycentral-post-template.md）
+# → 把 status 改成 done 并填 post。专栏首页的章节表和“待整理队列”都从本文件渲染，
+# 除了这个 YAML 和文章本身，别的地方都不用改。
+#
+# 素材优先级（对 Rails 开发者而言）：
+#   1. 会影响明天 `gem install` / `bundle update` 的（安全版本、Bundler 行为变更）
+#   2. 供应链安全机制（MFA、Trusted Publishing、lockfile checksums、cooldowns）
+#   3. RubyConf 里讲运行时与框架机制的（GC、Ractors、ERB、job 调度）
+#   4. 平台运维与治理复盘（可信度、事故处理方式）
+# 会籍、赞助、招募、社区活动之类的内容不登记。
+#
+# 找新素材的顺序：
+#   https://rubycentral.org/news/                 新闻与公告（分页 /news/page/2/ ...）
+#   https://rubycentral.org/news/rss/             RSS，最新 15 条
+#   https://www.youtube.com/@RubyCentral/videos   RubyConf 录像（每年一届，持续增量）
+#   https://rubygems.org/ + https://bundler.io/   工具链现状
+
+news:
+  - id: ruby-security-releases-upgrade-to-4-0-10-3-4-13-or-3-3-14
+    kind: news
+    title: "Ruby Security Releases: Upgrade to 4.0.10, 3.4.13, or 3.3.14"
+    url: https://rubycentral.org/news/ruby-security-releases-upgrade-to-4-0-10-3-4-13-or-3-3-14/
+    date: 2026-11-19
+    topics: [ruby-core, supply-chain]
+    status: done
+    post: /posts/ruby-4-0-10-security-releases/
+
+  - id: ruby-centrals-oss-changelog-october-2026
+    kind: news
+    title: "Ruby Central's OSS Changelog: October 2026"
+    url: https://rubycentral.org/news/ruby-centrals-oss-changelog-october-2026/
+    date: 2026-10-28
+    topics: [rubygems, supply-chain]
+    status: done
+    post: /posts/rubygems-bundler-4-1/
+
+  - id: ruby-shield-a-reflection-on-four-years-of-securing-the-ruby-supply-chain
+    kind: news
+    title: "Ruby Shield: A Reflection on Four Years of Securing the Ruby Supply Chain"
+    url: https://rubycentral.org/news/ruby-shield-a-reflection-on-four-years-of-securing-the-ruby-supply-chain/
+    date: 2026-09-08
+    topics: [supply-chain, rubygems]
+    status: done
+    post: /posts/rubygems-supply-chain-hardening/
+
+  - id: strengthening-security-for-the-ruby-ecosystem-2-2
+    kind: news
+    title: "Strengthening Security for the Ruby Ecosystem: A Team of Security Engineers in Residence"
+    url: https://rubycentral.org/news/strengthening-security-for-the-ruby-ecosystem-2-2/
+    date: 2026-06-10
+    topics: [supply-chain]
+    status: done
+    post: /posts/rubygems-supply-chain-hardening/
+
+  - id: rubygems-org-aws-root-access-event-september-2025
+    kind: news
+    title: "Rubygems.org AWS Root Access Event – September 2025"
+    url: https://rubycentral.org/news/rubygems-org-aws-root-access-event-september-2025/
+    date: 2025-10-09
+    topics: [platform-ops, supply-chain]
+    status: done
+    post: /posts/rubygems-org-credential-incident/
+
+  - id: rubygems-fracture-incident-report
+    kind: news
+    title: "RubyGems Fracture Incident Report"
+    url: https://rubycentral.org/news/rubygems-fracture-incident-report/
+    date: 2026-03-31
+    topics: [platform-ops]
+    status: done
+    post: /posts/rubygems-org-credential-incident/
+
+  - id: ruby-centrals-oss-changelog-august-2026
+    kind: news
+    title: "Ruby Central's OSS Changelog: August 2026"
+    url: https://rubycentral.org/news/ruby-centrals-oss-changelog-august-2026/
+    date: 2026-08-31
+    topics: [rubygems]
+    status: todo
+
+  - id: strengthening-the-stewardship-of-rubygems-and-bundler
+    kind: news
+    title: "Strengthening the Stewardship of RubyGems and Bundler"
+    url: https://rubycentral.org/news/strengthening-the-stewardship-of-rubygems-and-bundler/
+    date: 2025-09-19
+    topics: [platform-ops]
+    status: todo
+
+  - id: rubygems-org-funding-model-a-new-path-for-community-led-growth
+    kind: news
+    title: "RubyGems.org Funding Model & A New Path for Community-Led Growth"
+    url: https://rubycentral.org/news/rubygems-org-funding-model-a-new-path-for-community-led-growth/
+    date: 2025-08-01
+    topics: [platform-ops]
+    status: todo
+
+  - id: company-spotlight-buzzsprout-and-the-lasting-power-of-vanilla-ruby-on-rails
+    kind: news
+    title: "Company Spotlight: Buzzsprout and the Lasting Power of Vanilla Ruby on Rails"
+    url: https://rubycentral.org/news/company-spotlight-buzzsprout-and-the-lasting-power-of-vanilla-ruby-on-rails/
+    date: 2025-08-27
+    topics: [rails]
+    status: todo
+
+# RubyConf 录像。event/date 用会议日期，录像发布时间见 YouTube 页面。
+# status=todo 的就是“待整理队列”，专栏首页会自动列出来。
+talks:
+  - id: 0t6cLIk1B5Y
+    kind: talk
+    title: "Building the Next-Generation Garbage Collector in Ruby"
+    speaker: "Peter Zhu"
+    url: https://www.youtube.com/watch?v=0t6cLIk1B5Y
+    date: 2026-07-14
+    event: RubyConf 2026
+    topics: [ruby-core]
+    status: done
+    post: /posts/rubyconf-2026-ruby-runtime/
+
+  - id: u7f-s_AJnXA
+    kind: talk
+    title: "Ractors in Ruby 4.0: Message Passing Without the Pain"
+    speaker: "Edy Silva"
+    url: https://www.youtube.com/watch?v=u7f-s_AJnXA
+    date: 2026-07-14
+    event: RubyConf 2026
+    topics: [ruby-core]
+    status: done
+    post: /posts/rubyconf-2026-ruby-runtime/
+
+  - id: HrYfr_k2iAU
+    kind: talk
+    title: "The Anatomy of an ERB Rendering Engine"
+    speaker: "Marco Roth"
+    url: https://www.youtube.com/watch?v=HrYfr_k2iAU
+    date: 2026-07-14
+    event: RubyConf 2026
+    topics: [rubyconf, rails]
+    status: done
+    post: /posts/rubyconf-2026-rails-practice/
+
+  - id: zAn6ISHFVIU
+    kind: talk
+    title: "Fair by design: orchestrating background jobs in Ruby"
+    speaker: "Alexander Baygeldin"
+    url: https://www.youtube.com/watch?v=zAn6ISHFVIU
+    date: 2026-07-14
+    event: RubyConf 2026
+    topics: [rubyconf, rails]
+    status: done
+    post: /posts/rubyconf-2026-rails-practice/
+
+  - id: qvbQze4VqAM
+    kind: talk
+    title: "Powerful Data: Making Rails Apps Faster with Aggregation"
+    speaker: "Neha Abraham"
+    url: https://www.youtube.com/watch?v=qvbQze4VqAM
+    date: 2026-07-14
+    event: RubyConf 2026
+    topics: [rubyconf, rails]
+    status: done
+    post: /posts/rubyconf-2026-rails-practice/
+
+  - id: fLkRbEkcFDw
+    kind: talk
+    title: "Stop Fighting Ruby I18n: Message Format Is All You Need"
+    speaker: "Chris Fung"
+    url: https://www.youtube.com/watch?v=fLkRbEkcFDw
+    date: 2026-07-14
+    event: RubyConf 2026
+    topics: [rubyconf, rails]
+    status: done
+    post: /posts/rubyconf-2026-rails-practice/
+
+  - id: GZ8gzi_6VDc
+    kind: talk
+    title: "Q&A with Matz"
+    speaker: "Yukihiro Matsumoto, Aaron Patterson"
+    url: https://www.youtube.com/watch?v=GZ8gzi_6VDc
+    date: 2026-07-14
+    event: RubyConf 2026
+    topics: [ruby-core]
+    status: todo
+
+  - id: 2vPK9D_SUOc
+    kind: talk
+    title: "Implementing Core Set"
+    speaker: "Jeremy Evans"
+    url: https://www.youtube.com/watch?v=2vPK9D_SUOc
+    date: 2026-07-14
+    event: RubyConf 2026
+    topics: [ruby-core]
+    status: todo
+
+  - id: R7oHw5x6-h0
+    kind: talk
+    title: "Artisanal Computing: Handcrafted Ruby Execution for the Modern Age"
+    speaker: "Joé Dupuis"
+    url: https://www.youtube.com/watch?v=R7oHw5x6-h0
+    date: 2026-07-14
+    event: RubyConf 2026
+    topics: [ruby-core]
+    status: todo
+
+  - id: Qwz1j6px2po
+    kind: talk
+    title: "There Is No Server"
+    speaker: "Sam Ruby"
+    url: https://www.youtube.com/watch?v=Qwz1j6px2po
+    date: 2026-07-14
+    event: RubyConf 2026
+    topics: [rubyconf]
+    status: todo
+
+  - id: Ek2BLd1fLIk
+    kind: talk
+    title: "Convention Over Hallucination: Harness Engineering for AI-Powered Development"
+    speaker: "Alicia Rojas"
+    url: https://www.youtube.com/watch?v=Ek2BLd1fLIk
+    date: 2026-07-14
+    event: RubyConf 2026
+    topics: [rubyconf]
+    status: todo
+
+  - id: _kN8PbAJfUM
+    kind: talk
+    title: "Keynote: Who are we Now?"
+    speaker: "Jessica Kerr"
+    url: https://www.youtube.com/watch?v=_kN8PbAJfUM
+    date: 2026-07-14
+    event: RubyConf 2026
+    topics: [rubyconf]
+    status: todo
+
+  - id: dd2dLP6YzJ0
+    kind: talk
+    title: "Closing Keynote"
+    speaker: "Dave Thomas"
+    url: https://www.youtube.com/watch?v=dd2dLP6YzJ0
+    date: 2026-07-14
+    event: RubyConf 2026
+    topics: [rubyconf]
+    status: todo
+
+  - id: m9HYRArm6P4
+    kind: talk
+    title: "We Who Remember Magic"
+    speaker: "Brandon Weaver"
+    url: https://www.youtube.com/watch?v=m9HYRArm6P4
+    date: 2026-07-14
+    event: RubyConf 2026
+    topics: [rubyconf]
+    status: todo
+
+  - id: qQ0756NorzY
+    kind: talk
+    title: "Future of Ruby Panel"
+    speaker: "Rich Kilmer"
+    url: https://www.youtube.com/watch?v=qQ0756NorzY
+    date: 2026-07-14
+    event: RubyConf 2026
+    topics: [ruby-core]
+    status: todo
+
+# 开源项目与文档：长期有效、随版本更新的入口。
+projects:
+  - id: rubygems-org
+    kind: project
+    title: "RubyGems.org"
+    url: https://rubygems.org/
+    topics: [rubygems]
+    status: reference
+  - id: bundler
+    kind: project
+    title: "Bundler"
+    url: https://bundler.io/
+    topics: [rubygems]
+    status: reference
+  - id: rubygems-guides
+    kind: docs
+    title: "RubyGems Guides（任意页面加 .md 后缀可取 Markdown，llms.txt 有全量索引）"
+    url: https://guides.rubygems.org/
+    topics: [rubygems, docs]
+    status: reference
+  - id: gem-security
+    kind: project
+    title: "Gem Security / Security Engineers in Residence"
+    url: https://rubygems.org/pages/security
+    topics: [supply-chain]
+    status: reference

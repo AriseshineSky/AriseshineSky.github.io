@@ -17,10 +17,22 @@
     - { slug: debugging, title: 调试 }
     - { slug: ecosystem, title: 文档与生态 }
 
+- slug: rubycentral
+  title: Ruby Central 精读
+  icon: fas fa-shield-halved
+  order: 2
+  blurb: 读 rubycentral.org 的公开材料——RubyGems/Bundler 每次发布、供应链安全的每一项加固、RubyConf 的技术演讲——把录像和公告整理成可执行的结论，中文为主、英文折叠对照。
+  topics:
+    - { slug: supply-chain, title: 供应链与安全 }
+    - { slug: rubygems, title: RubyGems 与 Bundler }
+    - { slug: ruby-core, title: Ruby 语言与运行时 }
+    - { slug: rubyconf, title: RubyConf 演讲精读 }
+    - { slug: platform-ops, title: 平台运维与治理 }
+
 - slug: c
   title: C 与内存
   icon: fas fa-microchip
-  order: 2
+  order: 3
   blurb: 分配器（glibc malloc / jemalloc）、调用约定与 ABI、C 语言基础。
   topics:
     - { slug: memory, title: 分配器与内存 }
@@ -30,7 +42,7 @@
 - slug: linux
   title: Linux 与操作系统
   icon: fas fa-server
-  order: 3
+  order: 4
   blurb: 地址空间、页表与 MMU，以及操作系统课程笔记。
   topics:
     - { slug: memory, title: 虚拟内存与页表 }
@@ -39,7 +51,7 @@
 - slug: python
   title: Python 与后端任务
   icon: fas fa-python
-  order: 4
+  order: 5
   blurb: 环境与安装、并发与 sleep、爬虫、Celery 任务队列、数据库长连接。
   topics:
     - { slug: environment, title: 环境与安装 }
@@ -51,7 +63,7 @@
 - slug: gitlab
   title: GitLab 架构剖析
   icon: fas fa-code-branch
-  order: 5
+  order: 6
   blurb: 用 GitLab 的真实代码对照 DDD、整洁架构、六边形与事件驱动。
   topics:
     - { slug: architecture, title: 架构模式对照 }
@@ -60,7 +72,7 @@
 - slug: engineering
   title: 软件工程与架构
   icon: fas fa-diagram-project
-  order: 6
+  order: 7
   blurb: 代码评审、项目结构、设计模式、工程流程，以及跨语言的实现对比。
   topics:
     - { slug: review, title: 代码评审 }
@@ -72,7 +84,7 @@
 - slug: tooling
   title: 工具链与环境
   icon: fas fa-screwdriver-wrench
-  order: 7
+  order: 8
   blurb: Shell 与文本处理、Linux 初始配置、容器、站点构建、AI 工具。
   topics:
     - { slug: shell, title: Shell 与文本处理 }
@@ -85,7 +97,7 @@
 - slug: misc
   title: 其它笔记
   icon: fas fa-box-archive
-  order: 8
+  order: 9
   blurb: 业务需求梳理、教学材料等不属于技术专栏的记录。
   topics:
     - { slug: operations, title: 业务与运营 }
