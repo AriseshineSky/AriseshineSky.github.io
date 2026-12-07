@@ -18,7 +18,7 @@
 | [01-overview.md](./01-overview.md) | GC 的五个设计维度、CRuby 的选择（追踪式 + 分代 + 增量 + 可压缩）、一次 GC 的四段骨架、三本账、3.3/3.4 差异 |
 | [02-objects-and-pages.md](./02-objects-and-pages.md) | `RVALUE` 40 字节、5 个 size pool（40/80/160/320/640）、64 KB 页与 7 组 bitmap、freelist、`rb_objspace_t` |
 | [03-allocation-trigger.md](./03-allocation-trigger.md) | 分配路径、**四条触发线**、扩堆的目标空闲率、三本账阈值、按池子的 `INIT_SLOTS` |
-| [04-mark-writebarrier.md](./04-mark-writebarrier.md) | 三色标记的 bitmap 实现、增量标记四函数、写屏障与 remembered set、RGenGC 的"受限"、C 扩展契约 |
+| [04-mark-writebarrier.md](./04-mark-writebarrier.md) | 三色标记的 bitmap 实现、增量标记四函数、`RB_OBJ_WRITE` 的三层与四道门、分代/增量两条屏障、remembered set 的粒度、`WB miss (O->Y)` 检测、C 扩展契约 |
 | [05-sweep-and-generations.md](./05-sweep-and-generations.md) | 惰性清扫、freelist/tomb/eden 三态、minor 与 major 的差别、年龄与晋升、minor 为什么便宜 9 倍 |
 | [06-compact-observability.md](./06-compact-observability.md) | `GC.compact` 与 pinned/`T_MOVED`/read barrier、`GC.stat` 怎么读、症状对参数的调优表、四个常见调参错误 |
 | [07-experiments.md](./07-experiments.md) | **实验手册**：14 个可跑的实验（分档边界、oldmalloc 触发、INIT_SLOTS 对 GC 次数、惰性清扫、碎片与压缩、Profiler、分配热点），每个都有对照组与实测输出 |

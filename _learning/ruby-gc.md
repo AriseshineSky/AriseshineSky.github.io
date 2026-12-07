@@ -27,7 +27,8 @@ blurb: 以 CRuby v3.3.8 的 gc.c 为基准，把 Ruby 的 GC 读通：RVALUE 与
 3. [分配与触发：GC 到底什么时候跑](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/03-allocation-trigger.md) —
    `newobj_of → heap_prepare → heap_add_pages`、四条触发线、扩堆公式、按池子的 `INIT_SLOTS`
 4. [标记与写屏障：RGenGC 的两个核心机制](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/04-mark-writebarrier.md) —
-   三色的 bitmap 实现、增量标记四函数、老对象变脏的两次保险、"受限"在 WB 保护位
+   三色的 bitmap 实现、增量标记四函数；重点是 `RB_OBJ_WRITE` 的三层展开与四道门、分代屏障记父/增量屏障涂子、
+   remembered 按对象而不是按页记、`RB_OBJ_WRITTEN` 与 `RB_OBJ_WB_UNPROTECT`、C 扩展漏屏障的实测后果（`WB miss (O->Y)` 与静默错值）
 5. [清扫与分代：minor 为什么比 major 便宜 9 倍](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/05-sweep-and-generations.md) —
    惰性清扫与 `before_sweep`、eden/tomb 三态、年龄 3 次晋升、finalizer 与 weakref
 6. [压缩、可观测性与调优](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-gc-notes/06-compact-observability.md) —

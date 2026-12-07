@@ -10,6 +10,12 @@ _site
 # RubyGems
 *.gem
 
+# Ruby C 扩展的构建产物（ruby-gc-notes/lab/wb_ext）
+/ruby-gc-notes/lab/wb_ext/Makefile
+/ruby-gc-notes/lab/wb_ext/*.o
+/ruby-gc-notes/lab/wb_ext/*.so
+/ruby-gc-notes/lab/wb_ext/mkmf.log
+
 # NPM dependencies
 node_modules
 package-lock.json
