@@ -8,11 +8,10 @@
   title: Ruby 与 Rails
   icon: fas fa-gem
   order: 1
-  blurb: 语言运行时（CRuby / mruby）、Rails 框架机制、调试与官方文档。
+  blurb: 语言运行时（CRuby 的对象模型、ISeq、调用栈、GC、并发与 JIT）、Rails 框架机制、调试与官方文档。
   topics:
     - { slug: rails, title: Rails 框架 }
     - { slug: internals, title: 运行时与内部机制 }
-    - { slug: mruby, title: mruby 实现 }
     - { slug: gc, title: GC 与内存管理 }
     - { slug: debugging, title: 调试 }
     - { slug: security, title: 安全与漏洞 }

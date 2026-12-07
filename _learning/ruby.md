@@ -2,56 +2,53 @@
 title: Ruby 源码研究
 icon: fas fa-gem
 order: 2
-blurb: 以 mruby 为主线读 Ruby 实现：对象模型与执行管线两条线、七个章节，对照 mruby 4.1.0-dev 源码逐行核对。
+blurb: 以 CRuby 4.0.3 为主线的运行时笔记：值表示与对象布局、ISeq 与 YARV 指令、一栈一帧的调用栈、方法查找与内联缓存、类与 iclass、并发与 JIT。全部结论对着源码行号与可复现探针。
 ---
 
-阅读 Ruby 实现源码的中文笔记。目前主线是 **[mruby](https://github.com/mruby/mruby)**：它足够小（`src/` 约 2 万行），却包含完整的编译器、寄存器 VM、对象模型与 GC，是理解 Ruby 实现的低成本入口。七章分两条线：**对象模型**（类 / 方法 / 祖先链）与**执行管线**（Prism → 字节码 → VM → 对象与常量）。
+这个专栏只读 **CRuby**（官方实现），目标是回答"我写的这行 Ruby，运行时到底做了什么"。
 
-对照版本：**mruby 4.1.0-dev**（本机 `~/src/mruby`，commit `f601369`）。文中行号以该版本为准。
+对照版本：**CRuby 4.0.3**（`ruby 4.0.3 (2026-04-21 revision 85ddef263a) +PRISM`），源码钉在
+[`ruby/ruby@v4.0.3`](https://github.com/ruby/ruby/tree/v4.0.3) 上。文中 `file:line` 与文末的
+permalink 都以该 tag 为准，所以上游改动不会让链接指错位置。
 
-## 导读
+## 导读：运行时的三篇
 
-- [mruby 类是怎么构建出来的](/posts/mruby-class-building/) — 从 `mrb_init_class` 到 `OP_CLASS`，一条流水线的四个工位
-- [mruby 是怎么跑起来的](/posts/mruby-runtime-pipeline/) — Prism → 寄存器字节码 → 一栈一帧的 VM，附 mruby/CRuby 差异对照
-- [mruby 与 CRuby 的 8 个大区别](/posts/mruby-vs-cruby/) — 交付、字节码、栈、对象、GC、标准库、性能的实测对照
+1. [CRuby 的 8 个关键机制：从 RBasic 到 YJIT](/posts/cruby-eight-mechanisms/) —
+   值表示、ISeq、调用栈、方法查找、GC、并发、内建库与 C 扩展、JIT，一篇建立全局地图
+2. [CRuby 是怎么跑起来的：Prism → ISeq → YARV 一栈一帧的 VM](/posts/cruby-runtime-pipeline/) —
+   四个阶段逐段拆开：Prism 解析、`pm_compile_node` 生成指令、计算 goto 分发、`stack_max` 与帧布局；
+   实测线程 11912 帧 / Fiber 1487 帧
+3. [CRuby 的类是怎么构建出来的：从 rb_define_class 到 defineclass 指令](/posts/cruby-class-building/) —
+   `RClass` + `rb_classext_t`、`defineclass` 指令、include/prepend 生成的 iclass、单例类、常量表
 
-CRuby 自己的 GC（与 mruby 的单代 mark-sweep 正好对照）另开了一个专栏：
-[CRuby GC 源码研究](/learning/ruby-gc/) — RVALUE 与 size pool、四条触发线、写屏障与分代、
-[全景导读](/posts/cruby-gc-internals/)。
+## 相关专栏
 
-## 分章笔记（仓库内）
+- [CRuby GC 源码研究](/learning/ruby-gc/) — RVALUE 与 size pool、GC 触发线、写屏障与分代
+- [CRuby 源码笔记](/learning/cruby/) — Ruby::Box 的进程内命名空间隔离
 
-源文件在站点仓库 [`ruby-notes/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/ruby-notes)：
+## 分章笔记（重写中）
 
-1. [一个类是怎么被构建出来的](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/01-class.md) — `struct RClass`、启动期四层自举、`OP_CLASS` / `OP_EXEC`、metaclass、常量即命名、三个 C 入口的差异
-2. [方法表与方法查找](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/02-method.md) — `mrb_method_t` 双形态、ROM / COW 分层表、墓碑与 undef、aspec 位图、2-way 方法缓存
-3. [祖先链与 ICLASS](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/03-ancestry.md) — `include` 共享 `mt` 与去重传播、`prepend` 的 origin 节点、单例类链与 `extend`
-4. [解析与 AST](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/04-parse-ast.md) — Prism 前端、`pm_node` arena、`mrb_parser_state` 只是兼容壳、诊断链
-5. [代码生成与字节码](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/05-codegen-bytecode.md) — `sp` 即寄存器号、`EXT` 加宽、`int16` 跳转回填、`TDEF` 融合、irep 的 dump/reload
-6. [VM、栈与对象](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/06-vm-stack-object.md) — 一栈一帧数组、`OP_SEND` 全流程、`OP_ENTER` 搬运、catch 表、`Class#new` 的静态字节码
-7. [常量与哈希表](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/07-constants-hash.md) — 常量在类 `iv` 里、irep 键常量缓存、Hash 的 EA/IB 两态、khash 与符号表
-8. [mruby 与 CRuby 差异对照](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-notes/08-mruby-vs-cruby.md) — 字节码/栈/对象尺寸/GC 实测、能力矩阵、迁移检查表、源码索引
+仓库里 `ruby-notes/` 的八章笔记原先以 mruby 为主线（它的 `src/` 小、读起来快），现在正在**逐章改写成
+CRuby**，目标章节：
 
-## 推荐阅读顺序
+1. 类与对象布局 —— `RClass` / `rb_classext_t` / `RBasic` 标志位，对照 `class.c`
+2. 方法表与查找 —— `rb_method_entry_t` / cme / 全局方法缓存，对照 `vm_method.c`
+3. 祖先链与 iclass —— `include` / `prepend` / `origin_`，对照 `class.c` 与 `vm_insnhelper.c`
+4. 解析与 AST —— Prism 的 `pm_node_t` 与 `Prism.parse`，对照 `prism/`
+5. 编译与指令集 —— `pm_compile_node`、ISEQ 的 `stack_max`、特化指令
+6. VM、栈与帧 —— `vm_exec_core`、`rb_control_frame_t`、`vm_push_frame`
+7. 常量与哈希表 —— `const_tbl`、`rb_id_table`、词法作用域查找
+8. 并发与 JIT —— GVL / Fiber / Ractor / M:N、YJIT 与 RJIT
 
-1. 导读博文先建立"四件事"心智模型
-2. `mrb_init_class()` → `boot_defclass()` → `mrb_class_new()`：先看世界怎么生出来
-3. `OP_CLASS` / `OP_EXEC` / `OP_DEF`：把语法和 C 函数接上
-4. `mrb_define_method_raw()` ↔ `mrb_vm_find_method()`：注册与查找对称读
-5. 最后 `include_module_at()` / `mrb_prepend_module()`：祖先链为什么能保持 O(1) 查找
+## 读法
 
-## 验证优先于通读
+1. 先读导读第一篇，把八个机制的"入口函数"记住
+2. 第二篇跟着一条表达式走完四段，理解 `stack_max` 与 `vm_stack`
+3. 第三篇回到类系统，重点看 iclass 为什么能"插队"而不改 `superclass`
+4. 之后按需钻进 GC / 并发 / JIT —— 每篇都最好配一个能跑出来的探针
 
 ```bash
-cd ~/src/mruby
-rake                                          # build/host/bin/{mruby,mirb,mrbc}
-build/host/bin/mirb
-printf 'class Foo\n  def hi; 1; end\nend\n' > /tmp/foo.rb
-build/host/bin/mrbc -v -o /dev/null /tmp/foo.rb             # 看字节码与 TDEF 融合
+ruby -v                                   # 4.0.3 +PRISM
+ruby --dump=insns -e 'a = [1,2].map { |x| x * 2 }'
+ruby -e 'p RubyVM::InstructionSequence.of(method(:puts)).class'   # C 方法没有 ISeq
 ```
-
-每条结论最好都能用一个 `-e` 脚本或一次断点复现；只有说得出"哪个函数、哪个字段、哪一步写进去"的笔记才算读完。
-
-## 后续可扩展
-
-`OP_SEND` 与 `mrb_callinfo` 栈帧、`mrb_get_args` 的 aspec 解析细节、GC 对 `MRB_TT_ICLASS` / `MRB_TT_SCLASS` 的特殊处理、`mrb_init_mrbgems` 的初始化顺序、以及和 CRuby 对应机制的差异对照。

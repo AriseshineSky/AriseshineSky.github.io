@@ -231,5 +231,5 @@ p JSON.parse(ObjectSpace.dump(o))['flags']   # => {"old"=>true, ...}
 - 专栏：[CRuby GC 源码研究](/learning/ruby-gc/)（六章源码笔记 + 一章实验手册 + `gc_lab.rb`）
 - 内存分配器一侧：[malloc 如何管理内存](/posts/malloc-memory-management-glibc/) ·
   [jemalloc 内存管理全景](/posts/jemalloc-internals-overview/)
-- Ruby 运行时：[mruby 是怎么跑起来的](/posts/mruby-runtime-pipeline/)（mruby 的 GC 是单代 mark-sweep，
-  与本篇的分代对照很有意思）
+- Ruby 运行时：[CRuby 的 8 个关键机制](/posts/cruby-eight-mechanisms/) ·
+  [是怎么跑起来的](/posts/cruby-runtime-pipeline/) · [类是怎么构建的](/posts/cruby-class-building/)

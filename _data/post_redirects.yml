@@ -1,0 +1,6 @@
+# 文章换了 slug 之后，旧 permalink 指到新地址。
+# 与 deleted_posts.yml 的区别：那个统一跳 /archives/，这个跳到具体文章。
+# 仍然存在的 slug 会自动跳过（live 优先），所以重复条目无害。
+- { old: mruby-vs-cruby,        date: 2026-12-03, target: /posts/cruby-eight-mechanisms/ }
+- { old: mruby-runtime-pipeline, date: 2026-12-03, target: /posts/cruby-runtime-pipeline/ }
+- { old: mruby-class-building,   date: 2026-12-03, target: /posts/cruby-class-building/ }

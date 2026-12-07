@@ -77,6 +77,7 @@ module Jekyll
 
     def generate(site)
       generate_post_redirects(site)
+      generate_moved_post_redirects(site)
       generate_deleted_post_redirects(site)
       generate_pagination_redirects(site)
       generate_static_redirects(site)
@@ -93,6 +94,30 @@ module Jekyll
         slug = post_slug(post)
         target_url = post.url
         add_dated_redirects(site, post.date.year, post.date.month, post.date.day, slug, target_url)
+      end
+    end
+
+    # 文章换了 slug（标题重写、去 mruby 化等）之后，旧 permalink 要指到新地址。
+    # 数据在 _data/post_redirects.yml；和 deleted_posts.yml 的区别是后者统一跳
+    # /archives/，这里跳具体文章，且 live 的 slug 永远优先。
+    def generate_moved_post_redirects(site)
+      moved = site.data["post_redirects"]
+      return unless moved.is_a?(Array)
+
+      live_slugs = site.posts.docs.map { |post| post_slug(post) }
+      moved.each do |entry|
+        old_slug = entry["old"].to_s
+        target = entry["target"].to_s
+        next if old_slug.empty? || target.empty?
+        next if live_slugs.include?(old_slug)
+
+        site.pages << LegacyRedirectPage.new(site, "posts/#{old_slug}", target)
+
+        date = entry["date"].to_s
+        next unless date.match?(/\A\d{4}-\d{1,2}-\d{1,2}\z/)
+
+        year, month, day = date.split("-").map(&:to_i)
+        add_dated_redirects(site, year, month, day, old_slug, target)
       end
     end
 

@@ -2,6 +2,7 @@
 # 由 _plugins/legacy_redirects.rb 生成 /categories/<old>/ 的跳转页，
 # 避免老链接（含搜索引擎与外部引用）404。
 - { old: cruby,    target: /categories/ruby/ }
+- { old: mruby,    target: /categories/ruby/ }
 - { old: projects, target: /categories/engineering/ }
 - { old: project,  target: /categories/engineering/ }
 - { old: releases, target: /categories/gitlab/ }
