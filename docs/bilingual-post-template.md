@@ -1,7 +1,13 @@
-# Ruby Central 精读 · 文章模板
+# 双语文章模板（Ruby Central 精读 / AI 与深度学习）
 
+两个栏目共用同一套骨架：`/learning/rubycentral/` 读公告与会议录像，`/learning/ai/` 读公开课录像。
 复制本文件的正文部分到 `_posts/YYYY-MM-DD-<slug>.md`，替换尖括号里的内容。
-约定：**中文是正文，英文是每节末尾的折叠块**。这样中文读者阅读不断流，英文读者也能直接用。
+
+三条硬约定：
+
+1. **中文是正文，英文是每节末尾的折叠块**。中文读者阅读不断流，英文读者也能直接用。
+2. **每个结论都要能回查**：公告类给 URL + 日期，录像类给 `[分:秒]` 时间戳。
+3. **素材里没有的不写**。讲座字幕识别错的地方标"字幕此处不清晰"，不要替讲者补细节。
 
 ## Front matter
 
@@ -9,15 +15,16 @@
 ---
 title: "<中文标题：说清机制或版本，不要标题党>"
 date: 2026-12-06 21:00:00 +0800
-categories: [rubycentral, <子主题>]   # 子主题见 _data/columns.yml：supply-chain / rubygems / ruby-core / rubyconf / operations
-tags: [rubycentral, <3-6 个技术标签>]
+categories: [<栏目>, <子主题>]   # 栏目：rubycentral | ai；子主题见 _data/columns.yml
+tags: [<栏目>, <3-6 个技术标签>]
 description: >-
   <两到三行。第一行说“这篇讲什么机制”，第二行说“读者能拿到什么”，
   第三行可以点出最扎人的那个细节（数字、默认值、版本号）。>
 ---
 ```
 
-`categories` 的第一段必须是 `rubycentral`，否则不会进本栏目。
+`categories` 的第一段必须是栏目 slug（`rubycentral` 或 `ai-foundations`），否则不会进对应栏目。
+栏目首页的分章表就是按 `site.categories.<slug>` 渲染的。
 
 ## 正文骨架
 
@@ -81,6 +88,11 @@ description: >-
 - <一手材料：ruby-lang.org 公告 / GitHub Security Advisory / 源码 permalink>
 ````
 
+## 栏目序号
+
+开篇 blockquote 写 `> 本栏目第 N 篇 · 素材：[<标题>](<url>)，<日期>。`，N 取该栏目
+`site.categories.<栏目>` 的篇数 + 1（同一天成批发布时按 `date` 顺序排）。
+
 ## 排版约定
 
 - `<details markdown="1">` 是必须的：没有 `markdown="1"`，kramdown 不会解析折叠块里的 Markdown。
@@ -92,6 +104,7 @@ description: >-
 
 ## 完成后
 
-1. `_data/rubycentral.yml` 里对应条目改成 `status: done` 并填 `post: /posts/<slug>/`。
-2. `bundle exec jekyll b` 通过；`/learning/rubycentral/` 的分章表出现这篇。
+1. 对应登记表里把条目改成 `status: done` 并填 `post: /posts/<slug>/`
+   （Ruby Central → `_data/rubycentral.yml`，AI → `_data/ai.yml`（`categories: [ai-foundations, …]`））。
+2. `bundle exec jekyll b` 通过；`/learning/<栏目>/` 的分章表出现这篇。
 3. `bash tools/test.sh` 通过（html-proofer，外链已禁用）。

@@ -7,7 +7,7 @@
 #   kind    news | talk | project | docs
 #   status  done（已写成文章，填 post） | todo（已收录，等待整理） | skip（看过但没价值）
 #
-# 新增一篇文章的流程：登记一条 → 写 _posts/ 里的文章（照 docs/rubycentral-post-template.md）
+# 新增一篇文章的流程：登记一条 → 写 _posts/ 里的文章（照 docs/bilingual-post-template.md）
 # → 把 status 改成 done 并填 post。专栏首页的章节表和“待整理队列”都从本文件渲染，
 # 除了这个 YAML 和文章本身，别的地方都不用改。
 #

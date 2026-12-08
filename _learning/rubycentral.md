@@ -73,7 +73,7 @@ Bundler 的解析与校验行为、RubyGems.org 的凭据规则），一类是**
 
 1. **登记素材** —— 在 `_data/rubycentral.yml` 里加一条：新闻放到 `news:`，演讲放到
    `talks:`（YouTube video id 当 `id`），`status: todo`。
-2. **写文章** —— 照 [`docs/rubycentral-post-template.md`](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/docs/rubycentral-post-template.md)
+2. **写文章** —— 照 [`docs/bilingual-post-template.md`](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/docs/bilingual-post-template.md)
    的骨架写 `_posts/YYYY-MM-DD-<slug>.md`，`categories` 固定为
    `[rubycentral, <子主题>]`。
 3. **回填登记** —— 把那条素材改成 `status: done` + `post: /posts/<slug>/`。

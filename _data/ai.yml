@@ -1,0 +1,367 @@
+# AI 与深度学习 —— 课程与素材登记表
+#
+# 这个文件是 AI 栏目（/learning/ai/）的唯一数据源：三门公开课的讲次全部登记在这里，
+# `status` 决定它出现在专栏首页的“分章”还是“待整理队列”。
+#
+#   kind    lecture | quiz | paper | blog
+#   status  done（已写成文章，填 post） | todo（待整理） | skip（看过，价值不大）
+#
+# 新增一篇文章的流程：
+#   1. 在这里把对应讲次的 status 改成 done，并填 post: /posts/<slug>/
+#   2. 照 docs/bilingual-post-template.md 写文章，categories 用 [ai, <topics 里的第一个>]
+#   3. bundle exec jekyll b 验证；专栏首页自动更新
+#
+# 新增一门课：courses: 里加一条（含 playlist），讲次追加到 sources: 对应分组。
+#
+# 推荐学习顺序（也是本栏目的路径）：
+#   applied-linear-algebra → language-modeling-from-scratch → deep-learning-alchemy
+#   第一门给数学，第二门真的把模型从零训一遍，第三门教你怎么预测实验而不是碰运气。
+#
+# 抓字幕的坑（2026-12 实测）：youtube-transcript 那个库直接请求 timedtext，一段时间后会
+# 429；用 yt-dlp 走 cookies + node 解 JS challenge 才稳：
+#   yt-dlp --cookies-from-browser chrome --js-runtimes node --remote-components ejs:github \
+#          --skip-download --write-auto-subs --sub-langs en --sub-format vtt <url>
+# 再把 vtt 转成 `[m:ss] text`（去重滚动字幕），时间戳引用才有意义。
+
+courses:
+  - slug: applied-linear-algebra
+    title: "Stanford ENGR108: Introduction to Applied Linear Algebra"
+    title_zh: 应用线性代数
+    instructor: Stephen Boyd
+    year: 2020
+    playlist: https://www.youtube.com/playlist?list=PLoROMvodv4rMz-WbFQtNUsUElIh2cPmN9
+    role: 数学底座——向量、矩阵、范数、最小二乘
+    order: 1
+  - slug: language-modeling-from-scratch
+    title: "Stanford CS336: Language Modeling from Scratch"
+    title_zh: 从零实现语言模型
+    instructor: Percy Liang, Tatsunori Hashimoto
+    year: 2025
+    playlist: https://www.youtube.com/playlist?list=PLoROMvodv4rOY23Y0BoGoBGgQ1zmU_MT_
+    role: 工程主线——tokenizer、架构、GPU、kernel、并行、scaling、推理
+    order: 2
+  - slug: deep-learning-alchemy
+    title: "Stanford CS312: Deep Learning Alchemy"
+    title_zh: 深度学习的可预测性
+    instructor: Tatsunori Hashimoto, Suhas Kotha
+    year: 2026
+    playlist: https://www.youtube.com/playlist?list=PLXRTcAYPI4AU
+    role: 方法论——把调参从炼金术变成能事前预测的实验
+    order: 3
+
+sources:
+# ENGR108 —— 数学底座。54 讲，先登记前 16 讲（到线性无关），后面的按需追加。
+  - id: oR6G1MUMveE
+    kind: lecture
+    course: applied-linear-algebra
+    title: "Lecture 1 - Introduction"
+    url: https://www.youtube.com/watch?v=oR6G1MUMveE
+    topics: [fundamentals]
+    status: todo
+  - id: vVspolIKPgc
+    kind: lecture
+    course: applied-linear-algebra
+    title: "Lecture 2 - vector notation"
+    url: https://www.youtube.com/watch?v=vVspolIKPgc
+    topics: [fundamentals]
+    status: todo
+  - id: wlPiJZ1DQjs
+    kind: lecture
+    course: applied-linear-algebra
+    title: "Lecture 3 - vector examples"
+    url: https://www.youtube.com/watch?v=wlPiJZ1DQjs
+    topics: [fundamentals]
+    status: todo
+  - id: Ih3rIcBnnSg
+    kind: lecture
+    course: applied-linear-algebra
+    title: "Lecture 4-addition & scalar mult."
+    url: https://www.youtube.com/watch?v=Ih3rIcBnnSg
+    topics: [fundamentals]
+    status: todo
+  - id: YiCAeeBEo50
+    kind: lecture
+    course: applied-linear-algebra
+    title: "Lecture 5 - VMLS inner product"
+    url: https://www.youtube.com/watch?v=YiCAeeBEo50
+    topics: [fundamentals]
+    status: todo
+  - id: wqcknO3fArY
+    kind: lecture
+    course: applied-linear-algebra
+    title: "Lecture 6 - VMLS complexity"
+    url: https://www.youtube.com/watch?v=wqcknO3fArY
+    topics: [fundamentals]
+    status: todo
+  - id: 0rOEhJlNzhs
+    kind: lecture
+    course: applied-linear-algebra
+    title: "Lecture 7 - VMLS linear functions"
+    url: https://www.youtube.com/watch?v=0rOEhJlNzhs
+    topics: [fundamentals]
+    status: todo
+  - id: H0jR5nqueWk
+    kind: lecture
+    course: applied-linear-algebra
+    title: "Lecture 8-VMLS taylor approx & reg"
+    url: https://www.youtube.com/watch?v=H0jR5nqueWk
+    topics: [fundamentals]
+    status: todo
+  - id: odR39SYhUH0
+    kind: lecture
+    course: applied-linear-algebra
+    title: "Lecture 9 - VMLS norm"
+    url: https://www.youtube.com/watch?v=odR39SYhUH0
+    topics: [fundamentals]
+    status: todo
+  - id: w77MlgsylqY
+    kind: lecture
+    course: applied-linear-algebra
+    title: "Lecture 10 - VMLS distance"
+    url: https://www.youtube.com/watch?v=w77MlgsylqY
+    topics: [fundamentals]
+    status: todo
+  - id: Gdl92kGR8Ho
+    kind: lecture
+    course: applied-linear-algebra
+    title: "Lecture 11-VMLS std. deviation"
+    url: https://www.youtube.com/watch?v=Gdl92kGR8Ho
+    topics: [fundamentals]
+    status: todo
+  - id: 4shS22XxZYw
+    kind: lecture
+    course: applied-linear-algebra
+    title: "Lecture 12 - VMLS angle"
+    url: https://www.youtube.com/watch?v=4shS22XxZYw
+    topics: [fundamentals]
+    status: todo
+  - id: liaZ_SCuE1w
+    kind: lecture
+    course: applied-linear-algebra
+    title: "Lecture 13 - VMLS k means"
+    url: https://www.youtube.com/watch?v=liaZ_SCuE1w
+    topics: [fundamentals]
+    status: todo
+  - id: a4GjONqojzM
+    kind: lecture
+    course: applied-linear-algebra
+    title: "Lecture 14-VMLS k means app."
+    url: https://www.youtube.com/watch?v=a4GjONqojzM
+    topics: [fundamentals]
+    status: todo
+  - id: RikEADik56Q
+    kind: lecture
+    course: applied-linear-algebra
+    title: "Stanford ENGR108: Intro to Applied Linear Algebra | 2020 | Lecture 15-VMLS linear ind."
+    url: https://www.youtube.com/watch?v=RikEADik56Q
+    topics: [fundamentals]
+    status: todo
+  - id: IZhpqYeKZEM
+    kind: lecture
+    course: applied-linear-algebra
+    title: "Lecture 16-VMLS Gram Schmidt algo."
+    url: https://www.youtube.com/watch?v=IZhpqYeKZEM
+    topics: [fundamentals]
+    status: todo
+
+# CS336 —— 从零实现语言模型（17 讲全登记）
+  - id: SQ3fZ1sAqXI
+    kind: lecture
+    course: language-modeling-from-scratch
+    title: "Lecture 1: Overview and Tokenization"
+    url: https://www.youtube.com/watch?v=SQ3fZ1sAqXI
+    topics: [llm]
+    status: done
+    post: /posts/cs336-lecture-1-overview-and-tokenization/
+  - id: msHyYioAyNE
+    kind: lecture
+    course: language-modeling-from-scratch
+    title: "Lecture 2: PyTorch, Resource Accounting"
+    url: https://www.youtube.com/watch?v=msHyYioAyNE
+    topics: [llm]
+    status: todo
+  - id: ptFiH_bHnJw
+    kind: lecture
+    course: language-modeling-from-scratch
+    title: "Lecture 3: Architectures, Hyperparameters"
+    url: https://www.youtube.com/watch?v=ptFiH_bHnJw
+    topics: [llm]
+    status: todo
+  - id: LPv1KfUXLCo
+    kind: lecture
+    course: language-modeling-from-scratch
+    title: "Lecture 4: Mixture of Experts"
+    url: https://www.youtube.com/watch?v=LPv1KfUXLCo
+    topics: [llm]
+    status: todo
+  - id: 6OBtO9niT00
+    kind: lecture
+    course: language-modeling-from-scratch
+    title: "Lecture 5: GPUs"
+    url: https://www.youtube.com/watch?v=6OBtO9niT00
+    topics: [systems]
+    status: todo
+  - id: E8Mju53VB00
+    kind: lecture
+    course: language-modeling-from-scratch
+    title: "Lecture 6: Kernels, Triton"
+    url: https://www.youtube.com/watch?v=E8Mju53VB00
+    topics: [systems]
+    status: todo
+  - id: l1RJcDjzK8M
+    kind: lecture
+    course: language-modeling-from-scratch
+    title: "Lecture 7: Parallelism 1"
+    url: https://www.youtube.com/watch?v=l1RJcDjzK8M
+    topics: [systems]
+    status: todo
+  - id: LHpr5ytssLo
+    kind: lecture
+    course: language-modeling-from-scratch
+    title: "Lecture 8: Parallelism 2"
+    url: https://www.youtube.com/watch?v=LHpr5ytssLo
+    topics: [systems]
+    status: todo
+  - id: 6Q-ESEmDf4Q
+    kind: lecture
+    course: language-modeling-from-scratch
+    title: "Lecture 9: Scaling Laws 1"
+    url: https://www.youtube.com/watch?v=6Q-ESEmDf4Q
+    topics: [llm]
+    status: todo
+  - id: fcgPYo3OtV0
+    kind: lecture
+    course: language-modeling-from-scratch
+    title: "Lecture 10: Inference"
+    url: https://www.youtube.com/watch?v=fcgPYo3OtV0
+    topics: [systems]
+    status: todo
+  - id: OSYuUqGBQxw
+    kind: lecture
+    course: language-modeling-from-scratch
+    title: "Lecture 11: Scaling Laws 2"
+    url: https://www.youtube.com/watch?v=OSYuUqGBQxw
+    topics: [llm]
+    status: todo
+  - id: x-R5l2HsXqM
+    kind: lecture
+    course: language-modeling-from-scratch
+    title: "Lecture 12: Evaluation"
+    url: https://www.youtube.com/watch?v=x-R5l2HsXqM
+    topics: [llm]
+    status: todo
+  - id: WePxmeXU1xg
+    kind: lecture
+    course: language-modeling-from-scratch
+    title: "Lecture 13: Data 1"
+    url: https://www.youtube.com/watch?v=WePxmeXU1xg
+    topics: [llm]
+    status: todo
+  - id: 9Cd0THLS1t0
+    kind: lecture
+    course: language-modeling-from-scratch
+    title: "Lecture 14: Data 2"
+    url: https://www.youtube.com/watch?v=9Cd0THLS1t0
+    topics: [llm]
+    status: todo
+  - id: Dfu7vC9jo4w
+    kind: lecture
+    course: language-modeling-from-scratch
+    title: "Lecture 15: Alignment: SFT/RLHF"
+    url: https://www.youtube.com/watch?v=Dfu7vC9jo4w
+    topics: [llm]
+    status: todo
+  - id: 46f2QTDB08Q
+    kind: lecture
+    course: language-modeling-from-scratch
+    title: "Lecture 16: Alignment: RL 1"
+    url: https://www.youtube.com/watch?v=46f2QTDB08Q
+    topics: [llm]
+    status: todo
+  - id: JdGFdViaOJk
+    kind: lecture
+    course: language-modeling-from-scratch
+    title: "Lecture 17: Alignment: RL 2"
+    url: https://www.youtube.com/watch?v=JdGFdViaOJk
+    topics: [llm]
+    status: todo
+
+# CS312 —— 可预测性方法论（11 讲全登记）
+  - id: JLcCYvUawsM
+    kind: lecture
+    course: deep-learning-alchemy
+    title: "Lecture 1: Deep Learning by Prediction"
+    url: https://www.youtube.com/watch?v=JLcCYvUawsM
+    topics: [methodology]
+    status: done
+    post: /posts/cs312-lecture-1-deep-learning-by-prediction/
+  - id: tc5AVfyWkVs
+    kind: lecture
+    course: deep-learning-alchemy
+    title: "Lecture 2: Hyperparameter Tuning, Scaling Laws & Debugging"
+    url: https://www.youtube.com/watch?v=tc5AVfyWkVs
+    topics: [methodology]
+    status: todo
+  - id: GaUI0MqNx-Q
+    kind: lecture
+    course: deep-learning-alchemy
+    title: "Quiz Review: Basic Hyperparameter Tuning and Scaling Predictions"
+    url: https://www.youtube.com/watch?v=GaUI0MqNx-Q
+    topics: [methodology]
+    status: todo
+  - id: wdjnAOrS7f8
+    kind: lecture
+    course: deep-learning-alchemy
+    title: "Lecture 3: Noisy Quadratic Model, Momentum & Weight Decay"
+    url: https://www.youtube.com/watch?v=wdjnAOrS7f8
+    topics: [methodology]
+    status: todo
+  - id: bZCbIoeY1fQ
+    kind: lecture
+    course: deep-learning-alchemy
+    title: "Lecture 4: µP & Muon: Scaling Optimizers to Infinite Width"
+    url: https://www.youtube.com/watch?v=bZCbIoeY1fQ
+    topics: [methodology]
+    status: todo
+  - id: hpkd9OYyrXU
+    kind: lecture
+    course: deep-learning-alchemy
+    title: "Quiz Review: Optimization Hyperparameter Invariants"
+    url: https://www.youtube.com/watch?v=hpkd9OYyrXU
+    topics: [methodology]
+    status: todo
+  - id: yYdwC786e1A
+    kind: lecture
+    course: deep-learning-alchemy
+    title: "Lecture 5: Loss Landscapes: Basins, River Valleys & Saddle Points"
+    url: https://www.youtube.com/watch?v=yYdwC786e1A
+    topics: [methodology]
+    status: todo
+  - id: Om_E0KNlXrE
+    kind: lecture
+    course: deep-learning-alchemy
+    title: "Lecture 6: Sharpness, Edge of Stability & Flat Minima"
+    url: https://www.youtube.com/watch?v=Om_E0KNlXrE
+    topics: [methodology]
+    status: todo
+  - id: EIxxGpRHZHQ
+    kind: lecture
+    course: deep-learning-alchemy
+    title: "Quiz Review: Optimization Loss Landscapes"
+    url: https://www.youtube.com/watch?v=EIxxGpRHZHQ
+    topics: [methodology]
+    status: todo
+  - id: QLb1KU19C0Y
+    kind: lecture
+    course: deep-learning-alchemy
+    title: "Lecture 7: Signal Propagation & Residual Connections"
+    url: https://www.youtube.com/watch?v=QLb1KU19C0Y
+    topics: [methodology]
+    status: todo
+  - id: 9lrkGaHZbJk
+    kind: lecture
+    course: deep-learning-alchemy
+    title: "Lecture 8: Time Mixing: LSTMs, Attention & SSMs"
+    url: https://www.youtube.com/watch?v=9lrkGaHZbJk
+    topics: [methodology]
+    status: todo
