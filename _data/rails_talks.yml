@@ -1295,9 +1295,10 @@ talks:
     published: "2025-09-15"
     segment: "Rails World 2025"
     topics: ["hotwire"]
-    status: "read"
+    status: "post"
+    post: "/posts/hotwire-native-ship-to-app-stores/"
     transcript: "talks/2025/VbMt_4STWIo.md"
-    takeaway: "复用 HTML/CSS 上架双端，业务逻辑留在服务端"
+    takeaway: "原生外壳 + WebView；path configuration 远程配置、bridge components 补原生 UI"
     abstract: |-
       In his Day 1 keynote at #RailslWorld, Joe Masilotti shares how Hotwire Native lowers the barrier to launching native apps on the App Store and Google Play. Rails developers can now ship to iOS and Android without rewriting their entire stack.
       By reusing your existing HTML and CSS, you can keep your business logic on the server and stay productive in Rails - without needing to become a mobile expert.
@@ -1368,9 +1369,10 @@ talks:
     published: "2025-09-15"
     segment: "Rails World 2025"
     topics: ["hotwire"]
-    status: "read"
+    status: "post"
+    post: "/posts/hotwire-offline-service-workers/"
     transcript: "talks/2025/aeIb3sa3D3M.md"
-    takeaway: "Hotwire 离线：service worker 的坑与下一步"
+    takeaway: "最小可用：只缓存离线页；Hotwire Native 里 header/版本/调试是主要坑"
     abstract: |-
       At #RailsWorld, Rosa Gutiérrez shared how @37signals tackled one of Hotwire's most requested features: offline mode. After years of custom workarounds, each with varying degrees of challenges, her team took on the challenge using service workers. Long used in PWAs, they're full of gotchas, and making them work correctly in Hotwire Native apps was not an easy task. Hear what worked, what didn’t, and what ‘s next for Hotwire offline.
       
@@ -1542,9 +1544,10 @@ talks:
     published: "2025-09-15"
     segment: "Rails World 2025"
     topics: ["rails-core"]
-    status: "read"
+    status: "post"
+    post: "/posts/reactionview-erb-engine/"
     transcript: "talks/2025/su8CJeVRYps.md"
-    takeaway: "Herb 之上的 ERB 引擎，2026 年进 8.2 的前传"
+    takeaway: "Herb 之上的 ActionView 兼容 ERB 引擎：HTML 校验、精确诊断、工具链复用"
     abstract: |-
       At his #RailsWorld talk, Marco Roth introduced ReActionView, an ERB engine built on Herb, fully compatible with .html.erb but with HTML validation, more specific error feedback, reactive updates, and built-in tooling.
       
@@ -1716,9 +1719,10 @@ talks:
     published: "2025-09-15"
     segment: "Rails World 2025"
     topics: ["hotwire"]
-    status: "read"
+    status: "post"
+    post: "/posts/legacy-react-to-hotwire-migration/"
     transcript: "talks/2025/kWFYc6qrXIo.md"
-    takeaway: "HalalBooking 从 React 迁到 Hotwire 的实战"
+    takeaway: "以 Turbo Frame 为迁移单位，把渲染权交回服务端，DX 与性能双升"
     abstract: |-
       Is Hotwire only for greenfield 'rails new' projects? Absolutely not.
       

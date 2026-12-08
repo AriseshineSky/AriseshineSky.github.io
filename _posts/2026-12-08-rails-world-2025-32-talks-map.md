@@ -99,10 +99,13 @@ Rails World 2025 在阿姆斯特丹，官方说法是 800 多位开发者、62 �
 
 ## 五、前端：Hotwire 从原生、离线到老项目迁移
 
-- **[Hotwire Native — A Rails Dev's Secret Tool for Building Mobile Apps](https://www.youtube.com/watch?v=VbMt_4STWIo)**（Joe Masilotti，45:52，Day 1 keynote）——复用现有 HTML/CSS 上架 App Store 与 Google Play，业务逻辑留在服务端，不必先成为移动专家。论点很硬：小团队和独立开发者因此能做到以前做不到的事。
+- **[Hotwire Native — A Rails Dev's Secret Tool for Building Mobile Apps](https://www.youtube.com/watch?v=VbMt_4STWIo)**（Joe Masilotti，45:52，Day 1 keynote）——复用现有 HTML/CSS 上架 App Store 与 Google Play，业务逻辑留在服务端，不必先成为移动专家。
+  **精读**：[原生外壳 + path configuration + bridge components](/posts/hotwire-native-ship-to-app-stores/)论点很硬：小团队和独立开发者因此能做到以前做不到的事。
 - **[Offline Mode to Hotwire with Service Workers](https://www.youtube.com/watch?v=aeIb3sa3D3M)**（Rosa Gutiérrez，29:35）——37signals 处理 Hotwire 最被要求的特性：离线。服务工作者（service worker）在 PWA 里用得多，在 Hotwire Native 里则到处是坑；她讲什么有效、什么无效、下一步是什么。
+  **精读**：[先缓存离线页的最小版本，以及 Native 里的坑](/posts/hotwire-offline-service-workers/)
 - **[Lessons from Migrating a Legacy Frontend to Hotwire](https://www.youtube.com/watch?v=kWFYc6qrXIo)**（Radan Skoric，22:58）——HalalBooking 从 React 为中心的栈迁到 Hotwire，开发体验与性能双升。对"Hotwire 只能新项目用"这条偏见最直接的反例。
 - **[Introducing ReActionView: An ActionView-Compatible ERB Engine](https://www.youtube.com/watch?v=su8CJeVRYps)**（Marco Roth，28:42）——建立在 Herb 之上的 ERB 引擎，与 `.html.erb` 完全兼容，但带来 HTML 校验、更具体的错误、响应式更新与内建工具。**这场是 2026 年 Herb 进 Rails 8.2 的前传**，我在[那篇精读](/posts/herb-rails-8-2-erb-compiler/)里对着 v0.11.3 的源码拆过实现。
+  **精读**：[HTML 校验与精确诊断](/posts/reactionview-erb-engine/)
 
 <details markdown="1">
 <summary>English · Section 5</summary>
