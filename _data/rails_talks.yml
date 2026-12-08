@@ -1,0 +1,2901 @@
+# @railsofficial 演讲 / 播客 / 教程的素材登记表
+#
+# 本文件由 `ruby tools/rails_talks.rb sync` 生成：playlists 与 talks 的机械字段
+# （id / title / duration / published）由脚本维护，**人工只改下面这几项**，sync 会保留：
+#
+#   speakers_locked: true   讲者已被人工确认，sync 不再覆盖 speakers
+#   speakers: [...]         讲者（人名原文，不翻译）
+#   topics: [...]           子主题，见 _data/columns.yml 的 rails-talks.topics
+#   status: todo|read|post  todo 待整理 / read 已读并摘录 / post 已成篇（需填 post）
+#   post: /posts/<slug>/    对应文章
+#   takeaway: "..."        一句话中文结论，专栏首页会显示
+#   summary_zh / summary_en 该场的摘要（写年度合辑时用）
+#
+# 常用命令：
+#   ruby tools/rails_talks.rb sync          # 有新 talk 就重跑
+#   ruby tools/rails_talks.rb fetch --year 2026
+#   ruby tools/rails_talks.rb status
+
+playlists:
+  - slug: "rails-world-2026"
+    title: "Rails World 2026"
+    id: "PLdMRFKO1zSBE"
+    kind: "conference"
+    year: 2026
+    videos: 27
+  - slug: "rails-world-2025"
+    title: "Rails World 2025"
+    id: "PLHFP2OPUpCebhAv1ZWb_978cTl1o-yue-"
+    kind: "conference"
+    year: 2025
+    videos: 32
+  - slug: "rails-new"
+    title: "Rails New, a beginner's Ruby on Rails tutorial with Typecraft"
+    id: "PLHFP2OPUpCeZcPutT9yn4-e0bMmrn5Gd1"
+    kind: "tutorial"
+    year: 2025
+    videos: 10
+  - slug: "on-rails-podcast"
+    title: "On Rails Podcast"
+    id: "PLHFP2OPUpCeYazOzgeM9aHexa4z8Izqg-"
+    kind: "podcast"
+    year: 2026
+    videos: 23
+  - slug: "rails-8-unpacked"
+    title: "Rails 8 Unpacked with Typecraft"
+    id: "PLHFP2OPUpCebdA4-xR07SPpoBWVERkHR6"
+    kind: "tutorial"
+    year: 2024
+    videos: 9
+  - slug: "rails-world-2024"
+    title: "Rails World 2024"
+    id: "PLHFP2OPUpCeb182aDN5cKZTuyjn3Tdbqx"
+    kind: "conference"
+    year: 2024
+    videos: 31
+  - slug: "rails-in-focus"
+    title: "Rails in Focus"
+    id: "PLHFP2OPUpCeZu9pOdwrHGhqwd8Ol3CWAZ"
+    kind: "series"
+    year: 2025
+    videos: 4
+  - slug: "rails-world-2023"
+    title: "Rails World 2023"
+    id: "PLHFP2OPUpCeY9IX3Ht727dwu5ZJ2BBbZP"
+    kind: "conference"
+    year: 2023
+    videos: 29
+
+talks:
+  - id: "ko60zbx6dOE"
+    playlist: "on-rails-podcast"
+    year: 2026
+    kind: "episode"
+    title: "Marco Roth: Teaching Rails to Read Its Own Templates"
+    speakers: ["Marco Roth"]
+    duration: "1:30:19"
+    published: "2026-11-13"
+    segment: "On Rails Podcast"
+    topics: ["ecosystem"]
+    status: "todo"
+    transcript: "talks/2026/ko60zbx6dOE.md"
+    abstract: |-
+      Marco Roth, an independent consultant and the creator of Herb and ReActionView, joins Robby to talk about teaching Rails to understand its own templates.
+      
+      Marco explains how Herb parses HTML and ERB together, why that lets it catch broken views long before they reach production, and how it is set to become part of Rails 8.2. They also get into how ReActionView makes Rails views reactive without rewriting them, the story behind RubyEvents, and why tooling like Herb matters even more when AI agents are writing your templates.
+      
+      Links:
+      Marco Roth -
+      Herb -
+      ReActionView -
+      RubyEvents -
+  - id: "3Y42uiA4tdE"
+    playlist: "on-rails-podcast"
+    year: 2026
+    kind: "episode"
+    title: "Hussain Akram & Antonio Carlos de Souza: Rails Scales for the Rest of Us"
+    speakers: ["Hussain Akram", "Antonio Carlos de Souza"]
+    duration: "1:47:21"
+    published: "2026-10-22"
+    segment: "On Rails Podcast"
+    topics: ["deployment"]
+    status: "todo"
+    transcript: "talks/2026/3Y42uiA4tdE.md"
+    abstract: |-
+      Hussain Akram is an engineering manager at Donorbox and Antonio Carlos de Souza (A.C.) is its chief architect, working on a Rails app that has helped nonprofits raise money online and in person for more than a decade.
+      
+      Robby, Hussain, and A.C. get into how Donorbox handles serious traffic with a deliberately boring setup, why the team moved CI back onto developers' machines, and how they're pulling older parts of the app back toward Rails defaults. They also talk about how they use agent docs to steer AI tools toward the patterns they want the codebase to follow.
+      
+      On Rails is a podcast focused on real-world technical decision-making, exploring how teams are scaling, architecting, and solving complex challenges with Rails.
+  - id: "YpiEcaVKrkQ"
+    playlist: "on-rails-podcast"
+    year: 2026
+    kind: "episode"
+    title: "Eddie Galindo & Kagen Hearn: Rate Limiting For Your Customers"
+    speakers: ["Eddie Galindo", "Kagen Hearn"]
+    duration: "1:24:29"
+    published: "2026-09-01"
+    segment: "On Rails Podcast"
+    topics: ["ecosystem"]
+    status: "todo"
+    transcript: "talks/2026/YpiEcaVKrkQ.md"
+    abstract: |-
+      Eddie Galindo is an engineering lead at Ascend, and Kagen Hearn is a senior software engineer there, working on a Rails app that helps insurance agencies move and reconcile money.
+      
+      Robby chats with Eddie and Kagen about why Ascend still runs one Rails monolith five years in, what changed when much larger customers started arriving, and how the team went about finding the real limits of their data ingestion pipeline. They also get into feature flags versus database configuration, and where AI tooling fits in when the software you ship moves money.
+      
+      Links:
+      Ascend -
+  - id: "rMiaQiss6gY"
+    playlist: "on-rails-podcast"
+    year: 2026
+    kind: "episode"
+    title: "Joanna Wang: Code Is Cheap Now; Developers Still Valuable"
+    speakers: ["Joanna Wang"]
+    duration: "42:38"
+    published: "2026-08-18"
+    segment: "On Rails Podcast"
+    topics: ["ecosystem"]
+    status: "todo"
+    transcript: "talks/2026/rMiaQiss6gY.md"
+    abstract: |-
+      Joanna Wang is a senior software engineer at Sixfold, where the team builds AI underwriting tools that help insurance companies gather data and assess risk. She came to Ruby on Rails after working across Java, Go, Python, and Node.
+      
+      Robby and Joanna get into why the homegrown orchestration they built on state machines and callbacks turned brittle, what moving to Hatchet chatnged, and the tradeoffs of leaning on a gem that is no longer maintained. They also talk about what happened when the team went fully agentic, and why Rails magic is easier to understand when an agent can trace it for you.
+      
+      Links:
+      - Sixfold -
+      - Hatchet -
+  - id: "pu403pB3Wh0"
+    playlist: "on-rails-podcast"
+    year: 2026
+    kind: "episode"
+    title: "Aaron Patterson: Ractors, JIT Compilers, and Rewriting How Gems Install"
+    speakers: ["Aaron Patterson"]
+    duration: "1:23:14"
+    published: "2026-08-04"
+    segment: "On Rails Podcast"
+    topics: ["runtime"]
+    status: "todo"
+    transcript: "talks/2026/pu403pB3Wh0.md"
+    abstract: |-
+      In this episode of On Rails, Robby is joined by Aaron Patterson, better known online as Tenderlove, a senior staff engineer on Shopify’s Ruby infrastructure team and a longtime contributor to both Ruby and Rails Core. Aaron and Robby chat about how Ractors are finally bringing true multi-core parallelism to Ruby, the proposal Aaron has pitched to RubyGems.org for content addressable gems that could make bundle install dramatically faster, and the real reasons gems reach for native C extensions in the first place.
+      
+      They also have a candid conversation about how Aaron actually uses AI day to day, from digging through unfamiliar code at Shopify's scale to building a JPEG encoder almost entirely with Claude, and why he still can't quite bring himself to trust it the way he trusts a longtime teammate.
+      
+      Links:
+      Tenderlove -
+      Shopify -
+      Ractors -
+      RubyGems.org -
+      FFI -
+  - id: "Kd_LhErBJRE"
+    playlist: "on-rails-podcast"
+    year: 2026
+    kind: "episode"
+    title: "Bryce Harlan: A Decade of Rails in Healthcare"
+    speakers: ["Bryce Harlan"]
+    duration: "1:07:37"
+    published: "2026-07-08"
+    segment: "On Rails Podcast"
+    topics: ["ecosystem"]
+    status: "todo"
+    transcript: "talks/2026/Kd_LhErBJRE.md"
+    abstract: |-
+      In this episode of On Rails, Robby is joined by Bryce Harlan, a senior engineer at Phamily, the text-based chronic care management platform built by Jaan Health. Bryce has spent the last decade helping evolve Phamily's Ruby on Rails platform, which helps clinical practices coordinate between-visit care for patients with chronic conditions — sending and receiving roughly 100,000 Twilio SMS messages a day across hundreds of medical groups.
+      
+      Bryce and Robby trade stories about a long-lived Rails app: the unconventional Rails 4-to-6 leap Phamily made during the spring 2020 surge in virtual care, the bespoke "Action Responders" pattern the team built to keep API serialization, authorization, and testing close to the model layer, and how an article from Judoscale on naming Sidekiq queues by their SLA reshaped how the team thinks about background work. They also dig into how Phamily is using Cl
+  - id: "OyPjDLRVkdQ"
+    playlist: "on-rails-podcast"
+    year: 2026
+    kind: "episode"
+    title: "Nikky Southerland: 13 Years of Rails at the Auto Shop"
+    speakers: ["Nikky Southerland"]
+    duration: "1:08:12"
+    published: "2026-06-30"
+    segment: "On Rails Podcast"
+    topics: ["ecosystem"]
+    status: "todo"
+    transcript: "talks/2026/OyPjDLRVkdQ.md"
+    abstract: |-
+      Robby is joined by Nikky Southerland, Lead Software Engineer at Shop-Ware — a cloud-based platform that helps independent automotive service shops run their businesses. Ruby on Rails has powered Shop-Ware since the first line of code was written back in 2013, and more than a decade later the codebase is still 90%+ Rails.
+      
+      Nikky and Robby dig into what it looks like to maintain and evolve a mature Rails app with a team roughly half the size it used to be. They cover the slow migration from Backbone to React, why splitting their public API into a separate codebase is the team's biggest architectural regret, how Shop-Ware moved from painful biweekly releases to daily deploys, where LLMs are (and aren't) earning their keep inside a large monolith, and what's on the table as the team evaluates a move off Heroku.
+      
+      Links:
+      Shop-Ware homepage:
+      Vehlo (parent company):
+      Book recommendation: Digita
+  - id: "1JYTtAODjN8"
+    playlist: "on-rails-podcast"
+    year: 2026
+    kind: "episode"
+    title: "DHH: Basecamp 5, Vibe Coding, and the Future of Rails"
+    speakers: ["DHH"]
+    duration: "59:43"
+    published: "2026-06-12"
+    segment: "On Rails Podcast"
+    topics: ["ecosystem"]
+    status: "todo"
+    transcript: "talks/2026/1JYTtAODjN8.md"
+    abstract: |-
+      David Heinemeier Hansson @dhh37 , creator of Ruby on Rails and co-owner of @37signals, joins Robby Russell the same week 37signals shipped Basecamp 5 to talk through the shift reshaping how software actually gets built today: why he reversed his "write every character by hand" stance, why he now considers taking AI seriously a professional obligation, and how cheap experimentation ("git reset and try again") is changing 37signals from the inside: designers and PMs working directly in code, and even the rigid six-week Shape Up cycle up for reconsideration.
+      
+      They also trace the history of Rails, including a backend so stable that a model file written today looks at home next to one from 2013, and take a peek at what's coming next in Rails, from a Lexical-based editor ("Lexi") headed for ActionText to native passkeys and magic links.
+      
+      If you're curious where Rails is headed, have a listen.
+  - id: "H4AqvgHFbJg"
+    playlist: "on-rails-podcast"
+    year: 2026
+    kind: "episode"
+    title: "Tom Rossi: Staying as Rails as Possible"
+    speakers: ["Tom Rossi"]
+    duration: "1:11:13"
+    published: "2026-05-15"
+    segment: "On Rails Podcast"
+    topics: ["ecosystem"]
+    status: "todo"
+    transcript: "talks/2026/H4AqvgHFbJg.md"
+    abstract: |-
+      Tom Rossi, co-founder of Higher Pixels and the team behind Buzzsprout, joins Robby to talk about what it really looks like to stay "as Rails as possible", purely out of pragmatism. With over 472,000 podcasts on the platform and a team of fewer than ten people, Tom explains how sticking to vanilla Rails has been the foundation of Buzzsprout's ability to move fast, stay lean, and keep up with a rapidly evolving industry.
+      
+      In this episode, Tom walks through Buzzsprout's migration from Paperclip to Active Storage (including what broke spectacularly in production), their recent shift from hand-rolled summary tables to ClickHouse for analytics, and how Hotwire made building the Buzzsprout mobile app surprisingly manageable. He also shares how Buzzsprout's real-world scale led directly to contributions back upstream into Rails itself.
+      
+      Links:
+      Higher Pixels:
+      Buzzsprout:
+      Buzzsprout Blog:
+      Tick
+  - id: "1Ri16U-xKug"
+    playlist: "on-rails-podcast"
+    year: 2026
+    kind: "episode"
+    title: "Jason Meller: Rails, Security, and the AI Advantage"
+    speakers: ["Jason Meller"]
+    duration: "1:11:32"
+    published: "2026-05-05"
+    segment: "On Rails Podcast"
+    topics: ["quality", "ai"]
+    status: "todo"
+    transcript: "talks/2026/1Ri16U-xKug.md"
+    abstract: |-
+      Jason Meller, founder of Kolide (acquired by 1Password in 2023) and now VP of Product at 1Password (@1PasswordVideos) joins Robby for a conversation about a career at the intersection of Rails, cybersecurity, and building.
+      
+      They dig into why Rails has become one of the most token-efficient architectures for LLM-assisted development, and why that advantage matters as token costs increasingly shape what's worth building.
+      
+      Jason also shares what he's learned about keeping developer environments secure as agentic tools become part of everyday workflows, covering 1Password's open-source SCAM benchmark, how LLMs handle credentials when operating autonomously, and practical steps developers, founders, and engineering leaders can take to stay ahead of it.
+  - id: "ADBs2K5Tpz0"
+    playlist: "on-rails-podcast"
+    year: 2026
+    kind: "episode"
+    title: "Brian Scanlan: Building AI-First at Intercom"
+    speakers: ["Brian Scanlan"]
+    duration: "1:51:31"
+    published: "2026-04-22"
+    segment: "On Rails Podcast"
+    topics: ["ai"]
+    status: "todo"
+    transcript: "talks/2026/ADBs2K5Tpz0.md"
+    abstract: |-
+      In this episode of On Rails, Robby is joined by Brian Scanlan, Senior Principal Engineer at Intercom, where a 15-year-old Rails monolith with millions of lines of code sits at the heart of the business. Brian shares how Intercom's philosophy of being "technically conservative" has kept their engineering organization productive and focused on shipping product rather than managing infrastructure complexity, and on Intercom's all-in bet on Claude Code as their singular AI tool, now generating over 95% of daily code, with over 1,000 weekly users across the company including non-engineers in sales, marketing, and finance.
+      
+      Brian explains their approach to automated code review and PR approvals, how they built a Rails console MCP that lets Claude run production queries (with non-engineers as the top users), their layered plugin and skills architecture, and where AI still falls short in open-en
+  - id: "9n9ld04i43Q"
+    playlist: "on-rails-podcast"
+    year: 2026
+    kind: "episode"
+    title: "Simone Carletti: Rails at the Center of DNSimple"
+    speakers: ["Simone Carletti"]
+    duration: "1:45:53"
+    published: "2026-04-13"
+    segment: "On Rails Podcast"
+    topics: ["ecosystem"]
+    status: "todo"
+    transcript: "talks/2026/9n9ld04i43Q.md"
+    abstract: |-
+      In this episode of On Rails, Robby is joined by Simone Carletti CTO of DNSimple where Rails has sat at the core of a globally distributed DNS platform since the company launched in 2010. Simone walks through how DNSimple's infrastructure is organized across three primary languages - Ruby on Rails, Go, and Erlang - each chosen deliberately for the role it plays: Rails powering the main application and API, Go handling the zone server, and Erlang running their custom-built name servers. He explains why Rails has remained central even as the platform grew well beyond a typical web app, and what it takes to keep a long-lived codebase healthy with a lean team of around 15 engineers.
+      
+      Tools & Libraries Mentioned
+      Sidekiq — Background job processing (enterprise edition) —
+      RSpec — Testing framework —
+      Knapsack — Parallel test suite splitting —
+      Lograge — Structured JSON logging for Rails —
+      View
+  - id: "vDjW_dRyKXY"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "keynote"
+    title: "Rails World 2026 Opening Keynote - DHH"
+    speakers: ["DHH"]
+    duration: "1:03:07"
+    published: "2026-09-23"
+    segment: "Rails World 2026"
+    topics: ["rails-core"]
+    status: "read"
+    transcript: "talks/2026/vDjW_dRyKXY.md"
+    takeaway: "37signals 对手写代码吹哨收工，把约定优先当成 agent 时代的优势"
+    abstract: |-
+      DHH opens Rails World 2026 in Austin with a keynote on the age of AI agents: why 37signals has gone "pencils down" on handwritten code, why Rails' convention over configuration is built for this moment, and why the only play left is total optimism.
+      
+      Thank you, Shopify, for sponsoring the editing and post-production of these videos. Check out insights from the Engineering team at:
+      
+      [00:00:00] — Welcome to Rails World 2026: DHH on AI euphoria
+      [00:01:50] — What portrait painters can teach us about AI
+      [00:11:20] — November 24, 2025: the Kodak Brownie of our era
+      [00:12:43] — The trough of disillusionment, and the leap that followed
+      [00:16:02] — From the 10x programmer to the 1,000x programmer
+      [00:18:13] — "Look at all the things I'm not doing": the Rails moment
+      [00:20:45] — 37signals goes pencils down on hand-written code
+      [00:22:12] — What vibe-coding Basecamp 5 taught us
+      [00:24:04] — Rebuil
+  - id: "D4nwKNn24zg"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "clip"
+    title: "Rails devs share their best advice for beginners at Rails World"
+    speakers: []
+    duration: "1:37"
+    published: "2026-09-25"
+    segment: "Rails World 2026"
+    topics: ["rails-core"]
+    status: "read"
+    transcript: "talks/2026/D4nwKNn24zg.md"
+    takeaway: "片段：新手直接从 AI 开始写 Rails"
+    abstract: "We asked developers at #RailsWorld what advice they would give to someone looking to start building with Rails today. Thanks to AI, there's never been a better time to get started building software!"
+  - id: "XXjTdyhml0c"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "The Most Valuable Engineer Isn’t Shipping Features - Robby Russell"
+    speakers: ["Robby Russell"]
+    duration: "49:12"
+    published: "2026-09-27"
+    segment: "Rails World 2026"
+    topics: ["rails-core"]
+    status: "read"
+    transcript: "talks/2026/XXjTdyhml0c.md"
+    takeaway: "多数专业软件工作是修补；agent 每次上下文重置都要重新发现团队的口头传统"
+    abstract: |-
+      Makers build new things. Menders tend what already exists, and most professional software work is mending. In this closing keynote from Rails World 2026, Robby Russell (Planet Argon) talks about the "local workshop" every mature Rails app builds on top of the framework: the patterns, shortcuts, workarounds and oral traditions that teams quietly learn to compensate for, and that AI coding agents now have to rediscover every time their context resets.
+      
+      Drawing on client work, years of podcast interviews and conversations in conference hallways, Robby shares agrees that while producing code has gotten cheaper, deciding what belongs, what can be trusted and what should change still takes human judgment.
+      
+      CHAPTERS
+      00:00 Four ways to build the same integration
+      07:12 Makers and menders
+      09:58 Field notes from a field correspondent
+      10:32 Rails and the shared workshop
+      13:45 Agents read the reposit
+  - id: "IEOqgPfGLQ8"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "Ruby, Rails, and the future of programming - Matz, DHH & Jeremy Daer"
+    speakers: ["Matz", "DHH", "Jeremy Daer"]
+    duration: "1:03:52"
+    published: "2026-09-27"
+    segment: "Rails World 2026"
+    topics: ["runtime"]
+    status: "read"
+    transcript: "talks/2026/IEOqgPfGLQ8.md"
+    takeaway: "Matz 的 Spinel 把 Ruby 编成原生二进制，内存只占一小部分"
+    abstract: |-
+      What does it mean to be a Rubyist when agents write the code? In this Rails World 2026 fireside chat, Yukihiro "Matz" Matsumoto and David Heinemeier Hansson sit down with Jeremy Daer (37signals) to talk about shaping the future of Ruby and Rails as AI-assisted development becomes the norm.
+      
+      They cover the identity shift from software writer to software maker, why taste and joy still matter, and Matz's new Spinel compiler, which turns Ruby into native binaries using a fraction of the memory. They also get into slop, trust, and handing judgment to agents, why Ruby turns out to be one of the most token-efficient languages, and what two decades of Ruby and Rails have gotten right.
+      
+      CHAPTERS
+      00:00 Welcome to "AI World"
+      02:55 Speedrunning the stages of grief
+      04:24 Who still feels like a Rubyist?
+      06:51 From software writer to software maker
+      13:13 Spinel: compiling Ruby to native binaries
+      21:05
+  - id: "t0knYnEYBRo"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "keynote"
+    title: "Rails World 2026 Closing Keynote - Aaron Patterson"
+    speakers: ["Aaron Patterson"]
+    duration: "1:01:23"
+    published: "2026-09-27"
+    segment: "Rails World 2026"
+    topics: ["rails-core"]
+    status: "read"
+    transcript: "talks/2026/t0knYnEYBRo.md"
+    takeaway: "as-if 规则；Ruby 4.0 分配快 70%；ZJIT 消掉分配；AI 把两个 bug 串成攻击链"
+    abstract: |-
+      The purpose of a system is what it does, but only for those observing it. In the Closing Keynote of Rails World 2026, Aaron Patterson (Shopify) looks at performance through the "as-if rule": an optimization can change anything about your program, as long as nobody can observe the difference.
+      
+      Aaron covers what Ractors change about familiar patterns like memoization, how Ruby 4.0 quietly removes stack frames to make allocations 70% faster, and how ZJIT uses abstract interpretation to eliminate allocations entirely. Then he tells the story of how AI agents chained a RubyGems.org caching bug and rubydoc.info into a Rube Goldberg attack.
+      
+      His conclusion: your compiler promised you the as-if rule, but your AI hasn't, so keep reading your code.
+  - id: "g8USEzzCblI"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "clip"
+    title: "\"Deleting code is the sixth love language.\" 🗑️❤️"
+    speakers: []
+    duration: "2:48"
+    published: "2026-09-28"
+    segment: "Rails World 2026"
+    topics: ["rails-core"]
+    status: "read"
+    transcript: "talks/2026/g8USEzzCblI.md"
+    takeaway: "片段：三个开发者回答同样三个问题"
+    abstract: |-
+      We asked three Rails developers at Rails World 2026 in Austin, Texas the same three questions: What was the first thing you built with Rails? What are you building now? And how are you using AI today?
+      
+      Featuring Chris Power (@TypeCraft), Madison Sites, and Charles Nutter (JRuby core developer). Interviewed by Charles Ogar.
+  - id: "0_ZLKWlc7FY"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "From Prompt to Rails: An Online Rails App Generator - Paweł Strzałkowski"
+    speakers: ["Paweł Strzałkowski"]
+    duration: "28:43"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["rails-core", "ai"]
+    status: "read"
+    transcript: "talks/2026/0_ZLKWlc7FY.md"
+    takeaway: "生成改成分阶段实施 + 一次性容器 + Kamal Proxy 预览"
+    abstract: "Most AI app generators turn a prompt into a JavaScript app. Hifumi, an open-source generator, turns it into a working Ruby on Rails app instead. This talk walks through the full flow, from asking follow-up questions and writing a phased implementation plan to building each phase with Roast and Claude Code in throwaway Docker containers. It then covers live previews with Kamal Proxy and exporting the finished app to your own GitHub."
+  - id: "4dcv1a7eeMk"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "Durable orchestration on Rails: From continuation to workflow - Vladimir Dementyev"
+    speakers: ["Vladimir Dementyev"]
+    duration: "34:49"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["rails-core"]
+    status: "read"
+    transcript: "talks/2026/4dcv1a7eeMk.md"
+    takeaway: "Active Job continuation 从部署逃生舱升级成编排原语：状态、回调、定时器、信号"
+    abstract: "Active Job continuations were built to help long-running jobs survive deploys. Now they're becoming an orchestration primitive. Vladimir Dementyev (Evil Martians) looks at common multi-job patterns like pipelines, batches, timers and human-in-the-loop approvals, and at the tools Rails developers reach for today. He then introduces durable continuations for Active Job, a Rails-way extension that adds persisted state, step callbacks, uniqueness, timers and signals, so an entire workflow can live in a single job class."
+  - id: "9WEABvHEKws"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "A deep dive into Solid Cable - Nick Pezza"
+    speakers: ["Nick Pezza"]
+    duration: "26:39"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["deployment"]
+    status: "post"
+    transcript: "talks/2026/9WEABvHEKws.md"
+    post: "/posts/solid-cable-4-1-internals/"
+    takeaway: "批量写入 + 一处 AC 修复把数据库适配器追平 Redis；坑是写入失败静默丢广播"
+    abstract: |-
+      Nick Pezza, who wrote and maintains Solid Cable, walks through how the database-backed Action Cable adapter works under the hood. He then benchmarks it against Redis and Postgres on SQLite, Postgres and MySQL.
+      
+      Nick shares the optimizations in Solid Cable 4.1, including batched writes and a fix inside Action Cable itself, that bring it close to Redis and sometimes past it. He also previews ChronoCable, an experimental gem for ordered, recoverable message delivery.
+  - id: "CsWQD81i5-c"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "Kamal Deep Dive - Josef Strzibny"
+    speakers: ["Josef Strzibny"]
+    duration: "28:07"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["deployment"]
+    status: "post"
+    transcript: "talks/2026/CsWQD81i5-c.md"
+    post: "/posts/kamal-2-12-deploy-internals/"
+    takeaway: "构建在锁外、切换在锁内；健康检查看容器状态，回滚只留 5 层"
+    abstract: "What actually happens when you type 'kamal deploy'? At Rails World 2026, Josef Strzibny, a self-described \"Kamalholic\" follows a deploy from start to finish."
+  - id: "D1Y3tzhiAkw"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "How a Designer started shipping production Rails - Alicia Rojas & Arely Rivera"
+    speakers: ["Alicia Rojas", "Arely Rivera"]
+    duration: "21:42"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["deployment"]
+    status: "read"
+    transcript: "talks/2026/D1Y3tzhiAkw.md"
+    takeaway: "把设计系统写成 agent 能读的契约，设计师直接推 7000 行 PR"
+    abstract: |-
+      What happens when a designer ships a 7,000-line PR to production? At #RailsWorld 2026, Telos Labs software engineer Alicia Rojas and lead product designer Arely Rivera share the story of how a harness (design tokens, shared partials, and a short natural-language contract for AI agents) let Arely work directly in a Rails codebase, and what broke when it shipped anyway.
+      
+      They introduce the Onion Design Framework, five layers running from tokens and primitives to composed patterns, written rules, and screens, built so that agents can read and follow a design system. They also share results from running 33 agents on a single vague prompt, the one-sentence mistake that changed the outcome, and why cheaper execution makes human judgment and taste more valuable, not less.
+  - id: "EBJF55TyCVY"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "Shipping is your heartbeat: Rails in the agentic era - Ryan Sherlock"
+    speakers: ["Ryan Sherlock"]
+    duration: "40:35"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["ai"]
+    status: "read"
+    transcript: "talks/2026/EBJF55TyCVY.md"
+    takeaway: "200 次/天不是文化，是测试选择、有边界的自动批准与恢复机制"
+    abstract: "How does a 15-year-old, five-million-line Rails monolith ship more than 200 times a day, reaching first production traffic about five minutes after merge? Ryan Sherlock breaks down the test selection, bounded automated PR approval, build, deployment and recovery systems that make speed safe, and why agent-driven development makes that shipping loop more important than ever."
+  - id: "L6-3a_rwLIg"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "Harness Engineering on Rails - Joël Quenneville"
+    speakers: ["Joël Quenneville"]
+    duration: "32:02"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["rails-core"]
+    status: "read"
+    transcript: "talks/2026/L6-3a_rwLIg.md"
+    takeaway: "判断搬进 RuboCop cop、generator、hook，别指望提示词抬高下限"
+    abstract: "If AI writes your code in an hour but cleaning it up takes two days, better prompting won't fix it. Joël Quenneville (thoughtbot) explains why an agent is really a loop, and how to lean into that loop to raise the floor on the Rails code it writes. He moves judgment out of AGENTS.md and into deterministic tools like custom RuboCop cops, generators, hooks, focused review skills and domain-specific scripts."
+  - id: "MVKUx-B_wHs"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "Ractors, Rails, and Robots: Automating the Path to Ractor-safety - Andrew Novoselac"
+    speakers: ["Andrew Novoselac"]
+    duration: "30:59"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["rails-core"]
+    status: "read"
+    transcript: "talks/2026/MVKUx-B_wHs.md"
+    takeaway: "Ractor-safety 是可以用 agent 循环测绘的工程问题，上游正在推进"
+    abstract: |-
+      Ractors let Ruby run code truly in parallel inside a single process. They combine the parallelism of processes with the shared memory of threads. So what would it take to run Rails on a Ractor-based web server? At Rails World 2026, Andrew Novoselac, a developer on Shopify's Ruby on Rails Infrastructure team, takes a look at the effort to make Rails Ractor-safe.
+      
+      Andrew starts by explaining how Ractors compare to processes and threads, and why a Ractor web server is worth pursuing. He then explains why making a framework the size of Rails Ractor-safe is hard, and how his team used an AI agent loop to map the problem. He closes with the work being upstreamed to Rails today and what's coming next.
+  - id: "OX5coKfra4c"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "Agents on Rails: Building AI Pipelines in plain Ruby - Daniela Velasquez"
+    speakers: ["Daniela Velasquez"]
+    duration: "17:21"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["ai"]
+    status: "read"
+    transcript: "talks/2026/OX5coKfra4c.md"
+    takeaway: "从 job + 提示 + 一组工具开始，主动 agent 不需要额外框架"
+    abstract: |-
+      Most apps hold far more insight in their data than anyone has time to find. Dashboards and chatbots still wait for users to come ask. At Rails World 2026, Daniela Velasquez shows how to flip that around by building proactive AI agents in plain Rails, with no extra framework needed.
+      
+      Daniela uses an example app that tracks an athlete's workouts, sleep, and heart rate. She builds an AI running coach that suggests training changes before the athlete asks. Everything starts with a simple Rails job. From there she adds a prompt, an LLM provider of your choice, and a set of tools the agent can decide to use, from in-app data like workout history and sleep logs to outside sources like weather forecasts and web search.
+  - id: "OlzIyVzmMgI"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "Active Search - Donal McBreen"
+    speakers: ["Donal McBreen"]
+    duration: "28:51"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["rails-core"]
+    status: "read"
+    transcript: "talks/2026/OlzIyVzmMgI.md"
+    takeaway: "一套 API 多家适配器；Basecamp 跑 Elasticsearch，Fizzy 在 MySQL 与 SQLite 间切"
+    abstract: |-
+      Donal McBreen, principal programmer at 37signals, introduces Active Search, a new full-text search framework for Rails. Like Active Record or Active Job, it gives you a single API with pluggable adapters. It supports databases with full-text features (SQLite, Postgres, and MySQL) as well as dedicated search engines such as Elasticsearch.
+      
+      Donal shows how 37signals uses Active Search in production. Basecamp runs it on Elasticsearch, while Fizzy, the free and open-source Kanban app, uses it to switch between MySQL and SQLite. He then walks through a demo app to show how Active Search works, from installation and configuration to searching full-text fields and filtering results.
+  - id: "QMkZ2J24XGI"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "Agent-Proof Your Rails App: Your Codebase Is the Prompt - Kinsey Durham Grace"
+    speakers: ["Kinsey Durham Grace"]
+    duration: "31:19"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["quality", "ai"]
+    status: "read"
+    transcript: "talks/2026/QMkZ2J24XGI.md"
+    takeaway: "84% 使用 / 29% 信任 / 41% 并发冲突：该改代码，不是改 prompt"
+    abstract: |-
+      Coding agents can write good Ruby. So why do so many of their pull requests still fail? At Rails World 2026, Kinsey Durham Grace draws on her time on GitHub's Copilot coding agent platform team, where she watched agents work in real codebases every day. Her argument is that agents usually fail for reasons other than programming ability.
+      
+      Kinsey looks at the gap between adoption and trust. She cites survey data showing 84% of developers use AI to write code but only 29% trust it. She also points to a study of more than 33,000 agent-authored PRs, which found conflict rates above 41% when two agents work at the same time. Because generation is cheap and verification is not, reviewing harder won't solve the problem. Instead, she shares research-backed changes you can make to your code and architecture so agents perform better and earn more trust, whichever agent you use.
+  - id: "REtfdqtW3PY"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "Herb in Rails 8.2: Your ERB views, now HTML-aware - Marco Roth"
+    speakers: ["Marco Roth"]
+    duration: "30:24"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["rails-core"]
+    status: "post"
+    transcript: "talks/2026/REtfdqtW3PY.md"
+    post: "/posts/herb-rails-8-2-erb-compiler/"
+    takeaway: "ERB 有了 HTML 上下文，于是按属性/script/style/正文选四套转义；lint 与 LSP 在 Node 包"
+    abstract: |-
+      Rails 8.2 ships with Herb, a toolchain that understands your HTML and Ruby together. At Rails World 2026, Marco Roth explains what Herb is and what it adds to the Rails view layer.
+      
+      Herb has full semantic and structural understanding of your ERB templates. That makes it possible to build a linter, a formatter, a language server, browser dev tools, and a dev server that updates your views and partials in real time without a page refresh. Now its engine renders and compiles ERB views inside Action View itself. Marco walks through what ships in Rails 8.2 and what an HTML-aware view layer makes possible next.
+      
+      Links:
+      Presentation:
+  - id: "UIXwabQ9jIU"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "Lexxy: a new text editor for Action Text - Jorge Manrubia Díez"
+    speakers: ["Jorge Manrubia Díez"]
+    duration: "29:24"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["rails-core"]
+    status: "read"
+    transcript: "talks/2026/UIXwabQ9jIU.md"
+    takeaway: "Lexxy 替换 Action Text 的编辑器层，自研的理由比功能更有意思"
+    abstract: "At Rails World 2026, Jorge Manrubia Díez of 37signals introduces Lexxy, the new open-source rich text editor for Action Text, and explains why the team built it."
+  - id: "Z9XUvK8Sr5c"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "The RubyGems Compact Index: What Powers Every `bundle install` - Jenny Shen"
+    speakers: ["Jenny Shen"]
+    duration: "25:08"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["data", "ecosystem"]
+    status: "read"
+    transcript: "talks/2026/Z9XUvK8Sr5c.md"
+    takeaway: "compact index 的机制，以及要来的依赖冷却与内容寻址 gem"
+    abstract: "Dependency cooldowns and content-addressable gems are coming to RubyGems. Jenny Shen (Shopify) explains how the compact index behind every 'bundle install' works, and what's changing to make it safer and faster."
+  - id: "aornGet-EoI"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "Custom Rails Generators in RubyEvents - Rachael Wright Munn"
+    speakers: ["Rachael Wright Munn"]
+    duration: "27:32"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["rails-core"]
+    status: "read"
+    transcript: "talks/2026/aornGet-EoI.md"
+    takeaway: "generator 同时教 agent 和 180+ 贡献者；小模型配好工具可追平前沿模型"
+    abstract: |-
+      How do you teach both AI agents and 180+ open-source contributors to work with a codebase they don't know? At #RailsWorld 2026, RubyEvents.org maintainer Rachael Wright-Munn shows how custom Rails generators became the answer. She walks through building one from scratch, covering NamedBase vs. Base, arguments vs. options, auto-generated help docs, Thor templates, and file conflicts. She also shares practical fixes for flaky generator tests. Rachael then pairs the CLI with an AI skill, turns the same generators into MCP tools, and benchmarks every approach across models. The results show that smaller models with better tools can match or outperform frontier models on scoped, repeatable tasks for a fraction of the cost.
+      
+      Slides found here:
+  - id: "eE4aVg15tbs"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "Distributing Rails applications with ONCE - Kevin McConnell"
+    speakers: ["Kevin McConnell"]
+    duration: "28:09"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["rails-core"]
+    status: "read"
+    transcript: "talks/2026/eE4aVg15tbs.md"
+    takeaway: "一条命令在别人的机器上装 Rails 应用，自动迁移与备份钩子"
+    abstract: "SaaS isn't the only way to ship a Rails app. Drawing on lessons from self-hosted apps like Campfire and Fizzy, Kevin McConnell (37signals) compares SaaS with self-hosting and introduces ONCE, a tool that installs a Rails app with a single command. It shows why a fresh rails new app is already ready to distribute this way and covers automatic migrations, backup hooks, and the settings ONCE handles for you."
+  - id: "ejOofhbYB3Q"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "Practical Hotwire: Stimulus & Turbo on the Ground - Jeremy Smith"
+    speakers: ["Jeremy Smith"]
+    duration: "32:28"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["hotwire"]
+    status: "read"
+    transcript: "talks/2026/ejOofhbYB3Q.md"
+    takeaway: "12 种 Hotwire 烫伤方式：content missing、frame N+1、广播作用域"
+    abstract: |-
+      Jeremy Smith leads a hot-sauce tasting tour of the 12 most common ways to get burned by Hotwire, three each for Stimulus, Turbo Drive, Turbo Frames and Turbo Streams. Along the way he covers composable Stimulus controllers, prefetching and cache snapshots, "content missing" errors, and N+1 frame loads. He also shows how to scope and personalize Turbo Stream broadcasts so they stay correct as your app grows.
+      
+      Slides found here:
+  - id: "km2hEx-HEME"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "I Didn't Get MCP, So I Built My Way Through It - Enrique Mogollan"
+    speakers: ["Enrique Mogollan"]
+    duration: "23:24"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["ai"]
+    status: "read"
+    transcript: "talks/2026/km2hEx-HEME.md"
+    takeaway: "保持 warm Rails 进程的 MCP server；返回更少上下文反而更专注"
+    abstract: "MCP was everywhere, but what actually happens between an agent and a server? Enrique Mogollan, a software engineer at Handshake, set out to find out by building an MCP inspector in Ruby. In this talk he shows the raw messages that flow between client and server, then introduces Coatepec, an MCP server that keeps a warm Rails process running so agents can run tests, list routes and inspect models in milliseconds instead of waiting for Rails to boot. He also explains why returning less context helps agents focus, and closes with a look at MCP apps that render interactive UI in the chat window."
+  - id: "swXl8M84YmM"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "Hot Cell: Securing Active Storage in the age of AI - Mike Dalessio"
+    speakers: ["Mike Dalessio"]
+    duration: "29:08"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["ai"]
+    status: "read"
+    transcript: "talks/2026/swXl8M84YmM.md"
+    takeaway: "Active Storage + libvips 漏洞复盘，公告故意写得含糊以留出升级窗口"
+    abstract: |-
+      At Rails World 2026, Mike Dalessio (newest member of the Rails Core team) gives a candid look at why security is so chaotic right now. As he puts it, AI has become very good at finding the bugs and trusting designs hidden in software humans wrote.
+      
+      Mike starts with a vulnerability he handled this summer involving Active Storage and libvips. He explains why the advisory was deliberately vague: he wanted to give teams time to upgrade before attackers moved in. He also explains how Active Storage works along the way. His goal is to make you worried first, then give you what you need to be proactive about securing your apps.
+      
+      Slides found here:
+  - id: "yLoqg7UkryU"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "talk"
+    title: "Sharding Is Hard: Let's Make It Easier! - Tess Griffin"
+    speakers: ["Tess Griffin"]
+    duration: "23:11"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["deployment"]
+    status: "read"
+    transcript: "talks/2026/yLoqg7UkryU.md"
+    takeaway: "分片成败在边界：shard key、跨分片 join 与事务、Rails 内建分片 vs PgDog"
+    abstract: "When your database has outgrown the biggest box you can buy, sharding is the next step. Using a multi-clinic healthcare app as the example, Tess Griffin (thoughtbot) covers how to choose a shard key and how to route queries using Rails' built-in sharding or a proxy like PgDog. It also covers what to do about cross-shard joins and transactions. The core lesson is that good sharding comes down to good boundaries."
+  - id: "y7tz_QwetdQ"
+    playlist: "rails-world-2026"
+    year: 2026
+    kind: "clip"
+    title: "Rails World 26 Recap"
+    speakers: []
+    duration: "1:43"
+    published: "2026-10-01"
+    segment: "Rails World 2026"
+    topics: ["rails-core"]
+    status: "read"
+    transcript: "talks/2026/y7tz_QwetdQ.md"
+    takeaway: "片段：58 个国家、1000+ 人到场"
+    abstract: "Just over 1,000 Rails devs from 58 countries gathered in Austin for two (plus!) days of technical talks, networking, announcements, a mechanical bull, live music, and fun."
+  - id: "ujBS_lN6Dsw"
+    playlist: "on-rails-podcast"
+    year: 2025
+    kind: "episode"
+    title: "Jay Tennier: How Testing Platform Rainforest QA Tests Itself"
+    speakers: ["Jay Tennier"]
+    duration: "1:40:04"
+    published: "2025-12-09"
+    segment: "On Rails Podcast"
+    topics: ["quality"]
+    status: "todo"
+    transcript: "talks/2025/ujBS_lN6Dsw.md"
+    abstract: |-
+      In this episode of On Rails, Robby is joined by Jay Tennier, Engineering Manager at Rainforest QA, where he's spent over seven years working across a long-lived Rails monolith and supporting services. They explore how Rainforest maintains their platform with a small team, and the practical decisions that come with that reality. Jay shares lessons from pulling microservices back into the monolith, why they wrap third-party services in adapters, and how they push analytics work to BigQuery instead of straining their Rails database. The conversation covers testing philosophy including "wet tests" over DRY abstractions, using dry-monads for complex service flows, and how celebrating code deletion has become part of their engineering culture.
+      
+      *[00:00:00]* – Intro and welcome to Jay from Rainforest QA
+      *[00:01:12]* – What keeps Jay "On Rails" since version 0.13
+      *[00:04:52]* – Overview of Rainf
+  - id: "FBtTBHMu-6g"
+    playlist: "on-rails-podcast"
+    year: 2025
+    kind: "episode"
+    title: "Kayla Reopelle: What Your Rails App Is Trying To Tell You"
+    speakers: ["Kayla Reopelle"]
+    duration: "1:02:10"
+    published: "2025-11-19"
+    segment: "On Rails Podcast"
+    topics: ["ecosystem"]
+    status: "todo"
+    transcript: "talks/2025/FBtTBHMu-6g.md"
+    abstract: |-
+      In this episode of On Rails, Robby is joined by Kayla Reopelle, a lead software engineer at New Relic, where she works on both the Ruby Agent and OpenTelemetry RubyGems. They explore what observability means for Rails developers—not just as a debugging tool, but as a way to build clearer, more reliable systems. Kayla explains OpenTelemetry's vendor-agnostic approach to instrumentation and shares practical ways to experiment with traces, metrics, and logs in both production and local development.
+      
+      *[00:00:00]* – Intro and welcome to Kayla from New Relic
+      *[00:01:12]* – What keeps Kayla "On Rails" and working in observability
+      *[00:06:14]* – Defining observability: unknown unknowns vs known unknowns
+      *[00:08:08]* – Signs your system might be trying to tell you something
+      *[00:11:17]* – What is OpenTelemetry for Ruby developers
+      *[00:13:42]* – Where Ruby fits in the broader OpenTelemetry project
+  - id: "5Bh4DVrJx3E"
+    playlist: "on-rails-podcast"
+    year: 2025
+    kind: "episode"
+    title: "Miguel Conde & Peter Compernolle: Inside Gusto’s Rails Biolith"
+    speakers: ["Miguel Conde"]
+    duration: "1:32:35"
+    published: "2025-11-03"
+    segment: "On Rails Podcast"
+    topics: ["ecosystem"]
+    status: "todo"
+    transcript: "talks/2025/5Bh4DVrJx3E.md"
+    abstract: |-
+      In this episode of On Rails, Robby is joined by Miguel Conde and Peter Compernolle from Gusto, where they work on a "biolith" - two distinct Rails monoliths serving 600+ engineers. Peter leads the HIPAA-compliant benefits domain, while Miguel is extracting the time product from the main monolith. They explore how Gusto identifies boundaries, manages temporal data, handles eventual consistency, and navigates the trade-offs of GraphQL federation.
+      
+      *[00:00:00]* – Intro and welcome to Miguel and Peter from Gusto
+      *[00:01:08]* – What keeps them "On Rails" and Rails' speed advantage
+      *[00:02:51]* – The "biolith" setup and HIPAA compliance separation
+      *[00:07:55]* – Working in the larger monolith versus benefits app
+      *[00:10:15]* – Identifying boundaries when extracting services
+      *[00:11:28]* – How Packwerk helps define and detect dependencies
+      *[00:13:47]* – Why Sorbet transformed Packwerk's usefuln
+  - id: "U04Gt6l6mqs"
+    playlist: "on-rails-podcast"
+    year: 2025
+    kind: "episode"
+    title: "Alexander Stathis: Scaling a Modular Rails Monolith at AngelList"
+    speakers: ["Alexander Stathis"]
+    duration: "1:28:52"
+    published: "2025-10-21"
+    segment: "On Rails Podcast"
+    topics: ["deployment"]
+    status: "todo"
+    transcript: "talks/2025/U04Gt6l6mqs.md"
+    abstract: |-
+      In this episode of On Rails, Robby is joined by Alexander Stathis, a Principal Software Engineer at AngelList @angellist , where Rails powers complex investment, accounting, and banking business logic across a modular monolith. They explore how AngelList maintains conceptual boundaries, uses gradual typing to influence their Ruby style, and why they’ve adopted multiple async job solutions for different types of work rather than seeking a one-size-fits-all approach. Alex shares insights on consolidating microservices back into their monolith, creating the Boba gem to extend type generation capabilities, using production data subsetting tools for local development, and successfully onboarding engineers without Rails experience in under a month while staying current on Ruby 3.4 and Rails 7.2.
+      
+      *[00:00:00]* – Intro and welcome to Alexander from AngelList
+      *[00:00:53]* – What keeps Alex “On Ra
+  - id: "YMO3wpYoiKY"
+    playlist: "on-rails-podcast"
+    year: 2025
+    kind: "episode"
+    title: "Florent Beaurain: Optimizing Rails Tests at Doctolib Scale"
+    speakers: ["Florent Beaurain"]
+    duration: "1:18:11"
+    published: "2025-10-07"
+    segment: "On Rails Podcast"
+    topics: ["deployment", "quality"]
+    status: "todo"
+    transcript: "talks/2025/YMO3wpYoiKY.md"
+    abstract: |-
+      In this episode of On Rails, Robby is joined by Florent Beaurain, a longtime Rails engineer at Doctolib (@Doctolibfrance), home to one of the largest Rails monoliths in Europe with over 3 million lines of code and 400+ engineers. They explore how Doctolib’s team tackled massive test suite performance issues, including cutting one engine’s test time from seven minutes to under one minute. Florent shares insights from managing 84,000 tests, scaling across 10 PostgreSQL databases, and maintaining Rails upgrades across a fast-moving organization using systematic approaches like dual-boot deployments and careful backporting strategies.
+      
+      *[00:04:56]* – Doctolib’s CI suite runs 84,000+ tests per commit, using over 130 CPU hours
+      *[00:07:38]* – Scaling test infrastructure with 45-minute pipelines, test selection, and parallel servers
+      *[00:10:31]* – Improving local dev experience by letting engine
+  - id: "QaQ9rF9sYHQ"
+    playlist: "on-rails-podcast"
+    year: 2025
+    kind: "episode"
+    title: "Ruby & Rails - A Chat with Maintainers at Rails World 2025"
+    speakers: []
+    duration: "56:57"
+    published: "2025-09-15"
+    segment: "On Rails Podcast"
+    topics: ["ecosystem"]
+    status: "todo"
+    transcript: "talks/2025/QaQ9rF9sYHQ.md"
+    abstract: |-
+      In this #RailsWorld panel, Ruby core maintainers Aaron Patterson, Hiroshi Shibata, and Jean Boussier share their recent work, lessons learned, and insights into the future of the Ruby and Rails ecosystem with host Robby Russell.
+      
+      Subtitles (Japanese, Spanish, and Brazilian Portuguese) thanks to Happy Scribe, a transcription service built on Rails.
+  - id: "GpaSq6xW8wQ"
+    playlist: "on-rails-podcast"
+    year: 2025
+    kind: "episode"
+    title: "Hilary Stohs-Krause: Everyday Performance at Scale"
+    speakers: ["Hilary Stohs-Krause"]
+    duration: "1:27:38"
+    published: "2025-09-01"
+    segment: "On Rails Podcast"
+    topics: ["deployment", "quality"]
+    status: "todo"
+    transcript: "talks/2025/GpaSq6xW8wQ.md"
+    abstract: |-
+      In this episode of On Rails, Robby is joined by Hilary Stohs-Krause, a Senior Software Engineer at Red Canary. They explore how engineering teams approach everyday performance work, from small Active Record optimizations to larger architectural decisions. Hilary shares insights from Red Canary's journey switching from React to Rails' native Hotwire stack, how her team tackled flaky test failures that were slowing down continuous deployments, and some strong opinions about custom linters.
+      
+      *[00:00:00}* – Intro and welcome
+      *[00:01:00]* – What keeps Hilary "On Rails" and the Ruby community's impact
+      *[00:03:46]* – Hiring junior developers in today's market
+      *[00:05:27]* – Red Canary's deliberate approach to bringing on junior talent
+      *[00:13:06]* – Creating safety and documentation for new developers
+      *[00:17:55]* – Who's responsible for performance in Rails applications
+      *[00:21:30]* – The per
+  - id: "fM9s_6b4VDU"
+    playlist: "on-rails-podcast"
+    year: 2025
+    kind: "episode"
+    title: "Ryan Stawarz & Austin Story: Inside Doximity’s 15-Year Rails Monolith"
+    speakers: ["Ryan Stawarz"]
+    duration: "1:10:28"
+    published: "2025-08-12"
+    segment: "On Rails Podcast"
+    topics: ["ecosystem"]
+    status: "todo"
+    transcript: "talks/2025/fM9s_6b4VDU.md"
+    abstract: |-
+      In this episode of On Rails, Robby is joined by Ryan Stawarz and Austin Story from Doximity, where Ruby on Rails has powered the core of their platform for over 15 years. The trio digs into how a single Rails monolith has evolved to support 100+ engineers and a mobile-first experience for millions of healthcare professionals. From front-end framework migrations to API architecture, they explore the real-world decisions required to keep a large Rails app resilient and fast-moving.
+      
+      Ryan and Austin walk us through the team’s adoption of GraphQL, what led them to introduce GraphQL Federation, and how they balance speed with reliability when scaling APIs across domains. They talk about the tradeoffs of maintaining both GraphQL and REST, and how Doximity avoids N+1 query pitfalls using BatchLoader. The conversation also touches on the evolution of their front-end—from Backbone to Vue.js—and w
+  - id: "F--_H0W_KEM"
+    playlist: "on-rails-podcast"
+    year: 2025
+    kind: "episode"
+    title: "Nadia Odunayo & Scaling Rails for Millions of Users as a Solo Dev - On Rails podcast"
+    speakers: ["Nadia Odunayo"]
+    duration: "54:11"
+    published: "2025-07-28"
+    segment: "On Rails Podcast"
+    topics: ["deployment"]
+    status: "todo"
+    transcript: "talks/2025/F--_H0W_KEM.md"
+    abstract: |-
+      In this episode of On Rails, Nadia Odunayo @nodunayo , founder and solo developer of The StoryGraph joins us to share what it really takes to build and maintain a Rails application used by over four million readers across web and mobile.
+      
+      We discuss lessons from launching a PWA, shifting to Turbo Native for cross-platform support, and navigating challenges like in-app purchases and data syncing between systems. Nadia also talks about the bold decision to move from Heroku to YugabyteDB to support growing workloads, and why she decided against hiring a team to manage it.
+      
+      We also explore what it means to remain a solo developer by choice, the value of the Rails community, and why Ruby on Rails continues to be the framework that powers her entire business.
+  - id: "IDcu4QFZEXw"
+    playlist: "on-rails-podcast"
+    year: 2025
+    kind: "episode"
+    title: "Jean Boussier & IO-Bound Misconceptions - On Rails Podcast"
+    speakers: []
+    duration: "1:05:16"
+    published: "2025-07-14"
+    segment: "On Rails Podcast"
+    topics: ["ecosystem"]
+    status: "todo"
+    transcript: "talks/2025/IDcu4QFZEXw.md"
+    abstract: |-
+      Jean Boussier, Senior Staff Engineer at Shopify and member of the Rails Core team, joins Robby to dig into the performance realities behind modern Rails apps.
+      
+      They explore what it means to be IO-bound or CPU-bound, how Ruby’s Global VM Lock affects concurrency, and why "fast" is too vague to be useful. Jean explains why instrumentation is often the missing piece and shares thoughtful approaches to using background jobs with intention.
+      
+      They also talk about gem dependencies. The gems in your `Gemfile` are not magic. If your app depends on them, you should understand them. You can read the code. You can patch it. You can make it your own.
+  - id: "Ay0qexnq9OM"
+    playlist: "on-rails-podcast"
+    year: 2025
+    kind: "episode"
+    title: "Rosa Gutiérrez & Solid Queue - On Rails Podcast"
+    speakers: ["Rosa Guti"]
+    duration: "1:11:04"
+    published: "2025-06-25"
+    segment: "On Rails Podcast"
+    topics: ["deployment"]
+    status: "todo"
+    transcript: "talks/2025/Ay0qexnq9OM.md"
+    abstract: |-
+      In this episode of ‘On Rails’, host Robby Russell (@planetargon) chats with Rosa Gutiérrez, Principal Programmer at 37signals, about the technical decisions behind Solid Queue - a database-backed job queue replacing Resque in their Rails apps.
+      
+      Rosa dives into why her team built Solid Queue, how it improves reliability, visibility, and maintainability, and the challenges of migrating live apps like Hey during active development. Learn how they tackled recurring jobs, long-running tasks, and testing strategies, plus insights on system design, scaling, and the joy of deleting old code.
+      
+      Topics:
+      Why 37signals replaced Resque
+      Building a job queue with ActiveJob + MySQL
+      Transparent job states & custom dashboard
+      Migrating with minimal impact
+      Best practices for recurring and long-running jobs
+      Recommended tools, testing gems, and dev books
+  - id: "QeeFJKTdnH8"
+    playlist: "rails-in-focus"
+    year: 2025
+    kind: "explainer"
+    title: "Concerns - Rails in Focus"
+    speakers: ["Harriet Oughton"]
+    duration: "7:47"
+    published: "2025-07-02"
+    segment: "Rails in Focus"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2025/QeeFJKTdnH8.md"
+    abstract: |-
+      In this episode of Rails in Focus, host Harriet Oughton explores a simple but powerful way to reduce duplication and keep your Rails codebase clean: concerns.
+      
+      Concerns allow you to extract shared functionality into reusable, modular pieces of code, saving you from copying and pasting the same logic across models or controllers, and allowing your code to stay readable and maintainable.
+      
+      Whether you're new to concerns or looking to clean up a growing codebase, this episode will help you write DRY, maintainable Rails applications.
+  - id: "PPXEsW1h4Xc"
+    playlist: "rails-in-focus"
+    year: 2025
+    kind: "explainer"
+    title: "Rails Error Reporter - Rails in Focus"
+    speakers: ["Harriet Oughton"]
+    duration: "6:18"
+    published: "2025-07-02"
+    segment: "Rails in Focus"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2025/PPXEsW1h4Xc.md"
+    abstract: |-
+      In this episode of Rails in Focus, host Harriet Oughton dives into the powerful and often underused Rails Error Reporter, introduced in Rails 7. Learn how this built-in feature can simplify and standardize error handling across your application. No more relying solely on custom begin...rescue blocks or third-party gems.
+      
+      Whether you're building a new app or maintaining a mature codebase, this episode will help you make error handling more robust, centralized, and future-proof.
+      
+      More on the Error Reporter API in the Rails Guides:
+  - id: "zVUVqlsrdis"
+    playlist: "rails-in-focus"
+    year: 2025
+    kind: "explainer"
+    title: "Ruby LSP - Rails in Focus"
+    speakers: []
+    duration: "5:20"
+    published: "2025-07-02"
+    segment: "Rails in Focus"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2025/zVUVqlsrdis.md"
+    abstract: |-
+      Here's a quick tip from Emmanuel about how to use the Ruby LSP helps you write better code faster. Get instant code insights and real-time error checking right inside your favorite editor, whether you're using VS Code, Neovim, or another LSP-supported IDE.
+      
+      The Ruby LSP is created by the team at @shopify and comes automatically installed with the Rails add-on.
+      
+      More info here:
+  - id: "TZXj-LITY2E"
+    playlist: "rails-in-focus"
+    year: 2025
+    kind: "explainer"
+    title: "Delegated Types - Rails in Focus"
+    speakers: []
+    duration: "7:18"
+    published: "2024-09-02"
+    segment: "Rails in Focus"
+    topics: ["quality"]
+    status: "todo"
+    transcript: "talks/2025/TZXj-LITY2E.md"
+    abstract: |-
+      In the first video of this new series, we're diving into a Rails feature that can transform how you manage your app's database relationships - Delegated Types. Introduced in Rails 6.1, this feature offers a new approach to multi-table inheritance, providing a more efficient and type-safe alternative to Single Table Inheritance (STI) and classic Polymorphism.
+      
+      For more info on Delegated Types, check out:
+      The Rails Guides:
+      The Rails API Docs:
+      
+      ***
+      Rails in Focus is a series of Rails tips and best practices for Rails devs of all levels, made by the community, for the community.
+  - id: "oEDkhfsFMTg"
+    playlist: "rails-new"
+    year: 2025
+    kind: "lesson"
+    title: "Beginner's Guide to Installing Ruby on Rails - by Typecraft"
+    speakers: []
+    duration: "13:48"
+    published: "2025-07-15"
+    segment: "Rails New, a beginner's Ruby on Rails tutorial with Typecraft"
+    topics: ["quality"]
+    status: "todo"
+    transcript: "talks/2025/oEDkhfsFMTg.md"
+    abstract: |-
+      Curious about Ruby on Rails? Want to install it and try it out yourself? Start here.
+      
+      In this video, @typecraft_dev will walk you through setting up your full Rails development environment on macOS, step by step. Whether you’re new to programming or just new to Rails, this is the perfect place to start.
+      
+      What's covered:
+      [00:00] What is Rails?
+      [01:59] Installing Xcode Command Line Tools – essential compilers and utilities
+      [02:58] Installing Homebrew, the powerful macOS package manager
+      [06:06] Installing system libraries like OpenSSL, libyaml, GMP, and Rust
+      [07:11] Using Mise, a Ruby version manager
+      [09:03] Installing Ruby 3.4.2
+      [09:50] Brief intro to Ruby Gems and why Rails is just one of many
+      [10:33] Installing Rails 8.0.2, the latest version of the framework at the time of this recording
+      [11:05] Choosing your database: sticking with SQLite3 for simplicity, but we cover PostgreSQL/MySQL
+  - id: "gkEeSEPyFiY"
+    playlist: "rails-new"
+    year: 2025
+    kind: "lesson"
+    title: "Rails New, a Ruby on Rails tutorial for beginners with Typecraft"
+    speakers: []
+    duration: "4:05"
+    published: "2025-07-16"
+    segment: "Rails New, a beginner's Ruby on Rails tutorial with Typecraft"
+    topics: ["quality"]
+    status: "todo"
+    transcript: "talks/2025/gkEeSEPyFiY.md"
+    abstract: |-
+      Welcome to Rails New, a tutorial to help you quickly get building with Rails, hosted by @typecraft_dev.
+      
+      In this first video, @typecraft_dev shows you a quick overview of what the series will cover - from the basics of MVC, to adding CRUD features, to styling with Tailwind, and finally, deploying with Kamal.
+      
+      What you'll learn:
+      - How Rails simplifies the web app creation process
+      - Instant setup with 'rails new' and scaffolding
+      - How to add a modern UI using Tailwind CSS
+      - Real CRUD functionality (create, read, update, delete) in seconds
+      - Why Rails’ "convention over configuration" works
+  - id: "dtfH5h0uc6Y"
+    playlist: "rails-new"
+    year: 2025
+    kind: "lesson"
+    title: "Ep 1. Build a To-Do App with Rails Scaffold | Rails New Tutorial with Typecraft"
+    speakers: []
+    duration: "14:56"
+    published: "2025-07-16"
+    segment: "Rails New, a beginner's Ruby on Rails tutorial with Typecraft"
+    topics: ["quality"]
+    status: "todo"
+    transcript: "talks/2025/dtfH5h0uc6Y.md"
+    abstract: |-
+      In the first episode of Rails New, @typecraft_dev walks you through the first steps in creating Doable, your To-Do task management application. He covers everything from creating a new app to understanding MVC (Model-View-Controller), routing, migrations, and database setup, all with minimal code.
+      
+      You'll learn:
+      - How to generate a new Rails application
+      - What the rails scaffold command does behind the scenes
+      - Setting up models, views, and controllers (MVC)
+      - Creating and applying database migrations
+      - Understanding Rails routing and resources
+      - Using the Rails console and SQLite
+      - Building full CRUD functionality with almost no manual coding
+      
+      Find the GitHub repo for this episode here:
+  - id: "Gzoet9B7-Ws"
+    playlist: "rails-new"
+    year: 2025
+    kind: "lesson"
+    title: "Ep 2. Adding a Projects model | Rails New Tutorial with Typecraft"
+    speakers: []
+    duration: "19:44"
+    published: "2025-07-16"
+    segment: "Rails New, a beginner's Ruby on Rails tutorial with Typecraft"
+    topics: ["quality"]
+    status: "todo"
+    transcript: "talks/2025/Gzoet9B7-Ws.md"
+    abstract: |-
+      In this episode, we're leveling up our Rails to-do app, Doable, by building out a brand new Projects model by hand. No scaffolds this time, so you can see how to add a model without scaffolding.
+      
+      @typecraft_Dev will show you how to create routes, controllers, models, and views from scratch, and you'll learn:
+      - How Rails routing really works under the hood
+      - What a model actually is (and how it connects to the DB)
+      - How to use params for dynamic routing
+      - How to use the Rails console to create real records
+      - The MVC flow in action, from browser to DB and back again
+      
+      By the end, you’ll have a functional Projects index and show page.
+  - id: "03nVnmCu4hg"
+    playlist: "rails-new"
+    year: 2025
+    kind: "lesson"
+    title: "Ep 3. Adding CRUD actions | Rails New Tutorial with Typecraft"
+    speakers: []
+    duration: "31:23"
+    published: "2025-07-16"
+    segment: "Rails New, a beginner's Ruby on Rails tutorial with Typecraft"
+    topics: ["quality"]
+    status: "todo"
+    transcript: "talks/2025/03nVnmCu4hg.md"
+    abstract: |-
+      In this episode, we’re continuing our work on the Projects feature by adding create, read, update and delete (CRUD) actions in our Project.
+      
+      @typecraft_dev will also cover:
+      - Building a Rails form with form_with
+      - Understanding route order and form behavior
+      - Designing views
+      - Handling form submissions
+      - Flash messages
+      - Validations
+      
+      By the end of this video, you’ll be able to create new projects directly from the browser and handle user input properly. Essential for any web app!
+  - id: "n0TPEsKE9v0"
+    playlist: "rails-new"
+    year: 2025
+    kind: "lesson"
+    title: "Ep 4. Active Record explained | Rails New Tutorial with Typecraft"
+    speakers: []
+    duration: "13:55"
+    published: "2025-07-16"
+    segment: "Rails New, a beginner's Ruby on Rails tutorial with Typecraft"
+    topics: ["rails-core", "quality"]
+    status: "todo"
+    transcript: "talks/2025/n0TPEsKE9v0.md"
+    abstract: |-
+      In this episode, we're cracking open one of Rails' most powerful features - Active Record.
+      
+      If you've been following along so far, you've built a solid foundation for your productivity app, Doable. But behind every .find, .all, and .destroy, something magical has been happening. Today, @typecraft_dev explains what's happening behind the scenes.
+      
+      What you’ll learn in this video:
+      - What Active Record actually is and why it matters
+      - How your Ruby methods turn into real SQL queries
+      - The inheritance chain: from ActiveRecord::Base to your models
+      - How to safely evolve your schema with migrations
+      - Adding and querying new fields like completed, priority, and active
+      - Using .to_sql and find_by_sql for power-user querying
+  - id: "KY0Ey6pVb1A"
+    playlist: "rails-new"
+    year: 2025
+    kind: "lesson"
+    title: "Ep 5. Connecting Projects & To-Dos | Rails New Tutorial with Typecraft"
+    speakers: []
+    duration: "14:57"
+    published: "2025-07-16"
+    segment: "Rails New, a beginner's Ruby on Rails tutorial with Typecraft"
+    topics: ["quality"]
+    status: "todo"
+    transcript: "talks/2025/KY0Ey6pVb1A.md"
+    abstract: |-
+      In this episode, we bring real structure to our Rails app Doable by connecting projects and to-dos using Active Record associations.
+      
+      By the end, your app will feel more cohesive and functional, plus, you'll be ready to polish the UI with Tailwind CSS in the next video.
+      
+      Find the GitHub repo for this episode here:
+  - id: "m20HWlg16g0"
+    playlist: "rails-new"
+    year: 2025
+    kind: "lesson"
+    title: "Ep 6. Make it look good with Tailwind CSS | Rails New Tutorial with Typecraft"
+    speakers: []
+    duration: "6:59"
+    published: "2025-07-16"
+    segment: "Rails New, a beginner's Ruby on Rails tutorial with Typecraft"
+    topics: ["quality"]
+    status: "todo"
+    transcript: "talks/2025/m20HWlg16g0.md"
+    abstract: |-
+      In this episode of Rails New, we finally give our Doable app the modern makeover it deserves using Tailwind CSS for styling!
+      
+      Learn how to quickly integrate Tailwind into your Ruby on Rails app with just one gem and one command. We’ll walk through setting it up, using utility classes to style views, and why you need to use bin/dev instead of rails s after installation. Then we’ll clean up the design and make your app look awesome — all without writing custom CSS files.
+      
+      Bonus: The fully styled code is available on GitHub. Check out the branch here:
+  - id: "_lRlOGS8Bgo"
+    playlist: "rails-new"
+    year: 2025
+    kind: "lesson"
+    title: "Ep 7. Deploy with Kamal | Rails New Tutorial with Typecraft"
+    speakers: []
+    duration: "15:45"
+    published: "2025-07-16"
+    segment: "Rails New, a beginner's Ruby on Rails tutorial with Typecraft"
+    topics: ["deployment", "quality"]
+    status: "todo"
+    transcript: "talks/2025/_lRlOGS8Bgo.md"
+    abstract: |-
+      In this video, we take our fully built Rails 8 app Doable and deploy it to production using Kamal, the official deployment tool that ships with Rails 8. No Heroku, no Render, no third-party platforms. Just your app on a real server you control.
+      
+      @typecraft_dev covers:
+      - How Kamal works with Docker and GitHub
+      - Setting up DockerHub as a container registry
+      - Configuring deploy.yml for Kamal
+      - Deploying to a VPS on DigitalOcean
+      - Enabling HTTPS with Let’s Encrypt
+      - Running commands like kamal logs and kamal console
+      
+      If you've ever felt intimidated by deploying a Rails app, this is your beginner-friendly guide to shipping like a pro using native Rails tools.
+  - id: "DAHd5fFuNck"
+    playlist: "rails-new"
+    year: 2025
+    kind: "lesson"
+    title: "That's a wrap! | Rails New Tutorial with Typecraft"
+    speakers: []
+    duration: "2:10"
+    published: "2025-07-16"
+    segment: "Rails New, a beginner's Ruby on Rails tutorial with Typecraft"
+    topics: ["quality"]
+    status: "todo"
+    transcript: "talks/2025/DAHd5fFuNck.md"
+    abstract: |-
+      You did it! You just built a real Rails 8 application from scratch, starting with rails new and ending with a deployed app running live on your own domain.
+      
+      Thanks for building Doable with us. Got questions or topics you want to see? Drop a comment and let us know what you’re curious about!
+      
+      But wait, there’s more! Stay tuned: the next series is already in the works, where we’ll dive into Hotwire, Turbo Frames & Streams, Stimulus, and how Rails plays with modern frontend tools like React and Vue. Whether you want to keep things server-rendered or add dynamic interactivity, that series will have you covered.
+  - id: "gcwzWzC7gUA"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "keynote"
+    title: "Rails World 2025 Opening Keynote - David Heinemeier Hansson"
+    speakers: ["David Heinemeier Hansson"]
+    duration: "1:03:55"
+    published: "2025-09-04"
+    segment: "Rails World 2025"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2025/gcwzWzC7gUA.md"
+    abstract: "At the Rails World 2025 Opening Keynote in Amsterdam, Ruby on Rails creator David Heinemeier Hansson announced Rails 8.1 beta, Active Job Continuations, Markdown Rendering, Local CI, Action Text Lexxy, Beamer, Active Record Tenating, Kamal Geo Proxy, booted up a new Framework laptop to install the Omarchy OS and launch a Rails app (all in 6 minutes), before closing with a call to fully own every part of your development workflow, end to end."
+  - id: "tiuW0JvPa7k"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "keynote"
+    title: "Aaron Patterson - Rails World 2025 Closing Keynote"
+    speakers: ["Aaron Patterson"]
+    duration: "56:02"
+    published: "2025-09-13"
+    segment: "Rails World 2025"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2025/tiuW0JvPa7k.md"
+    abstract: |-
+      In the #RailsWorld Closing Keynote, Aaron Patterson (Ruby core team member since 2009, Rails core since 2011, and Senior Staff Engineer at Shopify) talks about the work that Shopify’s Ruby & Rails Infrastructure team is tackling in Ruby core, including Ractors for better parallelism and a new method-based JIT compiler, ZJIT, and shares some pro tips for Rails developers on writing JIT-friendly code.
+      
+      Subtitles (Japanese, Spanish, and Brazilian Portuguese) thanks to Happy Scribe, a transcription service built on Rails.
+  - id: "VbMt_4STWIo"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Joe Masilotti - Hotwire Native - A Rails Dev’s Secret Tool for Building Mobile Apps"
+    speakers: []
+    duration: "45:52"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["hotwire"]
+    status: "todo"
+    transcript: "talks/2025/VbMt_4STWIo.md"
+    abstract: |-
+      In his Day 1 keynote at #RailslWorld, Joe Masilotti shares how Hotwire Native lowers the barrier to launching native apps on the App Store and Google Play. Rails developers can now ship to iOS and Android without rewriting their entire stack.
+      By reusing your existing HTML and CSS, you can keep your business logic on the server and stay productive in Rails - without needing to become a mobile expert.
+      Learn how small teams are shipping faster, solo developers are doing the impossible, and Rails is once again leading the way.
+      
+      Subtitles (Japanese, Spanish, and Brazilian Portuguese) thanks to Happy Scribe, a transcription service built on Rails.
+  - id: "QaQ9rF9sYHQ"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "panel"
+    title: "Ruby & Rails - A Chat with Maintainers at Rails World 2025"
+    speakers: []
+    duration: "56:57"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["ecosystem"]
+    status: "todo"
+    transcript: "talks/2025/QaQ9rF9sYHQ.md"
+    abstract: |-
+      In this #RailsWorld panel, Ruby core maintainers Aaron Patterson, Hiroshi Shibata, and Jean Boussier share their recent work, lessons learned, and insights into the future of the Ruby and Rails ecosystem with host Robby Russell.
+      
+      Subtitles (Japanese, Spanish, and Brazilian Portuguese) thanks to Happy Scribe, a transcription service built on Rails.
+  - id: "kHz3ZUcu3yw"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "clip"
+    title: "Rails World 2025 - 2 min Recap"
+    speakers: []
+    duration: "2:24"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2025/kHz3ZUcu3yw.md"
+    abstract: "Just over 800 Rails devs from 62 countries gathered in Amsterdam for two (plus!) days of technical talks, networking, announcements, and fun."
+  - id: "IYAWJQ_HSQs"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Paweł Strzałkowski - Make Rails AI-Ready by Design with the Model Context Protocol"
+    speakers: []
+    duration: "27:47"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["ai"]
+    status: "todo"
+    transcript: "talks/2025/IYAWJQ_HSQs.md"
+    abstract: |-
+      Remember the joy of Rails scaffold creating web interfaces in DHH’s demos? Let’s make it just as simple for AI integrations by embracing convention over configuration with the Model Context Protocol (MCP), the emerging standard (backed by Google & OpenAI) for AI-app interactions.
+      
+      In this #RailsWorld talk Paweł Strzałkowski shows Rails’ competitive advantage for the AI era.
+      
+      Find Paweł’s slides here:
+  - id: "aeIb3sa3D3M"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Rosa Gutiérrez - Offline Mode to Hotwire with Service Workers"
+    speakers: ["Rosa Gutiérrez"]
+    duration: "29:35"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["hotwire"]
+    status: "todo"
+    transcript: "talks/2025/aeIb3sa3D3M.md"
+    abstract: |-
+      At #RailsWorld, Rosa Gutiérrez shared how @37signals tackled one of Hotwire's most requested features: offline mode. After years of custom workarounds, each with varying degrees of challenges, her team took on the challenge using service workers. Long used in PWAs, they're full of gotchas, and making them work correctly in Hotwire Native apps was not an easy task. Hear what worked, what didn’t, and what ‘s next for Hotwire offline.
+      
+      Subtitles (Japanese, Spanish, and Brazilian Portuguese) thanks to Happy Scribe, a transcription service built on Rails.
+  - id: "cjKaMRFBX0E"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Hartley McGuire - Active Record 8: Resilient by Default"
+    speakers: ["Hartley McGuire"]
+    duration: "23:50"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2025/cjKaMRFBX0E.md"
+    abstract: |-
+      Databases crash, connections drop, and queries timeout at the worst possible moments. Rather than writing custom rescue code everywhere, Rails is revolutionizing how Active Record handles these inevitable hiccups.
+      
+      This #RailsWorld technical deep dive by Rails Issues team Hartley McGuire explores key improvements in connection management, error handling, and recovery strategies introduced in Rails 7 and optimized in Rails 8. You'll learn how Active Record intelligently manages connection pools and retries failed queries.
+      
+      Find Hartley's slides here:
+  - id: "Sc4FJ0EZTAg"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Mike Dalessio - Multi-Tenant Rails: Everybody Gets a Database!"
+    speakers: []
+    duration: "31:29"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["data"]
+    status: "todo"
+    transcript: "talks/2025/Sc4FJ0EZTAg.md"
+    abstract: |-
+      As Rails’s SQLite support has improved, it's finally possible to have truly multi-tenant Rails applications - isolated data for each account! - without sacrificing performance or ease of use. This talk describes a novel, production-vetted approach to isolating tenant data everywhere in Rails: the database, fragment caches, background jobs, Active Storage, Turbo Stream broadcasts, Action Mailer, and even the testing framework.
+      
+      Learn how to build a new multi-tenant app or migrate an existing one, and the technical details of how Rails can support multiple tenants and strict data isolation. You'll see a live demonstration of a multi-tenant app, and you'll learn why a deployment topology like this might make sense for you, and how it scales up and out.
+      
+      Find Mike's slides here:
+  - id: "lcved9uEV5U"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Kevin McConnell - SQLite Replication with Beamer"
+    speakers: ["Kevin McConnell"]
+    duration: "25:43"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["deployment", "data"]
+    status: "todo"
+    transcript: "talks/2025/lcved9uEV5U.md"
+    abstract: |-
+      SQLite is an increasingly popular choice for powering Rails applications. It's fast, simple to use, and has an impressive feature set. But without a conventional database server, scaling beyond a single application server can be challenging.
+      
+      Beamer is a lightweight replication tool for SQLite, designed to make it easy to add read-only replicas to your writable databases. In this talk, we'll cover how Beamer works and how you can use it to build multi-server, geographically distributed SQLite-based Rails applications.
+      
+      Subtitles (Japanese, Spanish, and Brazilian Portuguese) thanks to Happy Scribe, a transcription service built on Rails.
+  - id: "_4_wNaf_714"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Kinsey Durham Grace - Beyond the Prompt: Building Real-World LLM Features in Rails"
+    speakers: []
+    duration: "21:53"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["ai"]
+    status: "todo"
+    transcript: "talks/2025/_4_wNaf_714.md"
+    abstract: |-
+      Prompting is a start, but agents are the future. In this talk, GitHub’s Kinsey Durham Grace explores how intelligent agents are changing how we build software, and how we can bring them to life in the Rails ecosystem. From early CLI bots to multi-tool agents powered by LLMs, Kinsey will trace the evolution, show what’s working in production, and give you practical patterns for building agents with a Rails mindset.
+      
+      Subtitles (Japanese, Spanish, and Brazilian Portuguese) thanks to Happy Scribe, a transcription service built on Rails.
+  - id: "aiYJFq2hRTU"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Miles McGuire - Taming the Beast: Safely Managing Database Operations in Rails in a Team of 100s"
+    speakers: ["Miles McGuire"]
+    duration: "29:35"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["data", "ecosystem"]
+    status: "todo"
+    transcript: "talks/2025/aiYJFq2hRTU.md"
+    abstract: |-
+      @Fin-Customer-Agent leverages Rails to empower hundreds of engineers to move fast and make the changes they need in production without a lengthy centralized review process. But allowing arbitrary migrations to run across hundreds of tables and hundreds of terabytes of data in MySQL comes with inherent risks. In this session, Miles McGuire looks at changes Intercom made to reduce risk and enable their people to move fast while safely leveraging Rails’ power, and what’s next in the future.
+      
+      Find Miles' slides here:
+      
+      Subtitles (Japanese, Spanish, and Brazilian Portuguese) thanks to Happy Scribe, a transcription service built on Rails.
+  - id: "Ur6HPg33dUc"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Jack Sharkey - The $1B Rails Startup: Scaling from 0 to Unicorn in Four Years"
+    speakers: ["Jack Sharkey"]
+    duration: "25:27"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["deployment", "ecosystem"]
+    status: "todo"
+    transcript: "talks/2025/Ur6HPg33dUc.md"
+    abstract: |-
+      Within four years of launching, @WhopIO has processed $1B+, handled 150k RPM, and now runs a feature-complete marketplace with real-time chat, notifications, payments, and live streaming - all on a Rails monolith with just 15 engineers.
+      
+      Founder Jack Sharkey breaks down how Rails gave Whop a competitive edge, the technical and hiring challenges they faced, and how Rails is the best framework for startups, period.
+      
+      Subtitles (Japanese, Spanish, and Brazilian Portuguese) thanks to Happy Scribe, a transcription service built on Rails.
+  - id: "9r0xmX0oK5Y"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Peter Zhu - Ruby Stability at Scale"
+    speakers: ["Peter Zhu"]
+    duration: "27:51"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["runtime", "deployment"]
+    status: "todo"
+    transcript: "talks/2025/9r0xmX0oK5Y.md"
+    abstract: |-
+      Most monitoring guides for Rails apps assume bugs come from your application code, Rails itself, or a gem. But what happens when instability comes from Ruby or a native extension? If Ruby crashes, do you have a way to monitor or debug it?
+      
+      In this #RailsWorld talk, Shopify engineer and Ruby core maintainer Peter Zhu shares how they handle Ruby crashes in the world’s largest Rails monolith.
+      
+      See how you can apply these same strategies to keep your own Rails apps stable, even when the unexpected happens deep inside Ruby itself.
+  - id: "lut2stH9-DI"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Chris Oliver - Beyond the Basics: Advanced Rails Techniques"
+    speakers: ["Chris Oliver"]
+    duration: "26:55"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2025/lut2stH9-DI.md"
+    abstract: |-
+      In his #RailsWorld talk, Chris Oliver showcases how to take a traditional Rails app and shape it around your product domain, while also using Rails tools in unexpected ways. Very unexpected ways.
+      
+      Subtitles (Japanese, Spanish, and Brazilian Portuguese) thanks to Happy Scribe, a transcription service built on Rails.
+  - id: "su8CJeVRYps"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Marco Roth - Introducing ReActionView: An ActionView-Compatible ERB Engine"
+    speakers: []
+    duration: "28:42"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2025/su8CJeVRYps.md"
+    abstract: |-
+      At his #RailsWorld talk, Marco Roth introduced ReActionView, an ERB engine built on Herb, fully compatible with .html.erb but with HTML validation, more specific error feedback, reactive updates, and built-in tooling.
+      
+      Read more about ReActionView and find Marco's slides at
+      
+      Subtitles (Japanese, Spanish, and Brazilian Portuguese) thanks to Happy Scribe, a transcription service built on Rails.
+  - id: "xFW-oCpLa3w"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Andrew McNamara & Charlie Lee - LLM Evals & Reinforcement Learning for Shopify Sidekick on Rails"
+    speakers: ["LLM Evals"]
+    duration: "29:58"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["ai"]
+    status: "todo"
+    transcript: "talks/2025/xFW-oCpLa3w.md"
+    abstract: |-
+      Building production LLM systems demands real architecture and rigorous evaluation, not just clever prompts and vibe-coding. In their #RailsWorld talk, Shopify's Andrew McNamara & Charles Lee explore building production LLM systems through Shopify Sidekick’s Rails architecture, covering orchestration patterns and tool integration strategies. They cover LLM-based evaluation frameworks and demonstrate how robust evaluation systems become critical infrastructure for Reinforcement Learning pipelines, while examining how RL can learn to hack their own evals (and how to safeguard against this).
+      
+      Subtitles (Japanese, Spanish, and Brazilian Portuguese) thanks to Happy Scribe, a transcription service built on Rails.
+  - id: "YUaE4niST-k"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Austin Story - Startup Speed, Enterprise Scale: Rails Powers 3k Events/Sec Throughput"
+    speakers: ["Startup Speed", "Sec Throughput"]
+    duration: "32:50"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["deployment", "ecosystem"]
+    status: "todo"
+    transcript: "talks/2025/YUaE4niST-k.md"
+    abstract: |-
+      In his #RailsWorld talk, Doximity's Austin Story shares how Rails’ integrated power - Kafka (via Karafka), Action Cable for real-time debugging, and optimized request handling - enabled a small team to build a high-throughput system.
+      
+      At Doximity, they needed rapid iteration and cost-effective scale. Instead of relying on a slow, expensive analytics vendor, they built a custom Rails pipeline that now handles 3,000 events per second.
+      
+      The result: latency slashed from hours to seconds and savings of hundreds of thousands of dollars per year.
+  - id: "xIc99XOlxE4"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Katarina Rossi - Teaching Rails with the Real Thing: Onboarding Engineers into a (Massive) Monolith"
+    speakers: ["Katarina Rossi"]
+    duration: "28:54"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["rails-core", "ecosystem"]
+    status: "todo"
+    transcript: "talks/2025/xIc99XOlxE4.md"
+    abstract: |-
+      At Procore, the Rails monolith is massive - among the largest in the world - and intimidating to newcomers. Katarina Rossi designed and taught a course that helped over 900 engineers of varying skill levels stop fearing it by teaching Rails and their monolith at the same time. Rather than using generic tutorials, they ground onboarding in the actual product new hires would eventually work on - layering Rails fundamentals with the domain-specific knowledge they really need. Learn how science, product context, and deep app knowledge can come together to make an onboarding course work, and how you can adapt it for your team.
+      
+      Subtitles (Japanese, Spanish, and Brazilian Portuguese) thanks to Happy Scribe, a transcription service built on Rails.
+  - id: "xbyRJtWbWyM"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Donal McBreen - Resumable Jobs with Active Job Continuations"
+    speakers: ["Donal McBreen"]
+    duration: "30:02"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2025/xbyRJtWbWyM.md"
+    abstract: |-
+      Long-running jobs can cause problems, delaying deployments and leaving old versions of your code running longer than expected. Interrupting them can leave data in an inconsistent state or cause redundant rework.
+      
+      Enter: Active Job Continuations, a way to let you define multi-step workflows or checkpoint iterations to track your progress. And they can be integrated with your existing jobs, easily handling interrupting and resuming jobs across application restarts.
+      
+      Donal McBreen and the team at 37signals built Active Job Continuations to make Basecamp's jobs container-friendly for deploying with Kamal.
+  - id: "JK90_2L_NUM"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Adrianna Chang - From Chaos to Clarity: Structured Event Reporting in Rails"
+    speakers: ["Adrianna Chang"]
+    duration: "29:32"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2025/JK90_2L_NUM.md"
+    abstract: |-
+      In this #RailsWorld talk, discover the Structured Event Reporter, Rails’ new approach to structured events, and see how it powers the event system inside Shopify’s monolith.
+      
+      Events in Rails apps are like the heartbeat of your code. Whether it’s a log, a telemetry signal, or a business event, they mark the moments when something interesting happens. But to unlock their full power for observability and data analysis, we need high-quality, structured, contextual data.
+      
+      Rails.logger is perfect for quick inspection, but it falls short in production and analytics contexts. At Shopify, after years of juggling in-house solutions, they built structured event support directly into Rails.
+  - id: "Jv2N_A1OaHI"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Snehal Ahire - Rails Under a Microscope: Diagnosing Slowness at the Byte Level"
+    speakers: ["Snehal Ahire"]
+    duration: "26:53"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["quality"]
+    status: "todo"
+    transcript: "talks/2025/Jv2N_A1OaHI.md"
+    abstract: |-
+      Legacy Rails apps often don’t need rewrites, just the right performance strategy. In her #RailsWorld talk, Snehal Ahire shares real-world techniques for tackling memory bloat, slow queries, and Sidekiq congestion by optimizing query patterns, caching, indexing, background jobs, and data structures, all while keeping Rails at the heart of your system.
+      
+      Subtitles (Japanese, Spanish, and Brazilian Portuguese) thanks to Happy Scribe, a transcription service built on Rails.
+  - id: "IaUXMYR5MRg"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Masafumi Okura - Reading Rails 1.0 Source Code"
+    speakers: ["Masafumi Okura"]
+    duration: "30:57"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2025/IaUXMYR5MRg.md"
+    abstract: |-
+      Rails is great and has been since the very beginning. In terms of technical details, however, Rails 1.0 was very different from Rails 8. Lots of things have changed, many frameworks have been introduced and overall quality has been polished as the framework evolved.
+      
+      This leads to an interesting question: what makes Rails, Rails?
+      
+      In this anthropological talk, Masafumi Okra dives into the source code of Rails 1.0 to explore what core parts of Rails still remain after 20 years.
+  - id: "XP-76tYy2m4"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Jason Meller - Passkeys Have Problems, but So Will You If You Ignore Them"
+    speakers: ["Passkeys Have Problems"]
+    duration: "34:00"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["quality"]
+    status: "todo"
+    transcript: "talks/2025/XP-76tYy2m4.md"
+    abstract: |-
+      Back in 2024, many dismissed passkeys as hype rather than a real password replacement. But now we're facing a serious problem - a newer and more sophisticated attack called Real-Time Phishing is gaining popularity and effortlessly defeating nearly all popular 2FA methods, except one: passkeys. Even security experts are getting fooled, and AI makes these attacks frighteningly scalable.
+      In this #RailsWorld session, 1Password’s Jason Meller demos exactly how attackers execute real-time phishing then guides you step-by-step through adding secure, user-friendly passkey authentication as an MFA option to your Rails 8 apps.
+      
+      Subtitles (Japanese, Spanish, and Brazilian Portuguese) thanks to Happy Scribe, a transcription service built on Rails.
+  - id: "kWFYc6qrXIo"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Radan Skoric - Lessons from Migrating a Legacy Frontend to Hotwire"
+    speakers: ["Radan Skoric"]
+    duration: "22:58"
+    published: "2025-09-15"
+    segment: "Rails World 2025"
+    topics: ["hotwire"]
+    status: "todo"
+    transcript: "talks/2025/kWFYc6qrXIo.md"
+    abstract: |-
+      Is Hotwire only for greenfield 'rails new' projects? Absolutely not.
+      
+      In this #RailsWorld talk, Radan Skoric shares his experience migrating HalalBooking.com, a large hotel booking platform, from a React-centered stack to Hotwire—and the huge boosts in developer experience and performance that followed.
+      
+      Through real-world lessons and concrete examples, he shows why Hotwire is not only viable but powerful for mature applications.
+  - id: "7z0ZrDdQ-6M"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "keynote"
+    title: "A Chat with DHH: What's coming in the Rails World Opening Keynote?"
+    speakers: ["DHH"]
+    duration: "7:46"
+    published: "2025-09-04"
+    segment: "Rails World 2025"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2025/7z0ZrDdQ-6M.md"
+    abstract: "We caught up with DHH fresh off the Rails World stage to get a teaser of what to expect in his 2025 Opening Keynote (online later today)."
+  - id: "i85-QD2stRU"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "All things AI at Rails World 2025"
+    speakers: ["Nick Schwaderer"]
+    duration: "9:54"
+    published: "2025-09-04"
+    segment: "Rails World 2025"
+    topics: ["ai"]
+    status: "todo"
+    transcript: "talks/2025/i85-QD2stRU.md"
+    abstract: |-
+      In this special interview, host Nick Schwaderer talks with four Rails World speakers about their talks, their work, and how AI is reshaping the Rails ecosystem.
+      
+      Featuring:
+      - Kinsey Durham-Grace (GitHub) — on the Copilot Coding Agent core team and the future of AI-assisted development.
+      - Paweł Strzałkowski (Visuality) — on turning your Rails app into an MCP (Model Context Protocol) server.
+      - Andrew McNamara & Charlie Lee (Shopify) — on building Sidekick, Shopify’s merchant-facing LLM-based agent, and lessons from evaluations, reinforcement learning, and AI systems in Rails.
+      
+      This conversation explores how Rails developers are pushing the boundaries of AI — from smarter coding assistants to production-ready LLM agents.
+  - id: "64A2FhTeLrU"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "1Password's Jason Meller on Passkeys & Security - Rails World 2025"
+    speakers: ["Jenny Shen"]
+    duration: "6:48"
+    published: "2025-09-04"
+    segment: "Rails World 2025"
+    topics: ["quality"]
+    status: "todo"
+    transcript: "talks/2025/64A2FhTeLrU.md"
+    abstract: "Jason Meller, VP of Engineering at 1Password and Rails Foundation board member chats with host Jenny Shen about his upcoming #Railsworld talk focused on passkeys and security."
+  - id: "XXZ05QvsN9o"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Joe Masilotti on Hotwire Native at Rails World 2025"
+    speakers: []
+    duration: "6:04"
+    published: "2025-09-06"
+    segment: "Rails World 2025"
+    topics: ["hotwire"]
+    status: "todo"
+    transcript: "talks/2025/XXZ05QvsN9o.md"
+    abstract: "Developer and author @joemasilotti, aka 'The Hotwire Native guy', was a Keynote speaker at Rails World 2025. He joined Shopify's Nick Schwaderer in the Rails World studio to chat about all of the recent improvements with Hotwire Native, and how these updates are making mobile development more accessible than ever for Rails developers."
+  - id: "Qiada1nKOm8"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Whop's Jack Sharkey on Scaling a Rails Unicorn - Rails World 2025"
+    speakers: []
+    duration: "5:39"
+    published: "2025-09-06"
+    segment: "Rails World 2025"
+    topics: ["deployment"]
+    status: "todo"
+    transcript: "talks/2025/Qiada1nKOm8.md"
+    abstract: "Jack Sharkey joined us in the Onsite Studio to chat about how Rails has changed his life for the better, leading him and his team to support current and future entrepreneurs."
+  - id: "o7n1y38Hbww"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "Masafumi Okura pops into the Onsite Studio"
+    speakers: []
+    duration: "1:56"
+    published: "2025-09-06"
+    segment: "Rails World 2025"
+    topics: ["deployment"]
+    status: "todo"
+    transcript: "talks/2025/o7n1y38Hbww.md"
+    abstract: "Masafumi Okura, freelancer developer and @kaigionrails organizer, pops into the studio before his talk to chat the Rails community in Japan and give a quick preview of his talk."
+  - id: "ZWpRSOlr2as"
+    playlist: "rails-world-2025"
+    year: 2025
+    kind: "talk"
+    title: "AppSignal's Co-founders on supporting the community - Rails World 2025"
+    speakers: []
+    duration: "5:19"
+    published: "2025-09-06"
+    segment: "Rails World 2025"
+    topics: ["ecosystem"]
+    status: "todo"
+    transcript: "talks/2025/ZWpRSOlr2as.md"
+    abstract: "AppSignal Co-founders Roy Tomeij and Wes Oudshoorn were the drivers behind becoming Rails World Platinum sponsors for the third year in a row. They joined Shopify's Jenny Shen in studio to chat about how other companies can support the community."
+  - id: "Qw_Um-tMiYI"
+    playlist: "rails-8-unpacked"
+    year: 2024
+    kind: "lesson"
+    title: "Rails 8 Unpacked with Typecraft"
+    speakers: []
+    duration: "3:54"
+    published: "2024-12-13"
+    segment: "Rails 8 Unpacked with Typecraft"
+    topics: ["rails-core", "quality"]
+    status: "todo"
+    transcript: "talks/2024/Qw_Um-tMiYI.md"
+    abstract: |-
+      Welcome to Rails 8 Unpacked, a series where @typecraft_dev explores all of the powerful new features of Rails 8 by building a task management app from scratch. We'll cover the new authentication generator, Propshaft for asset management, the Solid Trifecta for caching, real-time messaging, and job queueing, and finally: deploying your app easily with Kamal 2.0.
+      
+      Episodes:
+      
+      Discover Ruby on Rails and read all about the new features released with Rails 8:
+  - id: "4q1RWZABhKE"
+    playlist: "rails-8-unpacked"
+    year: 2024
+    kind: "lesson"
+    title: "Securing your app with the default Authentication Generator | Rails 8 Unpacked"
+    speakers: []
+    duration: "17:58"
+    published: "2024-12-13"
+    segment: "Rails 8 Unpacked with Typecraft"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/4q1RWZABhKE.md"
+    abstract: |-
+      Learn how to add authentication to your Rails 8 app with the new built-in Authentication Generator, shipped as a default starting in Rails 8.0. @typecraft_dev walks you through how the generator spins up everything you need: models, controllers, mailers, and concerns, leaving only the sign-up flow to you to tailor to your app's needs.
+      
+      And check out the Rails Security Guide for more details on setting up your authentication using the default generator:
+      
+      Learn more about Rails at:
+  - id: "WbvJ1dIO9Ts"
+    playlist: "rails-8-unpacked"
+    year: 2024
+    kind: "lesson"
+    title: "Simplifying asset management with Propshaft | Rails 8 Unpacked"
+    speakers: []
+    duration: "14:03"
+    published: "2024-12-13"
+    segment: "Rails 8 Unpacked with Typecraft"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/WbvJ1dIO9Ts.md"
+    abstract: |-
+      Learn how to streamline asset management in your Rails 8 app using the new default asset manager, Propshaft. @typecraft_dev shows how Propshaft simplifies handling static assets like images, JavaScript, and CSS, with features like file hashing and cache busting, making your app faster and easier to maintain.
+      
+      And check out the ‘Asset Pipeline’ guide for more details on how to configure Propshaft:
+      
+      Learn more about Rails at:
+  - id: "FpfAu20I00A"
+    playlist: "rails-8-unpacked"
+    year: 2024
+    kind: "lesson"
+    title: "Introducing the Solid Trifecta | Rails 8 Unpacked"
+    speakers: []
+    duration: "3:44"
+    published: "2024-12-13"
+    segment: "Rails 8 Unpacked with Typecraft"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/FpfAu20I00A.md"
+    abstract: |-
+      What is the "Solid Trifecta" in Rails 8? Glad you asked.
+      
+      The Solid Trifecta is a set of database adapters in Rails 8 that simplifies app development by replacing traditional RAM-based solutions like Redis with efficient, cost-effective database-backed tools. Solid Cable handles WebSocket messages, Solid Cache powers caching, and Solid Queue manages job queues, all using databases like MySQL, PostgreSQL, or SQLite.
+      
+      @typecraft_dev will walk you through each adapter in the next few videos:
+  - id: "bOlrHbhLzZE"
+    playlist: "rails-8-unpacked"
+    year: 2024
+    kind: "lesson"
+    title: "Real-time messaging with Solid Cable | Rails 8 Unpacked"
+    speakers: []
+    duration: "14:28"
+    published: "2024-12-13"
+    segment: "Rails 8 Unpacked with Typecraft"
+    topics: ["rails-core", "deployment"]
+    status: "todo"
+    transcript: "talks/2024/bOlrHbhLzZE.md"
+    abstract: |-
+      With Rails 8’s Solid Cable, real-time WebSocket updates are simpler than ever. By using your existing database, you can drop Redis as a dependency, streamline your stack, cut costs, and maintain high performance.
+      
+      In this video, @typecraft_dev shows how to add chat functionality to a Rails app with Action Cable and Solid Cable, enabling real-time updates across clients with minimal code.
+      
+      Check out the GitHub repo to follow along:
+  - id: "mA6somzKYEg"
+    playlist: "rails-8-unpacked"
+    year: 2024
+    kind: "lesson"
+    title: "Easy caching with Solid Cache | Rails 8 Unpacked"
+    speakers: []
+    duration: "14:28"
+    published: "2024-12-13"
+    segment: "Rails 8 Unpacked with Typecraft"
+    topics: ["rails-core", "deployment"]
+    status: "todo"
+    transcript: "talks/2024/mA6somzKYEg.md"
+    abstract: |-
+      Rails 8's Solid Cache uses affordable NVMe drives for caching, offering much more storage than RAM at a lower cost. This reduces cache misses, boosts performance, and eliminates the need for Redis, simplifying your stack.
+      
+      In this episode of Rails 8 Unpacked,@typecraft_dev demonstrates how Solid Cache speeds up a Rails app, cuts infrastructure costs, and enhances performance.
+      
+      You can find the demo app in the GitHub repo here:
+  - id: "ReyKfb12EVU"
+    playlist: "rails-8-unpacked"
+    year: 2024
+    kind: "lesson"
+    title: "Manage asynchronous tasks with Solid Queue | Rails 8 Unpacked"
+    speakers: []
+    duration: "13:14"
+    published: "2024-12-13"
+    segment: "Rails 8 Unpacked with Typecraft"
+    topics: ["rails-core", "deployment"]
+    status: "todo"
+    transcript: "talks/2024/ReyKfb12EVU.md"
+    abstract: |-
+      In this video, @typecraft_dev explores how to manage asynchronous tasks in Rails 8 using Solid Queue without relying on Redis or additional dependencies. This reduces complexity, cuts costs, and simplifies your app’s infrastructure, and it all comes default with Rails 8.
+      
+      Check out the GitHub repo to follow along:
+      
+      And read the Active Jobs Guide for more details on Solid Queue:
+  - id: "j80I0yyx0w4"
+    playlist: "rails-8-unpacked"
+    year: 2024
+    kind: "lesson"
+    title: "Inside the default Dockerfile | Rails 8 Unpacked"
+    speakers: []
+    duration: "12:56"
+    published: "2024-12-13"
+    segment: "Rails 8 Unpacked with Typecraft"
+    topics: ["rails-core", "deployment"]
+    status: "todo"
+    transcript: "talks/2024/j80I0yyx0w4.md"
+    abstract: |-
+      Rails 8’s default Dockerfile is production-ready, making it easier than ever to package and deploy your applications. In this video, @typecraft_dev breaks down the Rails 8 Dockerfile line by line, showcasing how it simplifies creating efficient, containerized applications.
+      
+      Check out the GitHub repo to explore the Dockerfile yourself:
+      
+      And discover all the new Rails 8 features in the release blogpost:
+  - id: "sPUk9-1WVXI"
+    playlist: "rails-8-unpacked"
+    year: 2024
+    kind: "lesson"
+    title: "Deploying with Kamal 2.0 | Rails 8 Unpacked"
+    speakers: []
+    duration: "20:33"
+    published: "2024-12-13"
+    segment: "Rails 8 Unpacked with Typecraft"
+    topics: ["rails-core", "deployment"]
+    status: "todo"
+    transcript: "talks/2024/sPUk9-1WVXI.md"
+    abstract: |-
+      Ready to ship your Rails app to production? Rails 8 comes preconfigured with Kamal 2 for deploying your application anywhere - to a cloud VM or your own hardware. In the final video of our Rails 8 Unpacked series, @typecraft_dev shows you how to leverage Kamal to provision a server, configure deployment, and go live on a DigitalOcean droplet using Docker, 1Password for secure credentials, and SQLite for caching and queuing.
+      
+      And discover all the major new features of Rails 8 on the Rails blog:
+      
+      More about Kamal 2.0:
+  - id: "-cEn_83zRFw"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "keynote"
+    title: "Rails World 2024 Opening Keynote - David Heinemeier Hansson"
+    speakers: ["David Heinemeier Hansson"]
+    duration: "1:05:46"
+    published: "2024-09-26"
+    segment: "Rails World 2024"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/-cEn_83zRFw.md"
+    abstract: |-
+      During DHH's Opening Keynote of Rails World 2024 in Toronto, Rails 8 beta was shipped with Authentication, Propshaft, Solid Cache, Solid Queue, Solid Cable, Kamal 2, and Thruster. No PaaS needed when building with the One Person Framework.
+      
+      Links:
+  - id: "ZE6F3drGhA8"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "keynote"
+    title: "Aaron Patterson - Rails World 2024 Closing Keynote"
+    speakers: ["Aaron Patterson"]
+    duration: "49:42"
+    published: "2024-10-11"
+    segment: "Rails World 2024"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/ZE6F3drGhA8.md"
+    abstract: |-
+      Rails Core member Aaron Patterson (@TenderlovesCoolStuff) delivered the Closing Keynote at this year's #RailsWorld about speeding up the Rails Router. With his unique blend of humor and presentation style (a little bit technical, a lot of tomfoolery) he also introduced a new feature that may or may not* be in Rails 8: LamboRoutes.
+      
+      * This is not a real feature in Rails 8.
+  - id: "olxoNDBp6Rg"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Eileen Uchitelle - The Myth of the Modular Monolith - Rails World 2024"
+    speakers: ["Eileen Uchitelle"]
+    duration: "45:03"
+    published: "2024-10-10"
+    segment: "Rails World 2024"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/olxoNDBp6Rg.md"
+    abstract: "As Rails applications grow over time, organizations ask themselves: 'What’s next? Should we stay the course with a monolith or migrate to microservices?' At @Shopify they chose to modularize their monolith, but after 6 years they are asking: 'Did we fix what we set out to fix? Is this better than before?' Join Rails Core member Eileen Uchitelle as she poses these questions during her #RailsWorld Day 2 Opening Keynote."
+  - id: "zPBbHu-BKpQ"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "panel"
+    title: "Fireside Chat with DHH, Matz and Tobias Lütke - Rails World 2024"
+    speakers: []
+    duration: "53:47"
+    published: "2024-10-08"
+    segment: "Rails World 2024"
+    topics: ["runtime"]
+    status: "todo"
+    transcript: "talks/2024/zPBbHu-BKpQ.md"
+    abstract: |-
+      In a special #RailsWorld session, DHH (creator of Rails), Matz (creator of Ruby), and Shopify CEO Tobias Lütke sat down for a fireside chat about #Ruby, #Rails, and all things #opensource.
+      
+      This is the first time that Matz and DHH shared a stage, and it would not have been possible without Tobi, who not only donated his keynote spot to make this session happen, but also led the discussion.
+  - id: "PzsRWH0n6O4"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Rails World 2024 - Toronto - Sept 26 & 27"
+    speakers: []
+    duration: "1:34"
+    published: "2024-09-28"
+    segment: "Rails World 2024"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/PzsRWH0n6O4.md"
+    abstract: "Rails 8.0 beta was released at this year's Rails World in Toronto where more than 1,000 Rails developers met for 2 days of talks by 27 speakers, and 2 nights of parties thanks to our sponsors Clio and Shopify."
+  - id: "gRSBBTA-AlY"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Announcing the 2024 Rails Luminary Winners: Akira Matsuda & Yukihiro \"Matz\" Matsumoto"
+    speakers: []
+    duration: "5:21"
+    published: "2024-09-27"
+    segment: "Rails World 2024"
+    topics: ["runtime"]
+    status: "todo"
+    transcript: "talks/2024/gRSBBTA-AlY.md"
+    abstract: |-
+      This year we were joined by two special guests at Rails World: Akira Matsuda and Yukihiro "Matz" Matsumoto.
+      
+      Each was awarded a 2024 Rails Luminary award to acknowledge and celebrate the significant mark they have each made on the Rails ecosystems, shaping the tools we use and the community around them.
+      
+      Akira Matsuda, a Rails committer for over 16 years, received the 2024 Rails Luminary Award for his work, which includes contributing more than 1,100 commits to the Rails framework.
+  - id: "G4c5OR8d8Ps"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "keynote"
+    title: "Quick chat with DHH: What to expect from today's Rails World Opening Keynote"
+    speakers: []
+    duration: "2:47"
+    published: "2024-09-26"
+    segment: "Rails World 2024"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/G4c5OR8d8Ps.md"
+    abstract: "After walking off the #RailsWorld stage, DHH chatted with @shopify Elise Shaffer about what you can expect from his Opening Keynote, and what he is personally most excited about. It will be published later today, so subscribe to be notified:"
+  - id: "iIPHzr64c1U"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Rails World 2024 - See you soon!"
+    speakers: []
+    duration: "0:31"
+    published: "2024-09-18"
+    segment: "Rails World 2024"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/iIPHzr64c1U.md"
+    abstract: |-
+      Rails World 2024 takes place September 26 & 27 in Toronto, Canada. The Opening Keynote by Rails creator David Heinemeier Hansson will be published shortly after it is given, so subscribe to this channel to get notified when it is live.
+      All other talks will be recorded and posted to this channel within 2 weeks following Rails World.
+  - id: "4-EKS2-nW4s"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Join Shopify to experience two packed days of Rails World"
+    speakers: []
+    duration: "0:38"
+    published: "2024-09-26"
+    segment: "Rails World 2024"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/4-EKS2-nW4s.md"
+    abstract: "Join @shopify Engineering's Elise Shaffer, Ufuk Kayserilioglu, and Nick Schwaderer for the next two days as they hit the floor at #RailsWorld, interviewing attendees, speakers, and sponsors and capturing some of the energy for those who can't be here in person. Videos will be shared on YouTube, LinkedIn, and X, so stay tuned!"
+  - id: "qogmNFD8QEY"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Rails World Day 1: What did you think?"
+    speakers: []
+    duration: "2:53"
+    published: "2024-09-26"
+    segment: "Rails World 2024"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/qogmNFD8QEY.md"
+    abstract: "RailsWorld Day 1 is a wrap! @shopify's Nick Schwaderer caught up with some attendees on the ground in Toronto to discuss the day's announcements."
+  - id: "ZCgFnKdS1sM"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Rails World Day 2: What's your favorite Rails gem?"
+    speakers: []
+    duration: "3:43"
+    published: "2024-09-27"
+    segment: "Rails World 2024"
+    topics: ["ecosystem"]
+    status: "todo"
+    transcript: "talks/2024/ZCgFnKdS1sM.md"
+    abstract: "Rails folks came from 57 countries to attend #RailsWorld. During day two, @shopify 's Nick Schwaderer interviewed a few to hear which talks they liked, what gems they love, and one final burning question..."
+  - id: "20TwZvuvg2Q"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Andrea Fomera - Pushing the boundaries with ActiveStorage - Rails World 2024"
+    speakers: ["Andrea Fomera"]
+    duration: "26:05"
+    published: "2024-10-29"
+    segment: "Rails World 2024"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/20TwZvuvg2Q.md"
+    abstract: "In her talk at #RailsWorld, Andrea Fomera showed how she works with #ActiveStorage using custom services for external providers."
+  - id: "DuPQYYWlhAY"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Ridhwana Khan - Demystifying some of the magic behind Rails - Rails World 2024"
+    speakers: ["Ridhwana Khan"]
+    duration: "30:29"
+    published: "2024-11-01"
+    segment: "Rails World 2024"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/DuPQYYWlhAY.md"
+    abstract: |-
+      Rails is renowned for its elegance, productivity, and "magic" which simplifies web development. As a recent technical writer for the official Ruby on Rails guides, Ridhwana Khan has had the opportunity to dive into the "magic" of Rails to understand the source code and translate that into clear explanations in the guides. At #RailsWorld, she shared insights gained from her experience demystifying the framework's inner workings for the good of the greater community.
+      
+      Slides:
+      Rails Guides: L
+  - id: "mhqf2uK0doU"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Justin Searls - The Empowered Programmer - Rails World 2024"
+    speakers: ["The Empowered Programmer"]
+    duration: "32:42"
+    published: "2024-11-01"
+    segment: "Rails World 2024"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/mhqf2uK0doU.md"
+    abstract: "In 2019, Justin Searls gave a talk, \"The Selfish Programmer\" all about building a Rails 5 app as a one-man show. Now, he is back to share how he made a new app that's twice the size but felt like half the work. You'll learn how Rails includes more batteries than ever, when sticking with omakase pays off, and why scaling back a team doesn't have to mean slowing down."
+  - id: "Oh1mlNJJonE"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Emmanuel Hayford - Progressive Web Apps for Rails developers - Rails World 2024"
+    speakers: ["Emmanuel Hayford"]
+    duration: "19:40"
+    published: "2024-11-01"
+    segment: "Rails World 2024"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/Oh1mlNJJonE.md"
+    abstract: "Rails 8 will simplify PWA development by generating essential PWA scaffolding by default. In his #RailsWorld talk, Emmanuel Hayford covers PWA basics, the service worker lifecycle, offline strategies via background sync, and the CacheStorage API for cross-device performance."
+  - id: "sEv2AYJiz1U"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Rosa Gutiérrez - Solid Queue internals, externals and all the things in between - Rails World 2024"
+    speakers: ["Rosa Gutiérrez"]
+    duration: "27:52"
+    published: "2024-11-01"
+    segment: "Rails World 2024"
+    topics: ["deployment"]
+    status: "todo"
+    transcript: "talks/2024/sEv2AYJiz1U.md"
+    abstract: |-
+      After years of tackling background job complexities with Resque and Redis at 37signals, the team finally decided to build an out-of-the-box solution. Enter #SolidQueue, a default now in Rails 8. Rosa Gutiérrez presented Solid Queue at Rails World and shared the journey and the challenges they faced to get it live.
+      
+      Find the slides to this talk here:
+      
+      Note: Rosa lost her voice the morning of this presentation but put on her game face and delivered the talk anyway.
+  - id: "Z3DgOix0rIg"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Greg Molnar - The state of security in Rails 8 - Rails World 2024"
+    speakers: ["Greg Molnar"]
+    duration: "23:13"
+    published: "2024-11-01"
+    segment: "Rails World 2024"
+    topics: ["rails-core", "quality"]
+    status: "todo"
+    transcript: "talks/2024/Z3DgOix0rIg.md"
+    abstract: "In his #RailsWorld talk, Greg Molnar highlights the recent security related improvements in Rails and why Rails is one of the best options for an application with high security standards."
+  - id: "A2NnemrKHNI"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Jamis Buck - Repurposing the Rails CLI - Rails World 2024"
+    speakers: ["Jamis Buck"]
+    duration: "30:18"
+    published: "2024-11-01"
+    segment: "Rails World 2024"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/A2NnemrKHNI.md"
+    abstract: "At MongoDB, they wanted to add a tighter integration between Rails and Mongoid (their ODM), so they created their our own CLI tool that extends the Rails CLI, adding the additional functionality they seeked. Former Rails core alumnus and Capistrano-creator Jamis Buck shows how they did it at #RailsWorld, and how you can do it yourself."
+  - id: "j0FDwx4P-WU"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Julia López - Testing Integrations: The Good, the Bad, and the Ugly - Rails World 2024"
+    speakers: ["Julia López"]
+    duration: "33:25"
+    published: "2024-11-01"
+    segment: "Rails World 2024"
+    topics: ["quality"]
+    status: "todo"
+    transcript: "talks/2024/j0FDwx4P-WU.md"
+    abstract: "Enhancing your app's features through third-party APIs can be so powerful, but testing these integrations can be so cumbersome. At #RailsWorld Julia López sharaed practical strategies for testing integrations, drawing from real-life experiences at Harvest, where they implemented several integrations – Braintree, Stripe, CustomerIO, Hubspot, Xero, QuickBooks, and more."
+  - id: "aPsstRiNocY"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Mostafa Abdelraouf - Going beyond a Single Postgres Instance with Rails - Rails World 2024"
+    speakers: ["Mostafa Abdelraouf"]
+    duration: "27:01"
+    published: "2024-11-06"
+    segment: "Rails World 2024"
+    topics: ["data"]
+    status: "todo"
+    transcript: "talks/2024/aPsstRiNocY.md"
+    abstract: "Mostafa Abdelraouf shares the journey of evolving Instacart's Rails application beyond a single Postgres instance. He discusses how they managed the added complexity from adding read replicas, and later vertically and horizontally sharding, and also touched on the topics of query routing, connection pooling, and load balancing at Instacart's scale."
+  - id: "eT7hJz_GXGo"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Robby Russell - Prepare to tack: Steering Rails apps out of technical debt - Rails World 2024"
+    speakers: ["Robby Russell"]
+    duration: "25:29"
+    published: "2024-11-06"
+    segment: "Rails World 2024"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/eT7hJz_GXGo.md"
+    abstract: |-
+      If your Rails app is drowning in a sea of compromises and quick fixes, making it difficult to update and slowing you down, it's high time to redefine "technical debt" - perhaps even time to ditch the term altogether. In his #RailsWorld talk, Planet Argon foundr and CEO Robby Russell explores the common issues facing our Rails apps, uncovering roadblocks, blind spots, and comfort zones that lead us to rationalize away the need for necessary changes. It's time to confront these issues head on and work towards a more maintainable, efficient codebase.
+      
+      Find the slides for this talk here:
+  - id: "tBRBFcCWqcg"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "David Henner - Level up performance with simple coding changes - Rails World 2024"
+    speakers: ["David Henner"]
+    duration: "29:39"
+    published: "2024-11-11"
+    segment: "Rails World 2024"
+    topics: ["quality"]
+    status: "todo"
+    transcript: "talks/2024/tBRBFcCWqcg.md"
+    abstract: "David Henner highlights some of the major improvements Zendesk has achieved using straightforward #Ruby techniques to get even better performance out of Rails, including data which illustrates how they saved thousands of years of processing time annually, leading to increased customer satisfaction and cost-effectiveness, as reflected in their AWS bills."
+  - id: "zqBNEBnjzXM"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Bruno Prieto - Making accessible web apps with Rails and Hotwire - Rails World 2024"
+    speakers: ["Bruno Prieto"]
+    duration: "25:08"
+    published: "2024-11-11"
+    segment: "Rails World 2024"
+    topics: ["hotwire"]
+    status: "todo"
+    transcript: "talks/2024/zqBNEBnjzXM.md"
+    abstract: "Is your web app accessible? In his talk at #RailsWorld, Bruno Prieto shares his first-hand perspective as a blind developer on building accessible web apps with real-world examples taking advantage of tools provided by Rails, Hotwire, and the browser. It's easier than you think!"
+  - id: "wFUy120Fts8"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Stephen Margheim - SQLite on Rails: Supercharging the One-Person Framework - Rails World 2024"
+    speakers: []
+    duration: "29:55"
+    published: "2024-11-11"
+    segment: "Rails World 2024"
+    topics: ["rails-core", "deployment", "data"]
+    status: "todo"
+    transcript: "talks/2024/wFUy120Fts8.md"
+    abstract: |-
+      The Rails 8 feature set perfectly complements SQLite's power in creating resilient, high-performance production apps, but still the question lingers: Can I really go all-in on #SQLite? Stephen Margheim illustrates how to leverage Rails and SQLite's full potential in your next venture, and when SQLite does and doesn't make sense for your application.
+      
+      Find the slides here:
+  - id: "Kx0ihLCTEgE"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Xavier Noria - The Rails Boot Process - Rails World 2024"
+    speakers: ["The Rails Boot Process"]
+    duration: "30:33"
+    published: "2024-11-11"
+    segment: "Rails World 2024"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/Kx0ihLCTEgE.md"
+    abstract: "What happens when a Rails application boots? When is the logger ready? When is $LOAD_PATH set? When do initializers run or when are the autoloaders are set up? Rails Core member Xavier Noria covered all this and more in his talk at #RailsWorld."
+  - id: "Me_USd1TeYM"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Obie Fernandez - Empowering the Individual: Rails on AI - Rails World 2024"
+    speakers: ["Obie Fernandez"]
+    duration: "31:11"
+    published: "2024-11-11"
+    segment: "Rails World 2024"
+    topics: ["ai"]
+    status: "todo"
+    transcript: "talks/2024/Me_USd1TeYM.md"
+    abstract: "Integrating AI with Ruby on Rails can transform a solo developer's workflow into an incredibly potent force, capable of competing at an unprecedented scale, bringing the dream of the \"One Person Framework\" even closer. At #RailsWorld Obie Fernandez shared a roadmap for integrating AI tools and techniques into your projects, insights into the potential pitfalls and best practices, and inspiration to explore the boundaries of what a single developer or a small team can achieve with the right tools."
+  - id: "G9xwfEOXnb0"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Rafael França - Frontiers of development productivity in Rails - Rails World 2024"
+    speakers: ["Rafael França"]
+    duration: "30:18"
+    published: "2024-11-11"
+    segment: "Rails World 2024"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/G9xwfEOXnb0.md"
+    abstract: "Rails is known to be one of the best frameworks in terms of empowering developers to build great products, and has kept this place for 20 years. But...can we do better? In his talk at #RailsWorld, Rails Core member Rafael França shows how they are pushing Rails to continue making developers lives easier across new frontiers."
+  - id: "xMICEHWkp58"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Miles McGuire - Making the best of a bad situation - Rails World 2024"
+    speakers: ["Miles McGuire"]
+    duration: "19:53"
+    published: "2024-11-11"
+    segment: "Rails World 2024"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/xMICEHWkp58.md"
+    abstract: "Incidents are an opportunity to level up, and on 22 Feb 2024 Intercom had one of its most painful outages in recent memory. The root cause? A 32-bit foreign key referencing a 64-bit primary key. Miles McGuire shared what happened, why it happened, and what they are doing to ensure it won't happen again (including some changes you can make to your own Rails apps to help make sure you don’t make the same mistakes.)"
+  - id: "HTRNa-U_KKk"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Jenny Shen - An upgrade handbook to Rails 8 - Rails World 2024"
+    speakers: ["Jenny Shen"]
+    duration: "28:08"
+    published: "2024-11-11"
+    segment: "Rails World 2024"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2024/HTRNa-U_KKk.md"
+    abstract: "Rails 8 is here, and in her talk at #RailsWorld, Jenny Shen explores how to get your Rails app upgraded to the latest version in no time! Have too many applications to upgrade? She will also share how Shopify was able to automate the Rails upgrade process for hundreds of their applications."
+  - id: "nsgwFWvye8I"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Donal McBreen - Kamal 2.0: Deploy web apps anywhere - Rails World 2024"
+    speakers: ["Donal McBreen"]
+    duration: "27:32"
+    published: "2024-11-12"
+    segment: "Rails World 2024"
+    topics: ["deployment"]
+    status: "todo"
+    transcript: "talks/2024/nsgwFWvye8I.md"
+    abstract: "Kamal is an imperative deployment tool from 37signals for running your apps with Docker. Donal McBreen, from the Security, Infrastructure and Performance team at 37signals will run through how it works, what they've learned from v1.0 and the changes they've made for v2.0 at his talk at #RailsWorld."
+  - id: "hQXjbnh18XM"
+    playlist: "rails-world-2024"
+    year: 2024
+    kind: "talk"
+    title: "Kevin McConnell - Introducing Kamal Proxy - Rails World 2024"
+    speakers: ["Introducing Kamal Proxy"]
+    duration: "28:54"
+    published: "2024-11-12"
+    segment: "Rails World 2024"
+    topics: ["deployment"]
+    status: "todo"
+    transcript: "talks/2024/hQXjbnh18XM.md"
+    abstract: "Kamal Proxy is a new, purpose-built HTTP proxy service that powers Kamal 2.0. It is designed to make zero-downtime deployments simpler, and comes with additional features to make your Rails applications faster and easier to operate. Kevin McConnell explains what Kamal Proxy does, why they built it, and how it works in his talk at #RailsWorld."
+  - id: "9RZVdXyzwCw"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Rails World 2023 - Amsterdam - Oct 5 & 6"
+    speakers: []
+    duration: "1:36"
+    published: "2023-10-11"
+    segment: "Rails World 2023"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2023/9RZVdXyzwCw.md"
+    abstract: "Rails World was a two-day, two track community conference featuring technical talks, demos, workshops, networking, and keynotes about the latest features and best practices in Rails development. There were 700+ Rails developers in attendance, 29 speakers, and one big birthday celebration."
+  - id: "iqXjGiQ_D-A"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "keynote"
+    title: "Rails World 2023 Opening Keynote - David Heinemeier Hansson"
+    speakers: ["David Heinemeier Hansson"]
+    duration: "1:02:20"
+    published: "2023-10-11"
+    segment: "Rails World 2023"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2023/iqXjGiQ_D-A.md"
+    abstract: |-
+      In the Opening Keynote of the first Rails World, Ruby on Rails creator and @37signals CTO David Heinemeier Hansson (@dhh37) covered a lot of ground, including introducing 7 major tools: Propshaft, Turbo 8, Strada, Solid Cache, Solid Queue, Mission Control, and Kamal.
+      
+      Links:
+  - id: "9GzYoUFIkwE"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "ama"
+    title: "Rails Core AMA - Rails World 2023"
+    speakers: []
+    duration: "50:59"
+    published: "2023-10-16"
+    segment: "Rails World 2023"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2023/9GzYoUFIkwE.md"
+    abstract: |-
+      Ten of the current 12 Rails Core members sat down to answer questions submitted by the Rails World audience in Amsterdam, such as: How do they decide on which features to add? How should Rails evolve in the future? What does it take to join the Core team?
+      
+      Rails Core members present were: Aaron Patterson, Carlos Antonio Da Silva, David Heinemeier Hansson, Eileen Uchitelle, Jean Boussier, Jeremy Daer, John Hawthorne, Matthew Draper, Rafael Franças, and Xavier Noria.
+      
+      Hosted by @Planetargon founder and CEO @RobbyRussell.
+  - id: "nvuPisDQ1hI"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Eileen Uchitelle - The Magic of Rails - Rails World 2023"
+    speakers: ["Eileen Uchitelle"]
+    duration: "42:46"
+    published: "2023-10-17"
+    segment: "Rails World 2023"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2023/nvuPisDQ1hI.md"
+    abstract: |-
+      Rails Core member and @shopify Senior Staff Software Engineer Eileen Uchitelle explores the magic of Rails in her keynote at Rails World. From taking a look at the philosophy behind the framework to exploring some of the common patterns that Rails uses to build agnostic and beautiful interfaces, Eileen helps you navigate the Rails codebase to better understand the patterns it uses to create the framework we all know and love.
+      
+      But Rails is so much more than its design and architecture. Eileen also shares her motivation for working on the framework and why the community is so important to the long term success of Rails.
+      
+      Slides available at:
+  - id: "GnqRMQ0iQTg"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Aaron Patterson - Future of Developer Acceleration with Rails - Rails World 2023"
+    speakers: ["Aaron Patterson"]
+    duration: "56:30"
+    published: "2023-10-18"
+    segment: "Rails World 2023"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2023/GnqRMQ0iQTg.md"
+    abstract: "What would development be like if Rails had tight integration with Language Servers? Rails Core member and Shopify Senior Staff Engineer Aaron Patterson takes a look at how language servers work, how we can improve language server support in Rails, and how this will increase our productivity as Rails developers."
+  - id: "YTMS1N7jI78"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Xavier Noria - Zeitwerk Internals - Rails World 2023"
+    speakers: ["Zeitwerk Internals"]
+    duration: "34:19"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2023/YTMS1N7jI78.md"
+    abstract: |-
+      Zeitwerk is the Ruby gem responsible for autoloading code in modern Rails applications.
+      
+      Rails Core member Xavier Noria walks you through how Zeitwerk works, from a conceptual overview down to implementation details and interface design.
+      
+      This talk is geared towards both seasoned Ruby developers looking to have a deep undertanding of Zeitwerk, as well as Rails beginners curious to know how this aspect of Rails works.
+  - id: "LKBMXqc43Q8"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Jay Ohms - Strada: Bridging the web and native worlds - Rails World 2023"
+    speakers: ["Jay Ohms"]
+    duration: "32:25"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["hotwire"]
+    status: "todo"
+    transcript: "talks/2023/LKBMXqc43Q8.md"
+    abstract: |-
+      Strada is the missing library to take your Turbo Native apps to the next level. Turbo Native enables web developers to ship native apps, but the experience is limited to a WebView container within a native shell. The native app doesn’t have any knowledge about the web content that is being rendered, but Strada bridges that gap.
+      
+      As part of the Hotwire family, Strada leverages the HTML you already have to enable high-fidelity native interactions on iOS and Android that are driven by your web app. 37signals Mobile Lead & Principal Programmer Jay Ohms walks us through it.
+      
+      Links:
+  - id: "aOD0bZfQvoY"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Nikita Vasilevsky - Implementing Native Composite Primary Key Support in Rails 7.1 - Rails World '23"
+    speakers: ["Nikita Vasilevsky"]
+    duration: "24:09"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["hotwire"]
+    status: "todo"
+    transcript: "talks/2023/aOD0bZfQvoY.md"
+    abstract: |-
+      Explore the new feature of composite primary keys in Rails 7.1! @shopify developer and member of the Rails triage team Nikita Vasilevsky provides a thorough understanding of composite primary keys, the significance of the “ID” concept in Rails, and the crucial role of the “query constraints” feature in making this powerful feature work seamlessly.
+      
+      Slides are available at
+  - id: "wYeVne3aRow"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Donal McBreen - Solid Cache: A disk backed Rails cache - Rails World 2023"
+    speakers: ["Donal McBreen"]
+    duration: "31:08"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["deployment"]
+    status: "todo"
+    transcript: "talks/2023/wYeVne3aRow.md"
+    abstract: |-
+      A disk cache can hold much more data than a memory one. But is it fast enough?
+      
+      At @37signals they built Solid Cache, a database backed ActiveSupport cache, to test this out. Running in production on hey.com, they now cache months' rather than days' of data.
+      
+      The result: emails are 40% faster to display and it costs less to run.
+  - id: "m97UsXa6HFg"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Jorge Manrubia - Making a difference with Turbo - Rails World 2023"
+    speakers: ["Jorge Manrubia"]
+    duration: "37:38"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["hotwire"]
+    status: "todo"
+    transcript: "talks/2023/m97UsXa6HFg.md"
+    abstract: |-
+      Hotwire is about building snappy user interfaces while maximizing developer happiness, about bringing innovations while respecting how the web works. What if we could make a step forward on all those fronts?
+      
+      At @37signals, they developed a little Turbo addition that they believe can make a big difference for everyone: morphing. Jorge Manrubia, Leader Programmer at 37signals walks us through it in his talk at Rails World.
+      
+      Slides:
+  - id: "iRjei4nj41o"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Marco Roth - The Future of Rails as a Full-Stack Framework powered by Hotwire  - Rails World 2023"
+    speakers: []
+    duration: "30:12"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["rails-core", "hotwire"]
+    status: "todo"
+    transcript: "talks/2023/iRjei4nj41o.md"
+    abstract: |-
+      Hotwire has revolutionized the way we build interactive web applications using Ruby on Rails. In this talk, Marco Roth, the maintainer of Stimulus, StimulusReflex and CableReady, takes an in-depth look at the recent advancements in Hotwire and shares guidance on how to effectively utilize Stimulus, Turbo, and other related frameworks.
+      
+      Slides available at:
+      
+      Links:
+  - id: "XjCqiyYVypI"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Julia López -Using Multiple Databases with Active Record - Rails World 2023"
+    speakers: []
+    duration: "30:27"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["rails-core", "data"]
+    status: "todo"
+    transcript: "talks/2023/XjCqiyYVypI.md"
+    abstract: |-
+      ActiveRecord is one of the core modules of Rails. Not-so-well-known features like support for multiple databases added in Rails 6.0 are very easy to set up and customize.
+      
+      Harvest Senior Software Engineer Julia López introduces some of the reasons why having multiple databases makes sense, and how you can extend Rails’ capabilities to match your application needs.
+      
+      Slides available at:
+  - id: "Gj8ov0cOuA0"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Alicia Rojas - Building an offline experience with a Rails-powered PWA - Rails World 2023"
+    speakers: []
+    duration: "23:49"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["hotwire"]
+    status: "todo"
+    transcript: "talks/2023/Gj8ov0cOuA0.md"
+    abstract: |-
+      Progressive web apps (PWAs) allow us to provide rich offline experiences as native apps would, while still being easy to use and share, as web apps are. Learn how to turn your regular Rails app into a PWA, taking advantage of the front-end tools that come with Rails by default since version 7.
+      
+      Telos Labs Software Engineer Alicia Rojas covers exciting stuff such as: caching and providing an offline fallback, how to make your app installable, and performing offline CRUD actions with IndexedDB and Hotwire.
+      
+      Note: Most code samples from this talk belong to a case study of an application conceived for rural people living in areas lacking stable internet access, such as farmers and agricultural technicians.
+  - id: "iPCqwZ9Ouc4"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Chris Oliver - Powerful Rails Features You Might Not Know - Rails World 2023"
+    speakers: ["Chris Oliver"]
+    duration: "42:19"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2023/iPCqwZ9Ouc4.md"
+    abstract: |-
+      An unbelievable amount of features are packed into Rails making it one of the most powerful web frameworks you can use. @GorailsTV creator Chris Oliver takes a look at some little known, underused, and new things in Rails 7.
+      
+      A few of the topics covered:
+      - ActiveRecord features like “excluding”, strict_loading, virtual columns, with_options, attr_readonly, etc
+      - ActiveStorage named variants
+      - ActionText embedding any database record
+      - Custom Turbo Stream Actions with Hotwire
+      - Turbo Native authentication with your Rails backend
+      - ActiveSupport features like truncate_words
+      - Rails 7.1’s new features: authentication, normalizes, logging background enqueue callers, and more.
+      
+      Slides are available at:
+  - id: "AUV3Xgy-zuE"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Adrianna Chang - Migrating Shopify’s Core Rails Monolith to Trilogy - Rails World 2023"
+    speakers: ["Adrianna Chang"]
+    duration: "28:42"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2023/AUV3Xgy-zuE.md"
+    abstract: |-
+      Trilogy is a client library for MySQL-compatible database servers. It was open sourced along with an Active Record adapter by GitHub this past year. With promises of improved performance, better portability and compatibility, and fewer dependencies, Shopify’s Rails Infrastructure team decided to migrate our core Rails monolith from Mysql2 to Trilogy.
+      
+      @shopify Senior Software Developer Adrianna Chang explores why the Trilogy client was built and why Shopify wanted to adopt it.
+  - id: "5MLT-QP4S74"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Miles McGuire - Guardrails: Keeping customer data separate in a multi tenant system - Rails World"
+    speakers: ["Rails World"]
+    duration: "21:01"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2023/5MLT-QP4S74.md"
+    abstract: |-
+      @Intercominc Staff Engineer Miles McGuire shares the solution they created to ensure that they never “cross the streams” on customer data using ActiveRecord and Rails’ MemCacheStore, as well as the exciting knock-on benefits it offered for observability.
+      
+      Links:
+  - id: "yFgQco_ccgg"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Breno Gazzola - Propshaft and the Modern Asset Pipeline - Rails World 2023"
+    speakers: ["Breno Gazzola"]
+    duration: "23:37"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2023/yFgQco_ccgg.md"
+    abstract: |-
+      Breno Gazzola, Co-Founder & CTO of FestaLab, discusses Propshaft, the heart of the new asset pipeline introduced in Rails 7.
+      
+      Rails 7 brought with it an overhauled asset pipeline that delivered a default “no-Node” approach to front end and improved support for modern bundlers like esbuild. This is great for developers as we are constantly searching for ways to make the development process more pleasant and to deliver better user experiences.
+      
+      However, the introduction of multiple gems that seem to have overlapping features has left many of you confused about how to take advantage of everything that Rails 7 has to offer.
+  - id: "USPLEASZ0Dc"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Mike Dalessio - Rails::HTML5: the strange and remarkable three-year journey - Rails World 2023"
+    speakers: []
+    duration: "29:21"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2023/USPLEASZ0Dc.md"
+    abstract: |-
+      Rails 7.1 improved Rails’s security posture and made Rails more friendly with modern browsers by shipping HTML5-compliant sanitizers by default. Great! But the journey there was no a straight road…
+      
+      @shopify Director of Engineering Mike Dalessio shares the story of planning and executing a complex migration task on a major open-source project, a multi-year journey that started in 2015 with a security vulnerability and ended after coordinating major changes upstream to Action View, Rails::HTML::Sanitizer, Loofah, and Nokogiri, and taking over maintenance of libgumbo.
+      
+      Slides are online at
+  - id: "IcN7yFTS8jY"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Peter Zhu - Rails and the Ruby Garbage Collector: How to Speed Up Your Rails App - Rails World 2023"
+    speakers: ["Peter Zhu"]
+    duration: "32:37"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["runtime"]
+    status: "todo"
+    transcript: "talks/2023/IcN7yFTS8jY.md"
+    abstract: |-
+      The Ruby garbage collector is a highly configurable component of Ruby. However, it’s a black box to most Rails developers.
+      
+      In this talk, @shopify Senior Developer & member of the Ruby Core team Peter Zhu shows you how Ruby's garbage collector works, ways to collect garbage collector metrics, how Shopify sped up their highest traffic app, Storefront Renderer, by 13%, and finally, introduces Autotuner, a new tool designed to help you tune the garbage collector of your Rails app.
+      
+      Slides available at:
+  - id: "kaRhg3QDzFY"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Jenny Shen - Demystifying the Ruby package ecosystem - Rails World 2023"
+    speakers: ["Jenny Shen"]
+    duration: "30:36"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2023/kaRhg3QDzFY.md"
+    abstract: |-
+      RubyGems is the Ruby community’s go to package manager. It hosts over 175 thousand gems – one of which is Rails and others that we use to customize our applications. RubyGems and Bundler do an excellent job in removing the complexities of gem resolution and installation so developers can focus on building great software.
+      
+      In this talk, @shopify Senior Developer Jenny Shen takes a look at the inner workings of the Ruby package ecosystem, including:
+      - The processes involved in installing gems from a Gemfile
+      - Insights into debugging gems within a Rails application
+      - Ensuring you’re selecting the right gems to avoid security risks
+      
+      Slides available at:
+  - id: "mYbxQwQAkes"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Ryan Singer - Applying Shape Up in the Real World - Rails World 2023"
+    speakers: ["Ryan Singer"]
+    duration: "31:26"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2023/mYbxQwQAkes.md"
+    abstract: |-
+      Teams everywhere are tired of scrum and curious about Shape Up. But very few of them are able to apply it by-the-book, because their companies are structured differently than 37signals, where Shape Up was created.
+      
+      That hasn’t reduced the demand, however. People understand that estimating story points and writing better tickets isn’t going to solve their problems. There are disconnects between the vision of what to do and what actually gets built. Building takes longer than expected and scope gets out of control. Programmers are treated like ticket-takers when what they really want is to see the whole problem and creatively solve it.
+      
+      Over the last couple years, Ryan Singer, author of ‘Shape Up’, has worked with a wider variety of companies with very different structures — teams with big gaps between junior and senior, where programmers far out-number designers, and where external pressu
+  - id: "TNXM4bqGqek"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Adam Wathan - Tailwind CSS: It looks awful, and it works - Rails World 2023"
+    speakers: ["Adam Wathan"]
+    duration: "30:53"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2023/TNXM4bqGqek.md"
+    abstract: |-
+      In his talk at #RailsWorld, Tailwind CSS creator @AdamWathan of @TailwindLabs will explain why “separation of concerns” isn’t the right way to think about the relationship between HTML and CSS, why presentational class names lead to code that’s so much easier to maintain, as well as loads of tips, tricks, and best practices for getting the most out of Tailwind CSS.
+      
+      Links:
+  - id: "gHUSoXJtatc"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Irina Nazarova - Wildest Dreams of Making Profit on Open Source - Rails World 2023"
+    speakers: ["Irina Nazarova"]
+    duration: "31:39"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["ecosystem"]
+    status: "todo"
+    transcript: "talks/2023/gHUSoXJtatc.md"
+    abstract: |-
+      Commercialized open source has effectively supported authors while also maintaining the benefits that open principles have on the industry. By obtaining an adequate share of the value we create, we’ll be able to work on industry-changing projects we’re passionate about for years to come.
+      
+      Yet, achieving success in this domain is not without its challenges. We must be willing to learn, experiment, and overcome obstacles along the way. In this talk, @evil.martians CEO Irina Nazarova will unveil her insights on navigating this journey, harnessing the power of Rails at every stage.
+      
+      Links:
+  - id: "wV1Yva-Dp4Y"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Brian Scalan - Monolith-ifying perfectly good microservices - Rails World 2023"
+    speakers: []
+    duration: "29:40"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2023/wV1Yva-Dp4Y.md"
+    abstract: |-
+      Many conference talks have been created from engineers splitting services out of dusty old monolith apps. However, @Fin-Customer-Agent did the exact opposite - they moved multiple services back into their monolith and got huge productivity and reliability wins, allowing them to ship better features to their customers.
+      
+      Senior Principal Systems Engineer Brian Scanlan covers the reasons why these services existed in the first place, why they felt the need to move them into their monolith, whether the moves back into the monolith were successful and what they learned along the way, including which parts of Ruby on Rails helped or hindered them!
+  - id: "hAq05KSra2g"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Joe Masilotti - Just enough Turbo Native to be dangerous - Rails World 2023"
+    speakers: ["Joe Masilotti"]
+    duration: "27:49"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["hotwire"]
+    status: "todo"
+    transcript: "talks/2023/hAq05KSra2g.md"
+    abstract: |-
+      Turbo Native gives Rails developers superpowers, enabling us to launch low maintenance but high-fidelity hybrid apps across multiple platforms. All while keeping the core business logic where it matters - in the Ruby code running on the server.
+      
+      @joemasilotti, ‘The Turbo Native guy’ will walk you through how to build a Turbo Native iOS app from scratch along with the benefits and pain points that come with it. You’ll dive into ways to make the app feel more native, and how to integrate with native Swift SDKs, and more.
+      
+      Slides available at:
+  - id: "GrHpop5HtxM"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Vladimir Dementyev - Untangling cables and demystifying twisted transistors - Rails World 2023"
+    speakers: ["Vladimir Dementyev"]
+    duration: "36:46"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2023/GrHpop5HtxM.md"
+    abstract: |-
+      More and more Rails applications adopt real-time features, and it’s not surprising - Action Cable and Hotwire brought development experience to the next level regarding dealing with WebSockets. You need zero knowledge of the underlying tech to start crafting a new masterpiece of web art.
+      
+      However, you will need this knowledge later to deal with ever-sophisticated feature requirements and security and scalability concerns. @evil.martians Cable Engineer Vladimir Dementyev helps you understand Rails’ real-time component, Action Cable so you can work with it efficiently and confidently.
+      
+      Slides available at:
+  - id: "Dj8VGizRT6E"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Jason Charnes - Don't Call It a Comeback - Rails World 2023"
+    speakers: ["Jason Charnes"]
+    duration: "26:01"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2023/Dj8VGizRT6E.md"
+    abstract: |-
+      Jason Charnes, Staff Product Developer at Podia, encourages you to celebrate Rails and contribute to the movement. But don’t call it a comeback, because Rails never left.
+      
+      Slides available at:
+  - id: "F75k4Oc6g9Q"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Yaroslav Shmarov - Hotwire Cookbook: Common Uses, Essential Patterns & Best Practices  - Rails World"
+    speakers: ["Rails World"]
+    duration: "31:10"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["hotwire"]
+    status: "todo"
+    transcript: "talks/2023/F75k4Oc6g9Q.md"
+    abstract: |-
+      @SupeRails creator and Rails mentor Yaroslav Shmarov shares how some of the most common frontend problems can be solved with Hotwire.
+      
+      He covers:
+      - Pagination, search and filtering, modals, live updates, dynamic forms, inline editing, drag & drop, live previews, lazy loading & more
+      - How to achieve more by combining tools (Frames + Streams, StimulusJS, RequestJS, Kredis & more)
+      - What are the limits of Hotwire?
+      - How to write readable and maintainable Hotwire code
+      - Bad practices
+      
+      Slides available at:
+  - id: "RA_OCkcaOMU"
+    playlist: "rails-world-2023"
+    year: 2023
+    kind: "talk"
+    title: "Rails Luminary Award Winners - Rails World 2023"
+    speakers: []
+    duration: "7:55"
+    published: "2023-10-19"
+    segment: "Rails World 2023"
+    topics: ["rails-core"]
+    status: "todo"
+    transcript: "talks/2023/RA_OCkcaOMU.md"
+    abstract: |-
+      In 2023, the Rails Foundation launched the Rails Luminary Awards, a way to acknowledge people who’ve contributed to the Rails ecosystem and community with exceptional code, documentation, enthusiasm, or assistance, thereby helping others do more, learn more, or be inspired.
+      
+      The winners were announced at the first Rails World in Amsterdam, October 2023:
+      
+      Rails Core member Xavier Noria presented @GorailsTV founder Chris Oliver with the very first community-nominated Rails Luminary award for his inspiring dedication & outstanding contributions to the Rails community.

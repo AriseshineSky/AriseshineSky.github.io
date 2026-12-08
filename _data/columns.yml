@@ -29,6 +29,22 @@
     - { slug: rubyconf, title: RubyConf 演讲精读 }
     - { slug: platform-ops, title: 平台运维与治理 }
 
+# 1.5：插在 ruby（order 1）之后，不为此重排其它栏目
+- slug: rails-talks
+  title: Rails World 精读
+  icon: fas fa-microphone-lines
+  order: 1.5
+  blurb: 追踪 youtube.com/@railsofficial 的全部视频——四届 Rails World（2023–2026）、Rails in Focus、On Rails Podcast 与 Typecraft 教程。165 条全部登记元数据，已读的写上结论，已写的给精读链接；中文归纳 + 英文折叠对照，只保留对 Rails 开发者有结论的部分。
+  topics:
+    - { slug: rails-core, title: 框架与 Active Record }
+    - { slug: hotwire, title: Turbo 与前端 }
+    - { slug: runtime, title: Ruby 运行时与性能 }
+    - { slug: deployment, title: 部署、扩容与运维 }
+    - { slug: data, title: 数据库与查询 }
+    - { slug: quality, title: 测试、调试与安全 }
+    - { slug: ai, title: AI 与 agent 工具链 }
+    - { slug: ecosystem, title: gem、社区与维护 }
+
 - slug: c
   title: C 与内存
   icon: fas fa-microchip

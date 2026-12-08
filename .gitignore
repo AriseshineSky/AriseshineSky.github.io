@@ -45,3 +45,9 @@ assets/js/dist
 *.sw[po]
 *.log
 *~
+
+# rails_talks.rb 的抓取缓存（视频元数据）
+.cache
+
+# rails_talks.rb 的字幕工作副本（可再生，不进 git）
+talks
