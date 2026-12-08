@@ -409,6 +409,103 @@ for (i = 0; i < ISEQ_BODY(iseq)->iseq_size; /* */ ) {
 
 `rb_vm_insn_addr2insn` 靠一张 `encoded_insn_data` 哈希表（地址 → 指令元数据）反查（`iseq.c:4099-4110`）。这就是为什么 `RubyVM::InstructionSequence#to_a` 这种"冷路径"能拿到数字 opcode，而热路径完全不用数字。
 
+### 3.2.7 程序是怎么存的：宏观是树，微观是数组
+
+先给结论，四种视图各是什么形状：
+
+| 视图 | 形状 | 节点之间怎么连 | 代码序列长什么样 |
+|---|---|---|---|
+| AST | 树 | `node->child` 指针 | 没有（纯语法结构） |
+| 内存里的 ISeq | **树**（严格说是去重后的 DAG） | `parent_iseq`/`local_iseq` 指针、`TS_ISEQ` 操作数、`catch_table[i].iseq` | 每个节点一条**扁平 `VALUE[]`** |
+| `RubyVM::InstructionSequence#to_a` | 嵌套数组（树） | 子 iseq 直接嵌在父数组的第 12/13 项里 | 每层一个扁平 insns 数组 |
+| `to_binary`（`YARB`） | 扁平 arena + 索引 | `parent_iseq_index`、catch 表的 `iseq_index` | `bytecode_offset` + `bytecode_size` 指向一块连续字节 |
+
+#### ① ISeq 树
+
+实测 `def outer; 3.times { |i| i + 1 }; rescue; nil; end` 的节点关系：
+
+```text
+<compiled> (type=top)
+└── outer (type=method)               ← definemethod 的 ISEQ 操作数
+    ├── rescue in outer (type=rescue) ← catch_table[0].iseq
+    └── block in outer (type=block)   ← send 的 blockiseq 操作数
+```
+
+注意这棵树**没有显式的 children 数组**。`each_child` 是遍历指令流找 `TS_ISEQ` 操作数，再把 catch 表里的续体加进来（`iseq.c:3229-3273`）：
+
+```c
+/* iseq.c:3251-3272（节选） */
+for (i = 0; i < body->iseq_size;) {
+    VALUE insn = code[i];
+    int len = insn_len(insn);
+    const char *types = insn_op_types(insn);
+    for (j = 0; types[j]; j++) {
+        switch (types[j]) {
+          case TS_ISEQ:
+            child = (const rb_iseq_t *)code[i + j + 1];  /* 子 iseq 指针 */
+            ...
+        }
+    }
+    i += len;                                            /* 按宽度跳整条指令 */
+}
+```
+
+#### ② 一个节点内部：扁平数组
+
+```text
+rb_iseq_t (T_IMEMO)
+└── body: rb_iseq_constant_body
+    ├── iseq_encoded: VALUE* ──┐   （iseq_size 个字）
+    │                          ▼
+    │   [ getlocal_WC_0 | 3 ][ putobject | 3 ][ send | →CALL_DATA | →block iseq ][ leave ]
+    │      opcode│操作数        opcode│操作数      opcode│指针操作数…
+    ├── local_table: ID[]                     （a@0 这类名字）
+    ├── insns_info + positions                （行号/事件）
+    ├── catch_table → [ rescue: iseq=子节点, start, end, cont, sp ]
+    └── parent_iseq / local_iseq / mandatory_only_iseq → 其它节点
+```
+
+运行期这张表的 **opcode 槽**已经被换成 label 地址（§3.2.6），操作数仍在原位——"数组"这个形状在运行期不变，变的只是第 0 个字的含义。
+
+#### ③ `to_a`：树形视图（嵌套数组）
+
+```text
+[ "YARVInstructionSequence/SimpleDataFormat", 4, 1, 1,
+  {arg_size:, local_size:, stack_max:, …},      # 4  misc
+  "outer", path, abs_path, first_lineno,        # 5-8
+  :method,                                      # 9  type
+  [...],                                        # 10 locals
+  {},                                           # 11 params
+  [ [:rescue, <子 iseq 的完整嵌套数组>, …] ],   # 12 catch_table —— 嵌套
+  [ <pos>, :RUBY_EVENT_LINE,
+    [:send, {mid: :times, …}, <子 iseq 嵌套数组>], … ]   # 13 insns —— 嵌套
+]
+```
+
+子 iseq 在 `TS_ISEQ` 操作数（`iseq.c:3669`）和 catch 表（`:3785`）两个地方被递归序列化成**嵌套数组**，所以 `to_a` 是"每层扁平、层与层嵌套"。
+
+#### ④ `to_binary`（`YARB`）：扁平 arena + 索引
+
+```text
+YARB header (magic/version/iseq_list_offset/size/object_list_offset…)
+├── iseq_list: [ off0, off1, off2, … ]            ← 偏移数组，不是指针
+├── iseq #0:  parent_index=-1, local_index=0, bytecode_offset, bytecode_size, …
+├── iseq #1:  parent_index=0,  …                  ← 例如 "outer"
+├── iseq #k:  parent_index=1,  …                  ← 例如 "block in outer"
+├── iseq #m:  parent_index=1,  …                  ← 例如 "rescue in outer"
+└── object table: 常量/字符串/符号（去重）
+```
+
+文件里不能存指针，所以全部写成整数下标：`parent_iseq`/`local_iseq`/`mandatory_only_iseq` 是索引（`compile.c:13970-13975`），catch 表存 `iseq_index`（`:13705`），`iseq_list` 本身是一串 offset（`:14357`）；装载时按 `aux.loader.index` 反查（`:15213`）。序列化还会用 `iseq_table` 去重（`compile.c:13048`），所以严格说内存里的结构是**去重后的 DAG**，只是父指针让它看起来像树。另外 `iseq_list` 的顺序由 `st_table` 迭代决定，**不保证**与源码/发现顺序一致——图里的 `#k`/`#m` 只是示意。
+
+#### 为什么是"树 + 数组"，而不是"字节码树"
+
+- **GC 能扫**：只有 `VALUE[]` 里少数槽是对象，`mark_bits` 把它们标出来（`iseq.c:389-400`），GC 按位扫，不需要理解指令语义；
+- **派发快**：`pc` 每次只加 `width`，指令与操作数在同一块内存里，缓存友好；
+- **序列化能去重**：`iseq_table` 按对象指针去重，同一个子 iseq 只存一份；真做成"指令树"的话，共享与增量加载都会难做。
+
+代价是结构信息在编译期就丢了：`if`/`while`/`case` 只剩 `jump`/`branchif`/`opt_case_dispatch` 的偏移，**无法从字节码还原出 AST**——这是 `to_a` 不能当反编译器用的根本原因。
+
 ---
 
 ## 3.3 指令从哪来：`insns.def` → `insns2vm.rb` → `vm.inc`
@@ -1103,7 +1200,7 @@ rb_vm_insn_addr2opcode(const void *addr)
 
 ## 3.9 把 iseq 存起来：`YARB` 二进制（4.1.0dev 的头部）
 
-`RubyVM::InstructionSequence#to_binary` 把 iseq 树序列化成一段可缓存、可 mmap 的字节流，`load_from_binary` 再还原。字段语义与"没有 verifier、只能加载自己的缓存"这两点在[第 2 章 §6](./02-lex-parse-iseq.md) 已经讲过，这里只补 4.1.0dev 的头部与版本差异。格式头在 `compile.c:12839-12856`：
+`RubyVM::InstructionSequence#to_binary` 把 iseq 树序列化成一段可缓存、可 mmap 的字节流，`load_from_binary` 再还原。字段语义与"没有 verifier、只能加载自己的缓存"这两点在[第 2 章 §6](./02-lex-parse-iseq.md) 已经讲过；内存/序列化四种视图的对照见 §3.2.7。这里只补 4.1.0dev 的头部与版本差异。格式头在 `compile.c:12839-12856`：
 
 ```c
 /* compile.c:12839-12856 */
@@ -1226,6 +1323,7 @@ sum(0)  = 0
 8. **`opt_*` 失败时回退很便宜**：`CALL_SIMPLE_METHOD()` 把 PC 退回指令头，直接跳进 `opt_send_without_block`，共享同一份 CALL_DATA。
 9. **元数据三件套**：`local_table`（名字）、`insns_info`+`positions`（行号/事件）、`catch_table`（异常/跳转落点）；`leave` 每次都会检查 sp 一致性（`OPT_CHECKED_RUN`）。
 10. **JIT 不改字节码，改的是派发目标**：trace/zjit 变体各占 opcode 空间的一段，`addr2opcode` 才能区分；`YARB` 二进制只存代码，不存缓存状态。
+11. **存储形状是"树 + 数组"**：ISeq 节点靠 `parent_iseq`/`TS_ISEQ`/catch 表连成树，每个节点内部是扁平 `VALUE[]`；`to_a` 展开成嵌套数组，`YARB` 压成"偏移数组 + 索引"（§3.2.7）。
 
 ## 自测
 
@@ -1237,6 +1335,8 @@ sum(0)  = 0
 6. `rescue` 的保护区间判定为什么是 `start < epc && end >= epc`，而不是 `start <= epc && epc < end`？（见 §3.7.3。）
 7. `to_a` 里的 `[:getlocal_WC_0, 3]` 的 `3` 与反汇编的 `a@0` 是什么关系？（见 §3.6.7、§3.2.5。）
 8. `VM_INSTRUCTION_SIZE`（259）与 `VM_BARE_INSTRUCTION_SIZE`（113）差在哪？（见 §3.8。）
+9. 为什么说 ISeq 既是树又是数组？`each_child` 在没有 children 数组的情况下怎么找到子节点？（见 §3.2.7。）
+10. `to_a` 与 `to_binary` 分别把子 iseq 放在哪：嵌套数组还是索引？（见 §3.2.7。）
 
 ## 延伸
 

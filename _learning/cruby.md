@@ -19,7 +19,7 @@ blurb: 读 CRuby 源码的中文笔记，与 mruby 专栏互补：看 CRuby 在�
 
 1. [Ruby::Box 如何实现命名空间隔离](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/cruby-notes/01-box.md) — `rb_classext_t.box`、`box_classext_tbl` 写时复制、`def->box` 与 `current_box_on_cfp`、常量/方法缓存失效、per-box 全局变量与 require、原生扩展每 box 拷贝、代价清单
 2. [从源码到字节码：Prism → AST → ISeq，以及它和 ELF 的根本差别](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/cruby-notes/02-lex-parse-iseq.md) — 换行是 token、Prism AST 的 location 与错误恢复、两条前端、AST→ISeq 节点映射与事件位、`to_a` 十四字段、`YARB` 头与版本校验、无 verifier 的风险、ELF 段表/`.bss`/`ld.so`/重定位逐项对照与两份 `/proc/pid/maps` 实测
-3. [YARV 字节码：指令流、操作数与 dispatch 循环](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/cruby-notes/03-bytecode.md) — `iseq_encoded` 的 `[opcode][操作数…]` 布局与宽度表、局部变量下标为什么是 `k+3`、`insns.def` → `vm.inc`/`insns_info.inc`/`vmtc.inc` 的生成、Prism 链表到字节码的编码与五道编译期优化（可逐个关掉验证）、`IC`/`IVC`/`CALL_DATA` 与 ci 位域打包、`vm_exec_core` 的 direct-threaded 派发与 `opt_plus` 的 PC 回退、行号/`catch_table`、trace/ZJIT 变体、`YARB` 头部版本，附 228 行可跑的迷你 YARV
+3. [YARV 字节码：指令流、操作数与 dispatch 循环](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/cruby-notes/03-bytecode.md) — 程序存储形状（ISeq 树 vs 扁平 `VALUE[]`，`to_a` 嵌套 vs `YARB` 索引）、`iseq_encoded` 的 `[opcode][操作数…]` 布局与宽度表、局部变量下标为什么是 `k+3`、`insns.def` → `vm.inc`/`insns_info.inc`/`vmtc.inc` 的生成、Prism 链表到字节码的编码与五道编译期优化（可逐个关掉验证）、`IC`/`IVC`/`CALL_DATA` 与 ci 位域打包、`vm_exec_core` 的 direct-threaded 派发与 `opt_plus` 的 PC 回退、行号/`catch_table`、trace/ZJIT 变体、`YARB` 头部版本，附 228 行可跑的迷你 YARV
 4. [ISeq 的生命周期：C 层怎么分配、标记、释放这份字节码](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/cruby-notes/04-iseq-memory.md) — `rb_iseq_struct` 的三段布局、`iseq_alloc` 的 imemo+ZALLOC 两次分配、附属块清单与 `rb_iseq_free` 的逐项对称、`mark_bits` 位图（哪些字是对象引用）与四类内联缓存的标记差异、YJIT/`ISEQ_TRANSLATED` 的释放钩子、`memsize` 只算自己不算子 iseq（496+896=1392 实测）
 
 ## 推荐阅读顺序
@@ -47,6 +47,7 @@ blurb: 读 CRuby 源码的中文笔记，与 mruby 专栏互补：看 CRuby 在�
 - 跳转存相对偏移（基准是下一条指令），局部变量下标 = 序号 + 3（`ep[0]` 是 flags）
 - `getlocal_WC_0` / `putobject_INT2FIX_1_` 是编译期"操作数合一"的产物；关掉 `operands_unification` 就变回通用形式
 - `opt_plus` 快路径失败时把 PC 退回指令头，直接跳 `opt_send_without_block`，两者共享同一份 `CALL_DATA`
+- 程序存储是"树 + 数组"：ISeq 节点靠 `parent_iseq`/`TS_ISEQ`/catch 表连成树，节点内部是扁平 `VALUE[]`；`to_a` 展开为嵌套数组，`YARB` 压为偏移数组 + 索引
 
 ## 本机源码与构建
 
