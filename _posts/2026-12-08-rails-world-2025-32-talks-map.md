@@ -118,7 +118,7 @@ Rails World 2025 在阿姆斯特丹，官方说法是 800 多位开发者、62 �
 
 - **[The $1B Rails Startup](https://www.youtube.com/watch?v=Ur6HPg33dUc)**（Jack Sharkey，25:27）——Whop 四年处理 1B+ 美元、150k RPM、15 名工程师，一个 Rails 单体承载实时聊天、通知、支付、直播。他讲的是技术选择与招聘的相互塑造。
 - **[Startup Speed, Enterprise Scale](https://www.youtube.com/watch?v=YUaE4niST-k)**（Austin Story，32:50）——Doximity 用 Karafka 接 Kafka、用 Action Cable 做实时调试，自建 3,000 事件/秒的管道，替掉慢且贵的分析供应商，延迟从小时级降到秒级。
-- **[Teaching Rails with the Real Thing](https://www.youtube.com/watch?v=xIc99XOlxE4)**（Katarina Rossi，28:54）——Procore 的单体是世界最大级别之一，她设计并讲授了一门课，让 900 多名不同水平的工程师不再害怕它：用真实产品做教材，Rails 基础与领域知识同时上。
+- **[Teaching Rails with the Real Thing](https://www.youtube.com/watch?v=xIc99XOlxE4)**（Katarina Rossi，28:54）——Procore 的单体是世界最大级别之一，她设计并讲授了一门课，让 900 多名不同水平的工程师不再害怕它：用真实产品做教材，Rails 基础与领域知识同时上。**这门课的方法可以整段照搬**，我把四步流程（定成果 → 划技能等级 → Bloom 翻译成动词 → 逼出应用）和一天版裁剪重排进了[方法论精读](/posts/teaching-rails-with-the-real-thing/)。
 - **[Rails Under a Microscope](https://www.youtube.com/watch?v=Jv2N_A1OaHI)**（Snehal Ahire，26:53）——遗留 Rails 应用多数不需要重写，需要的是一套性能策略：内存膨胀、慢查询、Sidekiq 堆积，靠查询模式、缓存、索引、后台任务与数据结构解决。
 - **[Beyond the Basics: Advanced Rails Techniques](https://www.youtube.com/watch?v=lut2stH9-DI)**（Chris Oliver，26:55）——把应用围绕产品领域来塑形，并用"非常规"方式使用 Rails 自带工具。
 - **[Reading Rails 1.0 Source Code](https://www.youtube.com/watch?v=IaUXMYR5MRg)**（Masafumi Okura，30:57）——人类学式提问：20 年后 Rails 里还剩什么是"Rails"。他读 1.0 的源码找答案。
@@ -129,7 +129,7 @@ Rails World 2025 在阿姆斯特丹，官方说法是 800 多位开发者、62 �
 
 - **The $1B Rails Startup** (Jack Sharkey) — Whop: $1B+ processed in four years, 150k RPM, 15 engineers, one Rails monolith running chat, notifications, payments and live streaming.
 - **Startup Speed, Enterprise Scale** (Austin Story) — Doximity's Kafka (via Karafka) pipeline with Action Cable for live debugging handles 3,000 events/sec, replacing a slow vendor and cutting latency from hours to seconds.
-- **Teaching Rails with the Real Thing** (Katarina Rossi) — Procore's monolith is among the world's largest; her course taught 900+ engineers not to fear it by grounding Rails fundamentals in the actual product.
+- **Teaching Rails with the Real Thing** (Katarina Rossi) — Procore's monolith is among the world's largest; her course taught 900+ engineers not to fear it by grounding Rails fundamentals in the actual product. The method is copyable even when the course is not; I rearranged the four-step loop and a one-day cut into [the deep dive](/posts/teaching-rails-with-the-real-thing/).
 - **Rails Under a Microscope** (Snehal Ahire) — most legacy Rails apps don't need a rewrite, they need a performance strategy: memory bloat, slow queries, Sidekiq backlog, addressed through query patterns, caching, indexes, jobs and data structures.
 - **Advanced Rails Techniques** (Chris Oliver) — shaping an app around its product domain, and using Rails' own tools in unexpected ways.
 - **Reading Rails 1.0 Source Code** (Masafumi Okura) — an anthropological question: after 20 years, what still makes Rails *Rails*? Answered by reading the 1.0 source.

@@ -1600,8 +1600,9 @@ talks:
     published: "2025-09-15"
     segment: "Rails World 2025"
     topics: ["rails-core", "ecosystem"]
-    status: "read"
+    status: "post"
     transcript: "talks/2025/xIc99XOlxE4.md"
+    post: "/posts/teaching-rails-with-the-real-thing/"
     takeaway: "用真实产品做教材，900+ 工程师不怕巨型单体"
     abstract: |-
       At Procore, the Rails monolith is massive - among the largest in the world - and intimidating to newcomers. Katarina Rossi designed and taught a course that helped over 900 engineers of varying skill levels stop fearing it by teaching Rails and their monolith at the same time. Rather than using generic tutorials, they ground onboarding in the actual product new hires would eventually work on - layering Rails fundamentals with the domain-specific knowledge they really need. Learn how science, product context, and deep app knowledge can come together to make an onboarding course work, and how you can adapt it for your team.
