@@ -46,6 +46,22 @@
     - { slug: ai, title: AI 与 agent 工具链 }
     - { slug: ecosystem, title: gem、社区与维护 }
 
+# 2.5：Sidekiq 是 Rails 生态里最常用的后台作业框架，紧跟 ruby / rails-talks
+- slug: sidekiq
+  title: Sidekiq 从入门到精通
+  icon: fas fa-layer-group
+  order: 2.5
+  blurb: 八篇读通 Sidekiq 8.1：从第一个 Worker 到 client / Redis / server 三段架构、at-least-once 语义、Redis 里的五种数据结构、并发与 fetch、定时与中间件、信号与部署、内存与队列调优。每章对照官方 wiki（英文原文，钉访问日期）与本机 8.1.8 源码行号，Pro/Enterprise 单独给能力对照；中文正文，每节末附英文折叠块。
+  topics:
+    - { slug: basics, title: 入门与集成 }
+    - { slug: internals, title: 架构与源码 }
+    - { slug: reliability, title: 可靠性与重试 }
+    - { slug: redis, title: Redis 数据模型 }
+    - { slug: concurrency, title: 并发与吞吐 }
+    - { slug: scheduling, title: 定时与中间件 }
+    - { slug: operations, title: 运维与部署 }
+    - { slug: tuning, title: 调优与排错 }
+
 - slug: ai-foundations
   title: AI 与深度学习
   icon: fas fa-brain
