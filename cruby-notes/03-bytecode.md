@@ -1241,6 +1241,7 @@ sum(0)  = 0
 ## 延伸
 
 - **第 1 章**：[Ruby::Box 如何实现命名空间隔离](./01-box.md)——本章的 `CALL_DATA`、`cc` 与 `box` 的 `gccct` 缓存是同一套方法查找的两种入口。
+- **第 4 章**：[ISeq 的生命周期：C 层怎么分配、标记、释放](./04-iseq-memory.md)——本章讲"怎么跑"，那一章讲"归谁管"：body 的分配清单、`mark_bits` 位图、四类 IC 的标记差异、`rb_iseq_free` 的前置动作与 `memsize` 计量
 - **第 2 章**：[从源码到字节码：Prism → AST → ISeq](./02-lex-parse-iseq.md)——词法/AST/`to_a`/`YARB`/ELF 对照；本章默认你已经知道"一条源码最终会变成 ISeq 树"。
 - **ISEQ 的二进制格式**：`to_binary`/`load_from_binary` 的完整字段、`tool/iseq_binary_format.rb`，以及 bootsnap 如何利用它；本站导读 [bootsnap 启动优化](/posts/bootsnap-startup-optimization/)。
 - **YJIT/ZJIT 如何消费字节码**：`yjit/src/cruby_bindings.inc.rs` 里能看到 `insn_name`/`insn_len` 的 FFI 绑定，以及 ZJIT 如何把 bare 指令映射成自己的 HIR。
