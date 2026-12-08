@@ -34,7 +34,7 @@
   title: Rails World 精读
   icon: fas fa-microphone-lines
   order: 1.5
-  blurb: 追踪 youtube.com/@railsofficial 的全部视频——四届 Rails World（2023–2026）、Rails in Focus、On Rails Podcast 与 Typecraft 教程。165 条全部登记元数据，已读的写上结论，已写的给精读链接；中文归纳 + 英文折叠对照，只保留对 Rails 开发者有结论的部分。
+  blurb: 追踪 youtube.com/@railsofficial 的全部视频——四届 Rails World（2023–2026）、Rails in Focus、On Rails Podcast 与 Typecraft 教程。频道里每条视频都登记了元数据、所属播放列表与状态，已读的写结论，已写的给精读链接；中文归纳 + 英文折叠对照，只保留对 Rails 开发者有结论的部分。
   topics:
     - { slug: rails-core, title: 框架与 Active Record }
     - { slug: hotwire, title: Turbo 与前端 }

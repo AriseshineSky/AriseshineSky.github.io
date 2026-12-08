@@ -536,7 +536,7 @@ def yaml_inline(value)
   value.is_a?(String) ? yaml_str(value) : yaml_scalar(value)
 end
 
-TALK_KEY_ORDER = %w[id playlist year kind title speakers duration published segment topics
+TALK_KEY_ORDER = %w[id playlist also_in year kind title speakers duration published segment topics
                     status transcript post takeaway abstract].freeze
 
 # 多行字符串用块标量；双引号里塞裸换行会让 YAML 变脆
@@ -644,6 +644,15 @@ def cmd_sync(dry_run: false, describe: false)
     }
 
     videos.each_with_index do |v, idx|
+      # 同一视频可能同时挂在会议播放列表和播客里（例如 Rails World 的 panel
+      # 被 On Rails Podcast 收录）。以先爬到的为准（频道顺序里会议在前），
+      # 其它归属记进 also_in，既不丢信息也不重复统计。
+      if (first = out_talks.find { |t| t["id"] == v[:id] })
+        (first["also_in"] ||= []) << slug unless first["also_in"].to_a.include?(slug)
+        warn "  · 重复出现：#{v[:title][0, 50]}（#{slug}）"
+        next
+      end
+
       old = old_talks[v[:id]] || {}
       locked = old["speakers_locked"] == true
       # Describe.get 是 cache-first：命中缓存不访问网络，未命中才走 innertube

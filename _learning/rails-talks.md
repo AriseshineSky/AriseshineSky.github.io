@@ -2,8 +2,15 @@
 title: Rails World 与 Rails 官方演讲
 icon: fas fa-microphone-lines
 order: 15
-blurb: 把 youtube.com/@railsofficial 上的全部演讲、播客与教程逐条追踪：四届 Rails World（2023–2026）、Rails in Focus、On Rails Podcast 与 Typecraft 教程。165 条全部登记元数据，已读的写上结论，已写的给精读链接；中文归纳 + 英文折叠对照，按"对 Rails 开发者意味着什么"取舍。
+blurb: 把 youtube.com/@railsofficial 上的全部演讲、播客与教程逐条追踪：四届 Rails World（2023–2026）、Rails in Focus、On Rails Podcast 与 Typecraft 教程。频道里每条视频都登记了元数据，已读的写上结论，已写的给精读链接；中文归纳 + 英文折叠对照，按"对 Rails 开发者意味着什么"取舍。
 ---
+
+{% assign data = site.data.rails_talks %}
+{% assign talks = data.talks %}
+{% assign posts_col = site.categories["rails-talks"] %}
+{% assign post_count = 0 %}
+{% if posts_col %}{% assign post_count = posts_col | size %}{% endif %}
+{% assign with_notes = talks | where_exp: "t", "t.post" %}
 
 <div class="text-muted" markdown="1">
 素材清单由 `ruby tools/rails_talks.rb sync` 维护，视频元数据（发布日期、时长、讲者、官方摘要）
@@ -13,7 +20,7 @@ blurb: 把 youtube.com/@railsofficial 上的全部演讲、播客与教程逐条
 
 ## 这个专栏怎么读
 
-Rails 官方频道的 165 条视频不是同一种材料，读法也不一样：
+Rails 官方频道的 {{ talks | size }} 条视频不是同一种材料，读法也不一样：
 
 1. **Rails World 的正式 talk**（119 场，2023–2026）——技术正文。每年一篇**年度合辑**按主题归并全部talk，讲清这一届在解决什么问题、哪些结论能直接落到代码里；技术密度高的几场另写**单篇精读**。
 2. **Rails in Focus**（4 集）——官方短视频，一集讲一个框架机制（Concerns、Error Reporter、Ruby LSP、Delegated Types），当作"官方视角的最小知识单元"。
@@ -23,7 +30,7 @@ Rails 官方频道的 165 条视频不是同一种材料，读法也不一样：
 <details markdown="1">
 <summary>English · How to read this column</summary>
 
-The 165 videos on the official Rails channel are not one kind of material:
+The {{ talks | size }} videos on the official Rails channel are not one kind of material:
 
 1. **Rails World talks** (119 sessions, 2023–2026) — the technical core. One **yearly roundup** per conference folds every talk into themes, explaining what the year was solving and which conclusions land in your code; the densest talks get **standalone deep dives**.
 2. **Rails in Focus** (4 episodes) — short official explainers, one framework mechanism each.
@@ -31,13 +38,6 @@ The 165 videos on the official Rails channel are not one kind of material:
 4. **Typecraft tutorials** (19 episodes) — onboarding path; registered here, not summarised unless a default changed.
 
 </details>
-
-{% assign data = site.data.rails_talks %}
-{% assign talks = data.talks %}
-{% assign posts_col = site.categories["rails-talks"] %}
-{% assign post_count = 0 %}
-{% if posts_col %}{% assign post_count = posts_col | size %}{% endif %}
-{% assign with_notes = talks | where_exp: "t", "t.post" %}
 
 ## 覆盖情况
 
