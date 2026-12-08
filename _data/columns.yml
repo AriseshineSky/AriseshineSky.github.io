@@ -107,6 +107,7 @@
     - { slug: design-patterns, title: 设计模式 }
     - { slug: process, title: 工程流程 }
     - { slug: language-design, title: 语言实现对比 }
+    - { slug: scaling, title: 规模化与多租户架构 }
 
 - slug: tooling
   title: 工具链与环境
