@@ -42,6 +42,7 @@
     - { slug: deployment, title: 部署、扩容与运维 }
     - { slug: data, title: 数据库与查询 }
     - { slug: quality, title: 测试、调试与安全 }
+    - { slug: onboarding, title: 团队、onboarding 与教学 }
     - { slug: ai, title: AI 与 agent 工具链 }
     - { slug: ecosystem, title: gem、社区与维护 }
 
