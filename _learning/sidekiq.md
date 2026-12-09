@@ -1,7 +1,7 @@
 ---
 title: Sidekiq 从入门到精通
 icon: fas fa-layer-group
-blurb: 八篇读通 Sidekiq 8.1：client / Redis / server 三段架构、at-least-once 语义、五种 Redis 数据结构、并发与 fetch、定时与中间件、信号与部署、内存与队列调优。中文正文 + 英文折叠对照，每一条默认值都能回查到官方 wiki 或本机 8.1.8 源码。
+blurb: 九篇读通 Sidekiq 8.1：client / Redis / server 三段架构、at-least-once 语义、五种 Redis 数据结构、并发与 fetch、定时与中间件、信号与部署、内存与队列调优。中文正文 + 英文折叠对照，每一条默认值都能回查到官方 wiki 或本机 8.1.8 源码。
 order: 19
 group: rails
 ---
@@ -48,6 +48,11 @@ wiki 没有版本号，所以日期就是它的版本。会话中提到的 8.0 �
    三种病（队列延迟 / 单作业慢 / 进程本身）的分诊表、RSS 只涨不降的分配器解释、
    升级到 8 的检查清单、调试工具箱，以及 Batches / Rate Limiting / Unique / Expiring 的买与不买
 
+9. [进程的内存账：一次 boot、四份副本，和三种省法](/posts/sidekiq-process-memory/) —
+   用 `smaps_rollup` 量「独立 exec 338 MB vs fork 共享 71 MB」、第一次 GC 把 ΣPss 从 67 MB 抬到 234 MB、
+   50 个线程的 947 MB 虚拟内存；再给少副本 / 少加载（含 `-r FILE` 轻启动）/ 不另起进程（Embedded）
+   三条路，附横向对照（JVM / Go / BEAM / Node / Python / PHP）与可跑的测量脚本
+
 ## 怎么读
 
 - **只想知道怎么用**：第 1 + 6 章，其余当字典。
@@ -63,3 +68,4 @@ wiki 没有版本号，所以日期就是它的版本。会话中提到的 8.0 �
 | 语义 | [Error Handling](https://github.com/sidekiq/sidekiq/wiki/Error-Handling) · [Job Format](https://github.com/sidekiq/sidekiq/wiki/Job-Format) · [Reliability](https://github.com/sidekiq/sidekiq/wiki/Reliability) |
 | 运维 | [Signals](https://github.com/sidekiq/sidekiq/wiki/Signals) · [Deployment](https://github.com/sidekiq/sidekiq/wiki/Deployment) · [Monitoring](https://github.com/sidekiq/sidekiq/wiki/Monitoring) · [Metrics](https://github.com/sidekiq/sidekiq/wiki/Metrics) · [Problems and Troubleshooting](https://github.com/sidekiq/sidekiq/wiki/Problems-and-Troubleshooting) |
 | 源码 | 本机 `gem unpack sidekiq-8.1.8`（`lib/sidekiq/*.rb`），行号以 8.1.8 为准 |
+| 实测 | [`sidekiq-notes/lab/boot_lab/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/sidekiq-notes/lab/boot_lab)：一个最小 Rails 应用 + `measure.rb` / `cow_lab.rb` / `exec_vs_fork.rb` |
