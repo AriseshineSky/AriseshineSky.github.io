@@ -74,11 +74,67 @@ timer(每 100ms) → 给持锁线程发信号 → 置 interrupt_flag
 这解释了一个常见现象：**循环里没有方法调用，但每轮都有回边，所以两个线程照样交替推进**——
 交错发生在"两条 Ruby 语句之间"，而不是语句内部。
 
+### C 层面：GVL 交接到底怎么实现
+
+"睡在条件变量上"这句话要落到代码上，得先纠正一个直觉：**CRuby 没有一把叫 GVL 的互斥锁**。
+4.x 里"谁有权执行 Ruby 代码"由每个 ractor 的调度器结构表示（`thread_sched.h:181`）：
+
+```c
+struct rb_thread_sched {
+    rb_nativethread_lock_t lock_;              // 保护下面所有字段
+    struct rb_thread_struct *running;          // 持有执行权的线程（≈ GVL 持有者）
+    struct rb_thread_struct *runnable_hot_th;  // 刚跑过的线程，可被优先唤醒
+    struct ccan_list_head readyq;              // 可运行队列
+    bool enable_mn_threads;                    // M:N 模式开关
+};
+```
+
+**`sched->running == th` 就等价于"th 持有 GVL"**。所以"拿锁/放锁"其实是"在 `lock_` 保护下
+把 `running` 换成自己/别人"。
+
+**等待端**（`thread_sched.c:766` 起，`thread_sched_wait_running_turn()` 节选）：
+
+```c
+while ((next_th = sched->running) != th) {          // ← 虚假唤醒在这里被消化
+    if (th_has_dedicated_nt(th)) {                  // 有专属原生线程（默认 1:1）
+        thread_sched_set_unlocked(sched, th);        // 放掉 lock_
+        rb_native_cond_wait(&th->nt->readyq, &sched->lock_);   // ← 真正睡下去
+        thread_sched_set_locked(sched, th);          // 醒来后重新持有 lock_
+    }
+    else {
+        coroutine_transfer0(th->sched.context, nt->nt_context, false);  // M:N：纯用户态栈切换
+    }
+}
+```
+
+**唤醒端**（`thread_sched_wakeup_next_thread()`）：从 `readyq` 摘一个 → `thread_sched_set_running()`
+（即交 GVL）→ `thread_sched_wakeup_running_thread()` → `rb_native_cond_signal()`。
+用的是 **`signal`（唤醒一个）而不是 `broadcast`**，所以没有惊群；`broadcast` 只用于 Ractor barrier、
+关机这类"全体放行"的场合。底层原语就是 pthread（`thread_pthread.c:213/237`），Linux 上由 glibc
+用 **futex** 实现——一次交接 ≈ 一次 `FUTEX_WAKE` + 一次 `FUTEX_WAIT`：
+
+```c
+/* thread_pthread.c:213，注意要重试 EAGAIN */
+void rb_native_cond_signal(rb_nativethread_cond_t *cond) {
+    int r;
+    do { r = pthread_cond_signal(cond); } while (r == EAGAIN);
+    if (r != 0) rb_bug_errno("pthread_cond_signal", r);
+}
+```
+
+还有两个细节：
+
+- **定时器不抢锁**：它只给持锁线程置中断标志，真正的换手发生在该线程下一个检查点（见上一节）；
+- **`runnable_hot_th`**：刚跑过的线程可被优先唤醒"抢回"执行权，减少多核上的核间迁移。
+
+**实测**（`strace -f -c -e trace=futex`）：两个 CPU 密集线程跑约 2.4 s 的工作，全程只有 **57 次
+futex 调用**（≈28 次交接，对应 100 ms 量子）——没有自旋，没有惊群。
+
 ### 交接贵不贵：实测切换率与浪费排序
 
-等待 GVL 的线程**睡在条件变量上，不自旋**（`rb_native_cond_wait`，`thread_pthread.c:237`；
-调度器在 `thread_sched.c:794` 挂起等待者）。所以"OS 把 CPU 给了某个线程、它发现没锁"最坏只是
-**一次唤醒 + 一次立刻入睡**，不会烧 CPU。实测（统计 `/proc/self/task/*/status` 的切换数）：
+机制在上节已经看过：等待者睡在条件变量上、不自旋，唤醒只 `signal` 一个线程。所以"OS 把 CPU
+给了一个拿不到 GVL 的线程"最坏只是**一次唤醒 + 一次立刻入睡**，不会烧 CPU。
+实测（统计 `/proc/self/task/*/status` 的切换数）：
 
 | 场景 | 墙钟 | 上下文切换 | 折算 |
 | --- | --- | --- | --- |
