@@ -127,6 +127,177 @@ RubyGems, Bundler, mirrors and CDNs — protocol-level hardening rather than ano
 | 想验证"我装的是不是 lockfile 里的" | 检查 `Gemfile.lock` 的 `CHECKSUMS` 段；`bundle install` 会用它校验 |
 | 想提前适配冷却 | 关注 `bundle config` / `Gemfile` 里的版本约束写法；对安全修复保留"立即升级"的路径 |
 
+## 六、实验：在真机上把整个流程走一遍（约 10 分钟）
+
+下面每个数字都是本机跑出来的（`bundler 4.0.6`、2026-12-09）。**实验只读 RubyGems，唯一的写入是
+临时目录与本机缓存**，不会改动任何项目。
+
+### 实验 0：准备一个隔离的实验目录
+
+```bash
+mkdir -p /tmp/ci-lab && cd /tmp/ci-lab
+cat > Gemfile <<'RB'
+source "https://rubygems.org"
+gem "rack", "~> 3.1"
+gem "sinatra"
+RB
+# 关键：把 bundler 的用户级缓存指到实验目录，方便观察冷/热两种状态
+export BUNDLE_USER_CACHE=/tmp/ci-lab/cache
+```
+
+### 实验 1：三个端点的大小与 ETag
+
+```bash
+for u in versions names info/rack; do
+  printf '%-10s ' "$u"
+  curl -sI "https://index.rubygems.org/$u" |
+    tr -d '\r' | awk 'tolower($1)~/^(http|content-length|etag):/{printf "%s ", $0} END{print ""}'
+done
+```
+
+本机结果：
+
+| 端点 | 大小 | ETag |
+| --- | --- | --- |
+| `/versions` | **24 381 298 B ≈ 24 MB** | `"931a546f…"` |
+| `/names` | 2 869 567 B ≈ 2.9 MB | `"ac08860a…"` |
+| `/info/rack` | 23 159 B | `"842211a0b65af82e789354b6cfaac542"` |
+
+**读法**：为什么 bundler 不能每次拉 `/versions`？因为它是 **24 MB**，而单个 gem 的 `/info` 只有
+23 KB。所以"解析"的成本取决于要拉多少个 `/info`，不是 gem 总数。
+
+### 实验 2：增量——304 与 206
+
+```bash
+ETAG=$(curl -sI https://index.rubygems.org/versions | tr -d '\r' | awk 'tolower($1)=="etag:"{print $2}')
+
+# ① 条件请求：内容没变就不传
+curl -s -o /dev/null -w 'conditional: %{http_code} %{size_download}B\n' \
+  -H "If-None-Match: $ETAG" https://index.rubygems.org/versions
+
+# ② Range 请求：只要尾部的新增字节
+curl -s -o /tmp/tail.bin -w 'range: %{http_code} %{size_download}B\n' \
+  -r 24381000- https://index.rubygems.org/versions
+```
+
+本机结果：
+
+```text
+conditional: 304 0B        ← 0 字节
+range:       206 375B      ← 只回尾部 375 字节
+```
+
+这就是"第二次 `bundle install` 很快"的机制：**304 不传，206 只传增量**，本地 append。
+
+### 实验 3：看清文件格式（三个端点各一行）
+
+```bash
+cd cache/compact_index/*/          # 本机缓存里的副本
+head -1 versions                   # 文件头
+grep -m1 '^rack ' versions         # 某个 gem 的一行
+head -3 info/rack                  # 该 gem 的依赖与 checksum
+cat versions.etag                  # 下次条件请求要用的 etag
+```
+
+```text
+created_at: 2026-12-01T00:00:04Z                      ← versions 第一行是时间戳
+rack 1.0.0,0.1.0,…,3.1.24,2.2.26 842211a0b65af82e789354b6cfaac542   ← 名字 + 版本列表 + info checksum
+1.0.0 |checksum:…,created_at:2009-07-25T18:02:12Z     ← info 每行：版本 | 依赖, checksum, ruby 约束
+0.1.0 |checksum:…,ruby:> 0.0.0,created_at:…
+73e2c744c00586c84f93f5f7017e539b                      ← 本地存的 etag（32 字节）
+```
+
+**一个可以自己验证的等式**：`/versions` 里 `rack` 行尾的 info checksum，**等于** `/info/rack`
+的 ETag，也等于该文件的 MD5。这正是"bundler 只凭一个 32 字节的 checksum 就知道要不要重取
+`/info/rack`"的实现依据：
+
+```bash
+curl -sI https://index.rubygems.org/info/rack | tr -d '\r' | awk 'tolower($1)=="etag:"{print $2}'
+md5sum cache/compact_index/*/info/rack
+```
+
+### 实验 4：本机缓存长什么样
+
+```bash
+find cache/compact_index -maxdepth 3 -type d
+ls -l cache/compact_index/*/versions cache/compact_index/*/versions.etag
+ls cache/compact_index/*/info | wc -l
+```
+
+```text
+cache/compact_index/rubygems.org.443.29b0360b937aa4d161703e6160654e47/
+├── versions            24 381 375 B    ← 全量副本（≈ 远端 24 MB）
+├── versions.etag       32 B            ← 下次 If-None-Match
+├── info/               19 个文件       ← 只拉了本次解析用到的 gem
+├── info-etags/                        ← 每个 info 的 etag
+└── info-special-characters
+```
+
+**关键观察**：`versions` 是**全量**，`info/` 是**按需**——19 个文件对应这次安装真正解析到的
+gem，而不是 20 万个。
+
+### 实验 5：冷 vs 热（同一台机器，只差缓存）
+
+```bash
+# 冷：清掉实验缓存
+rm -rf /tmp/ci-lab/cache /tmp/ci-lab/vendor
+time BUNDLE_PATH=vendor bundle install --quiet
+
+# 热：保留 compact index，只删已安装的 gem
+rm -rf /tmp/ci-lab/vendor
+time BUNDLE_PATH=vendor bundle install --quiet
+```
+
+本机结果：
+
+| 状态 | 耗时 | cache 大小 |
+| --- | --- | --- |
+| 冷（首次，拉全量 `/versions`） | **1616 ms** | 24 MB |
+| 热（只走条件请求 + 增量） | **978 ms** | 24 MB |
+
+**注意**：热缓存并不会让 `versions` 变小（它仍是 24 MB 的本地副本），省的是**传输字节**与
+**解析等待**。这也是"给 CI 缓存 `~/.bundle/cache` 而不是只缓存 `vendor/bundle`"的理由。
+
+### 实验 6：checksum 闭环（三元一致）
+
+```bash
+# 1) lockfile 里记录的 sha256
+awk '/^  rack \(3.2.9\)/{print $3}' Gemfile.lock
+
+# 2) compact index /info 里的 checksum
+awk -F'|' '$1 ~ /^3\.2\.9 /{print $2}' cache/compact_index/*/info/rack | tr ',' '\n' | awk -F: '/checksum/{print $2}'
+
+# 3) 实际下载的 .gem 的 sha256
+gem fetch rack -v 3.2.9 && sha256sum rack-3.2.9.gem
+```
+
+本机三个值**完全相同**（64 位 hex）：
+
+```text
+lockfile CHECKSUMS == /info 的 checksum == rack-3.2.9.gem 的 sha256   ✅
+```
+
+这意味着：**只要 lockfile 不被改，装上的 gem 与 compact index 声明的字节就是同一份**。
+
+### 实验 7：什么情况下会退化成慢路径
+
+| 操作 | 预期现象 | 为什么 |
+| --- | --- | --- |
+| `rm -rf ~/.bundle/cache/compact_index` 后再 install | 慢一次，重新拉 24 MB | 没有本地副本可 append |
+| 用不提供 compact index 的私有源 | 解析变慢、日志出现 gemspec 拉取 | 退化成"每个 gem 拉 gemspec" |
+| `bundle install --local` 且 gem 未缓存 | 直接失败 | 离线只能靠本地 gem 缓存 |
+| 频繁切 Ruby/bundler 版本 | 缓存目录 hash 变化 → 重新拉 | 目录名含 `rubygems.org.443.<hash>` |
+
+### 预期结果对照表（跑完自查）
+
+| 你应该看到 | 如果没看到 |
+| --- | --- |
+| `/versions` ≈ 24 MB，`/info/<gem>` 几十 KB | 可能被镜像/代理改写了响应 |
+| 条件请求返回 **304**、`Range` 返回 **206** | 中途代理剥掉了 ETag 或 Range |
+| `versions` 首行是 `created_at:` | 你打开的不是 compact index 文件 |
+| `versions` 行尾 checksum == `/info` 的 ETag | 缓存文件被截断/拼接错了 |
+| 冷/热两次 install 有明显差值 | 你的 CI 可能每次都清缓存，等于永远冷启动 |
+
 ## 自测
 
 1. 为什么 `/versions` 可以用 ETag + append 的方式增量更新，而 `/info/<gem>` 不行？
