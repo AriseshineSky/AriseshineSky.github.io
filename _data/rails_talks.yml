@@ -155,7 +155,7 @@ talks:
     duration: "1:23:14"
     published: "2026-08-04"
     segment: "On Rails Podcast"
-    topics: ["runtime"]
+    topics: ["runtime", "gems"]
     status: "todo"
     transcript: "talks/2026/pu403pB3Wh0.md"
     abstract: |-
@@ -610,7 +610,7 @@ talks:
     duration: "30:24"
     published: "2026-10-01"
     segment: "Rails World 2026"
-    topics: ["rails-core"]
+    topics: ["rails-core", "gems"]
     status: "post"
     transcript: "talks/2026/REtfdqtW3PY.md"
     post: "/posts/herb-rails-8-2-erb-compiler/"
@@ -645,7 +645,7 @@ talks:
     duration: "25:08"
     published: "2026-10-01"
     segment: "Rails World 2026"
-    topics: ["data", "ecosystem"]
+    topics: ["data", "ecosystem", "gems"]
     status: "post"
     post: "/posts/rubygems-compact-index/"
     transcript: "talks/2026/Z9XUvK8Sr5c.md"
@@ -1544,7 +1544,7 @@ talks:
     duration: "28:42"
     published: "2025-09-15"
     segment: "Rails World 2025"
-    topics: ["rails-core"]
+    topics: ["rails-core", "gems"]
     status: "post"
     post: "/posts/reactionview-erb-engine/"
     transcript: "talks/2025/su8CJeVRYps.md"
@@ -2780,7 +2780,7 @@ talks:
     duration: "30:36"
     published: "2023-10-19"
     segment: "Rails World 2023"
-    topics: ["rails-core"]
+    topics: ["rails-core", "gems"]
     status: "todo"
     transcript: "talks/2023/kaRhg3QDzFY.md"
     abstract: |-
