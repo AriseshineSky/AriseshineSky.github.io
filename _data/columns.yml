@@ -15,6 +15,7 @@
     - { slug: gc, title: GC 与内存管理 }
     - { slug: debugging, title: 调试 }
     - { slug: security, title: 安全与漏洞 }
+    - { slug: performance, title: 性能与测量 }
     - { slug: ecosystem, title: 文档与生态 }
 
 - slug: rubycentral
