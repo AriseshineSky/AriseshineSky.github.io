@@ -113,3 +113,23 @@ The column stays exhaustive because the mechanical parts are scripted; humans on
 - [Turbo 学习笔记](/learning/turbo/) —— Hotwire 演讲的源码级对照。
 - [CRuby 实现](/learning/cruby/) 与 [Ruby GC](/learning/ruby-gc/) —— Ractor、GC、JIT 类演讲的底层。
 - [Ruby Central 精读](/learning/rubycentral/) —— 同一生态的另一侧：RubyGems/Bundler 发布与供应链安全。
+
+## 站外相关 talk（人工维护）
+
+Rails 官方频道之外、但和 Bundler / RubyGems 直接相关的演讲。这部分**不在 sync 的抓取范围**里，
+所以单独放在 `_data/external_talks.yml`（不会被 `rails_talks.rb sync` 覆盖）。
+
+{% assign ext = site.data.external_talks | sort: "year" | reverse %}
+| 年 | 场合 | 讲者 | 标题 | 主题 | 结论 | 链接 |
+| --- | --- | --- | --- | --- | --- | --- |
+{% for t in ext %}| {{ t.year }} | {{ t.conference }} | {{ t.speakers | join: ", " }} | {% if t.post %}[{{ t.title }}]({{ t.post | relative_url }}){% else %}{{ t.title }}{% endif %} | {{ t.topic }} | {{ t.takeaway }} | {% if t.video %}[视频]({{ t.video }}) · {% endif %}[slides]({{ t.slides }}) |
+{% endfor %}
+
+<details markdown="1">
+<summary>English · talks outside the official channel</summary>
+
+Talks about Bundler/RubyGems that are not on the official Rails channel. They live in
+`_data/external_talks.yml` because `rails_talks.rb sync` rebuilds `_data/rails_talks.yml` from the
+channel and would drop hand-maintained rows; this list survives sync.
+
+</details>

@@ -646,7 +646,8 @@ talks:
     published: "2026-10-01"
     segment: "Rails World 2026"
     topics: ["data", "ecosystem"]
-    status: "read"
+    status: "post"
+    post: "/posts/rubygems-compact-index/"
     transcript: "talks/2026/Z9XUvK8Sr5c.md"
     takeaway: "compact index 的机制，以及要来的依赖冷却与内容寻址 gem"
     abstract: "Dependency cooldowns and content-addressable gems are coming to RubyGems. Jenny Shen (Shopify) explains how the compact index behind every 'bundle install' works, and what's changing to make it safer and faster."

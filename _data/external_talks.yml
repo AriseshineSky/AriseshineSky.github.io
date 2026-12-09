@@ -1,0 +1,36 @@
+# 站外的 Ruby/Bundler 相关 talk（人工维护）。
+# 为什么单独放：_data/rails_talks.yml 由 `ruby tools/rails_talks.rb sync` 按
+# Rails 官方频道重建，手工条目会在下次 sync 时被丢掉；这里的东西不会被覆盖。
+- id: 5VxrqvwUy6g
+  title: "Faster Bundler, Happier Developers"
+  speakers: ["Edouard Chin"]
+  conference: "RubyKaigi 2026"
+  year: 2026
+  url: "https://rubykaigi.org/2026/presentations/Edouard-chin.html"
+  video: "https://www.youtube.com/watch?v=5VxrqvwUy6g"
+  slides: "https://speakerdeck.com/edouardchin/ruby-kaigi-2026-faster-bundler-happier-developers"
+  topic: 性能
+  takeaway: "Bundler 4 怎么变快：连接池、并行 git clone、廉价版本比较；40 个 git gem 从十几秒到 <2s"
+  post: "/posts/faster-bundler/"
+
+- id: external-bundler-checksums
+  title: "Bundler CHECKSUMS"
+  speakers: ["tnir (Takuya Noguchi)"]
+  conference: "RubyKaigi 2025"
+  year: 2025
+  url: "https://speakerdeck.com/tnir/bundler-checksums"
+  slides: "https://speakerdeck.com/tnir/bundler-checksums"
+  topic: 供应链
+  takeaway: "Lockfile 里的 checksum 怎么用、Bundler 2.0 以来的坑与现状"
+  post: null
+
+- id: external-securing-bundler-credentials
+  title: "Securing Credentials for Package Manager and Bundler"
+  speakers: ["Taiga ASANO"]
+  conference: "RubyKaigi 2025 (LT)"
+  year: 2025
+  url: "https://speakerdeck.com/atpons/securing-credentials-for-package-manager-and-bundler"
+  slides: "https://speakerdeck.com/atpons/securing-credentials-for-package-manager-and-bundler"
+  topic: 凭据
+  takeaway: "私有 gem 的 token 经环境变量/配置传递时的泄露面与隔离方式"
+  post: null
