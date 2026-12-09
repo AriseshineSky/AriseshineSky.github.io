@@ -114,6 +114,15 @@ news:
 # RubyConf 录像。event/date 用会议日期，录像发布时间见 YouTube 页面。
 # status=todo 的就是“待整理队列”，专栏首页会自动列出来。
 talks:
+  - id: tOX_W1dyx7A
+    kind: talk
+    title: "How to Make a Gem of a Gem"
+    speaker: Justin Searls
+    url: https://www.youtube.com/watch?v=tOX_W1dyx7A
+    date: 2021-10-15
+    event: RubyConf 2021
+    topics: [rubygems]
+    status: todo
   - id: 0t6cLIk1B5Y
     kind: talk
     title: "Building the Next-Generation Garbage Collector in Ruby"

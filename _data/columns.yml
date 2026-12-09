@@ -46,6 +46,7 @@
     - { slug: onboarding, title: 团队、onboarding 与教学 }
     - { slug: ai, title: AI 与 agent 工具链 }
     - { slug: ecosystem, title: gem、社区与维护 }
+    - { slug: gems, title: gem 结构与打包 }
 
 # 2.5：Sidekiq 是 Rails 生态里最常用的后台作业框架，紧跟 ruby / rails-talks
 - slug: sidekiq
