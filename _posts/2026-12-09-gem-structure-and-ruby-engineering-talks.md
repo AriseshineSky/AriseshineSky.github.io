@@ -60,9 +60,9 @@ The division of labour is clear: Rails World is about building, deploying and sp
 | 年 | talk | 讲者 | 解决什么问题 |
 | --- | --- | --- | --- |
 | 2023 | [Demystifying the Ruby package ecosystem](https://youtu.be/kaRhg3QDzFY) | Jenny Shen | `gem`/`bundler`/`rubygems` 三者的边界，依赖解析到底在解什么 |
-| 2026 | [The RubyGems Compact Index](https://youtu.be/Z9XUvK8Sr5c) | Jenny Shen | `bundle install` 每次都要下载的那个索引，格式与增量更新 |
+| 2026 | [The RubyGems Compact Index](https://youtu.be/Z9XUvK8Sr5c) | Jenny Shen | `bundle install` 每次都要下载的那个索引，格式与增量更新（[本站精读](/posts/rubygems-compact-index/)） |
 | 2026 | [Ractors, JIT Compilers, and Rewriting How Gems Install](https://youtu.be/pu403pB3Wh0) | Aaron Patterson | 安装机制正在被重写：不再 `gem install` 后落一堆文件？ |
-| 2026 | [Faster Bundler, Happier Developers](https://rubykaigi.org/2026/presentations/Edouard-chin.html) | Edouard Chin | RubyKaigi 2026：解析器、lockfile、安装管线哪里慢 |
+| 2026 | [Faster Bundler, Happier Developers](https://rubykaigi.org/2026/presentations/Edouard-chin.html) | Edouard Chin | RubyKaigi 2026：解析器、lockfile、安装管线哪里慢（[本站精读](/posts/faster-bundler/)） |
 
 Jenny Shen 的两场是"先懂语义、再懂实现"的组合：2023 那场解释 `gemspec` 里的 `dependencies` 为什么会把两个无关的 gem 拖进同一场版本冲突，2026 那场解释为什么 `bundle install` 大部分时间花在索引而不是下载。Aaron 2026 与 RubyKaigi 2026 则是"上游正在动"的部分——**如果你要写 gem，这两场决定了未来两年打包方式可能要改**。
 
@@ -173,14 +173,14 @@ The typing line is separate (RubyKaigi/RubyConf territory): "Introducing Sorbet 
 | 来源 | 已登记 | 本篇新增 |
 | --- | --- | --- |
 | `_data/rubycentral.yml` | RubyConf 2026 的 15 场 | 新增 [Searls 2021](https://www.youtube.com/watch?v=tOX_W1dyx7A)（`status: todo`） |
+| `_data/external_talks.yml` | Bundler CHECKSUMS、私有 gem 凭据等 3 条 | 新增 [Goodbye fat gem 2025](https://rubykaigi.org/2025/presentations/ktou.html)、[Road to Go gem](https://rubykaigi.org/2025/presentations/sue445.html)（都带 slide 链接） |
 | `_data/rails_talks.yml` | Rails World 2023–2026 + On Rails Podcast + RailsConf 存档 | 已在表内的 gem/工程化条目维持原状，后续可统一改标 `topics: [gems]` |
-| 只在本篇 | — | RubyKaigi 2025/2026 四场、Rocky Mountain Ruby 2023、RubyEvents 的 Sorbet/RBS 两场 |
 
-`rails_talks.yml` 的条目由 `tools/rails_talks.rb sync` 维护（只覆盖官方频道与 Confreaks），所以 RubyKaigi 的内容不会进那张表——本篇就是它们的索引。
+三张表分工：`rails_talks.yml` 由 `tools/rails_talks.rb sync` 从官方频道与 Confreaks 重建；`rubycentral.yml` 手工维护 RubyConf 与 RubyGems 公告；`external_talks.yml` 收**站外但和 Bundler/RubyGems 直接相关**的演讲（RubyKaigi 的 gem 类 talk 就落在这里），因为它不会被 sync 覆盖。模块化与类型那几场不在这三张表的范围内，本篇就是它们的索引。
 
 <details markdown="1">
 <summary>English</summary>
 
-`rubycentral.yml` gains the Searls 2021 talk; everything already in `rails_talks.yml` stays as-is (a later pass can retag them with `topics: [gems]`). RubyKaigi 2025/2026, Rocky Mountain Ruby 2023 and the two Sorbet/RBS talks are indexed here only, because `rails_talks.yml` is generated from the official channel and the Confreaks archive.
+`rubycentral.yml` gains the Searls 2021 talk. `external_talks.yml` — the hand-maintained list that `sync` never rewrites — gains Goodbye fat gem 2025 and Road to Go gem (with their slide decks). Everything already in `rails_talks.yml` stays as-is (a later pass can retag those with `topics: [gems]`). The monolith and typing talks fall outside all three registries, so this post is their index.
 
 </details>
