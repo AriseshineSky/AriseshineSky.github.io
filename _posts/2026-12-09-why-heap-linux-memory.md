@@ -1,0 +1,437 @@
+---
+title: "为什么叫堆：栈/堆模型与 Linux 的堆内存管理"
+date: 2026-12-09 12:00:00 -0600
+categories: [linux, memory]
+tags: [linux, memory, heap, malloc, glibc, brk, mmap, virtual-memory, page-fault]
+description: >-
+  "堆"这个名字来自"一摞盘子 vs 一堆杂物"，跟优先队列那个 heap 没有关系。本文把栈/堆放回进程地址
+  空间的真实形状里，再从内核的 VMA、brk/mmap、缺页、buddy 一路讲到 glibc 2.44 的 chunk/bins/tcache，
+  最后用本机实测说明 1 KiB 走 brk、1 MiB 走 mmap，以及 free 之后 RSS 为什么不掉。
+---
+
+"内存分为 stack 和 heap"这句话，一半是操作系统的现实，一半是语言运行时的约定。真正值得追问的是两件事：**为什么叫 heap**，以及 **Linux 到底怎么"管理"这块内存**——内核只管映射和页，分配器才管块。
+
+本文按"模型 → 名字 → 内核层 → 用户层 → 实测 → 观测"的顺序展开。实测环境：Linux 6.18.49（x86-64，4 KiB 页，THP=always）、glibc 2.44、`ulimit -s` 8 MiB、`vm.overcommit_memory=0`。
+
+## TL;DR
+
+- **"堆"是比喻，不是数据结构**：栈像一摞盘子（LIFO、连续、编译器管），堆像一堆杂物（任意大小、任意顺序、分配器管）；C++ 标准里叫它 **free store**，跟 `std::priority_queue` 的 heap 无关。
+- 内核没有"栈/堆"这两类内存，只有 **VMA**、页表和物理页；`[heap]` 只是 procfs 给"覆盖 program break 的那个 VMA"贴的标签。
+- 内核侧三条路：`brk` 扩/缩 `[heap]`，`mmap` 新建匿名映射（大块和线程 arena），首次写入触发缺页，由 buddy 分配器给物理页。
+- 用户侧是 glibc `malloc`（ptmalloc2）：chunk 头 16 字节、`tcache`/`fastbins`/`smallbins`/`largebins`/`unsorted`、top chunk；默认 `M_MMAP_THRESHOLD` 128 KiB，主 arena 用 `brk`，其它 arena 和大块用 `mmap`。
+- **`free()` 不等于还给内核**：小块留在 bin/tcache 里，大块（mmap 出来的）立刻 `munmap`，主 arena 要等 top chunk 超过 trim 阈值或 `malloc_trim(0)`。
+- 本机实测：`malloc(1024)` 让 `brk` 一次涨了 `0x21000`（135168 B ≈ 128 KiB top pad + 一页），`malloc(1 MiB)` 直接 `mmap(1052672)`，`free` 之后 `brk` 一点没退。
+
+<details markdown="1">
+<summary>English</summary>
+
+- **"Heap" is a metaphor, not a data structure**: a stack of plates (LIFO, contiguous, compiler-managed) vs a pile of junk (arbitrary sizes and order, allocator-managed). The C++ standard calls it the **free store**; it has nothing to do with the heap used by `std::priority_queue`.
+- The kernel has no "stack/heap" memory types—only **VMAs**, page tables, and physical pages. `[heap]` is just the label procfs puts on the VMA covering the program break.
+- Kernel side has three paths: `brk` grows/shrinks `[heap]`, `mmap` creates anonymous mappings (large blocks, thread arenas), the first write faults pages in from the buddy allocator.
+- User side is glibc `malloc` (ptmalloc2): 16-byte chunk headers, `tcache`/`fastbins`/`smallbins`/`largebins`/`unsorted`, top chunk; default `M_MMAP_THRESHOLD` is 128 KiB; the main arena uses `brk`, other arenas and large blocks use `mmap`.
+- **`free()` is not "give it back to the kernel"**: small blocks stay in bins/tcache, mmap'd blocks are `munmap`ed immediately, the main arena only shrinks past the trim threshold or via `malloc_trim(0)`.
+- Measured here: `malloc(1024)` grew `brk` by `0x21000` (135168 B ≈ 128 KiB top pad + one page); `malloc(1 MiB)` issued `mmap(1052672)`; after `free`, `brk` did not move at all.
+
+</details>
+
+## 一、先把栈/堆放回地址空间
+
+"栈和堆"是语言运行时的分区，不是内核的分区。内核眼里只有一个进程的**虚拟地址空间**，由若干 VMA 组成：
+
+```text
+559ad4735000-559ad4756000 rw-p 00000000 00:00 0   [heap]      ← brk 区（本文实测）
+7ffd...                    rw-p 00000000 00:00 0   [stack]     ← 主线程栈，向低地址长
+7fd1ae4c8000-...           rw-p 00000000 00:00 0               ← 匿名 mmap（大块 malloc、线程栈…）
+7ffb...                    r--p 00000000 00:00 0   [vvar]
+7ffb...                    r-xp 00000000 00:00 0   [vdso]
+```
+
+| | stack | heap |
+|---|---|---|
+| 谁管 | 编译器发 prologue/epilogue；内核按需长 VMA | libc 分配器（`malloc`/`free`）；内核只给页 |
+| 生命周期 | 函数帧，严格 LIFO | 任意顺序 alloc/free |
+| 位置 | 靠近栈顶的一块 VMA，向低地址长 | `brk` 区向高地址长，**外加**匿名 `mmap` 区 |
+| 单次成本 | 指针加减 + 偶尔缺页 | 找 bin/free list，必要时一次系统调用 |
+| 碎片 | 无（LIFO） | 内部 + 外部碎片 |
+| 上限 | `RLIMIT_STACK`（默认 8 MiB）、guard page | RAM + swap + overcommit、`RLIMIT_AS`、cgroup `memory.max` |
+
+两个常见误解：线程**不共享**一个栈（每个线程一条匿名 `mmap` 栈）；"堆"也**不是一整块连续内存**——glibc 下它是主 arena 的 `[heap]` 加上许多匿名映射。
+
+<details markdown="1">
+<summary>English</summary>
+
+"Stack and heap" is a language-runtime partition, not a kernel partition. The kernel sees one **virtual address space** made of VMAs:
+
+```text
+559ad4735000-559ad4756000 rw-p 00000000 00:00 0   [heap]      ← brk region (measured here)
+7ffd...                    rw-p 00000000 00:00 0   [stack]     ← main thread stack, grows down
+7fd1ae4c8000-...           rw-p 00000000 00:00 0               ← anonymous mmap (large mallocs, thread stacks…)
+7ffb...                    r--p 00000000 00:00 0   [vvar]
+7ffb...                    r-xp 00000000 00:00 0   [vdso]
+```
+
+| | stack | heap |
+|---|---|---|
+| Managed by | compiler emits prologue/epilogue; kernel grows the VMA on demand | libc allocator (`malloc`/`free`); kernel only provides pages |
+| Lifetime | function frames, strict LIFO | arbitrary alloc/free order |
+| Location | one VMA near the top, grows down | `brk` region grows up, **plus** anonymous `mmap` areas |
+| Cost per allocation | pointer bump + occasional page fault | bin/free-list search, maybe one syscall |
+| Fragmentation | none (LIFO) | internal + external |
+| Limit | `RLIMIT_STACK` (8 MiB default), guard page | RAM + swap + overcommit, `RLIMIT_AS`, cgroup `memory.max` |
+
+Two common misconceptions: threads do **not** share one stack (each gets an anonymous `mmap` stack), and "the heap" is **not** one contiguous block—under glibc it is the main arena's `[heap]` plus many anonymous mappings.
+
+</details>
+
+## 二、"堆"这个名字：一摞盘子 vs 一堆杂物
+
+名字来自**记账的形状**，不是来自任何数据结构：
+
+- **stack** 像一摞盘子：只能从顶上放、从顶上取（push/pop），顺序由调用关系决定，天然连续。
+- **heap** 像一堆杂物：申请和释放的顺序、大小都任意，分配器只能在一片"杂乱"的空闲块里找合适的那块（first-fit、best-fit、bin 分类……），于是碎片成了它的核心问题。
+
+几条容易混的边界：
+
+1. **和优先队列的 heap 无关**。数据结构里的 heap 是"父节点不大于/不小于子节点"的完全二叉树；内存里的 heap 只是"pile"这个日常词。两者在英文里撞名，在中文里都翻成"堆"，纯属巧合。
+2. **C++ 标准不用这个词**：标准说 free store（`new`/`delete` 的抽象存储），"heap" 是口语。
+3. **`[heap]` 是 procfs 的标签**：`fs/proc/task_mmu.c` 的 `show_map_vma` 把覆盖 program break 的 VMA 标成 `[heap]`，不是一种独立的内存类型。
+
+<details markdown="1">
+<summary>English</summary>
+
+The name comes from the **shape of the bookkeeping**, not from any data structure:
+
+- A **stack** is like a stack of plates: push/pop only at the top, order determined by calls, naturally contiguous.
+- A **heap** is like a pile of junk: allocation and free order and sizes are arbitrary, so the allocator must find a fitting block inside a "messy" pool (first-fit, best-fit, bin classification…), and fragmentation becomes its central problem.
+
+Three boundaries that are easy to blur:
+
+1. **Unrelated to the priority-queue heap.** The data-structure heap is a complete binary tree with the parent ≤/≥ children; the memory heap is just the everyday word "pile". The collision is a coincidence in English (and both become 堆 in Chinese).
+2. **The C++ standard avoids the term**: it says free store (the abstract storage behind `new`/`delete`); "heap" is colloquial.
+3. **`[heap]` is a procfs label**: `show_map_vma` in `fs/proc/task_mmu.c` marks the VMA covering the program break as `[heap]`; it is not a distinct memory type.
+
+</details>
+
+## 三、内核层：VMA、brk/mmap、缺页与 buddy
+
+内核不"管理堆"，它管理**映射**和**页**。堆的每一步都落在下面这五层里：
+
+| 步骤 | 发生什么 | 关键代码 |
+|---|---|---|
+| `brk(2)` / `sbrk(3)` | 扩/缩从 BSS 末尾开始的那块 VMA；`mm->start_brk`/`mm->brk` 记账 | `sys_brk` → `do_brk_flags` → `vm_brk_flags` |
+| `mmap(2)` | 新建 VMA；匿名私有映射（`MAP_PRIVATE\|MAP_ANONYMOUS`）是堆的另一半 | `vm_mmap_pgoff` → `do_mmap` → `mmap_region` |
+| 首次写入 | 缺页：匿名页读时映射共享零页，写时才真正分配；COW 走 `do_wp_page` | `handle_mm_fault` → `do_anonymous_page` / `do_wp_page` |
+| 要物理页 | per-CPU 页表 → buddy 分配器，按 zone 水位触发回收/压缩 | `alloc_pages` → `rmqueue` |
+| 巨大页 | 2 MiB THP 由缺页或 `khugepaged` 合成 | `do_huge_pmd_anonymous_page` |
+
+几个容易忽略的点：
+
+- VMA 现在挂在一棵 **maple tree** 上（Linux 6.1 起替代 rbtree），`brk` 只能扩/缩**相邻**的那块，`mmap` 可以放在地址空间任意空洞里。
+- **overcommit**：`vm.overcommit_memory=0`（启发式）、`1`（总是答应）、`2`（严格，看 `vm.overcommit_ratio`）；`MAP_NORESERVE` 可以显式跳过记账。所以 `malloc` 成功不代表物理页存在。
+- **cgroup v2 的 `memory.max`** 与 `OOM killer`（`oom_badness`）才是容器里真正的天花板；`RLIMIT_AS` 只管虚拟地址总量。
+- `RLIMIT_STACK` 管栈，`RLIMIT_DATA`/`RLIMIT_AS` 会间接限制数据段与映射；线程栈是 `mmap` 出来的，不受 `ulimit -s` 的直接约束。
+
+<details markdown="1">
+<summary>English</summary>
+
+The kernel does not "manage the heap"; it manages **mappings** and **pages**. Every heap step goes through these five layers:
+
+| Step | What happens | Key code |
+|---|---|---|
+| `brk(2)` / `sbrk(3)` | grow/shrink the VMA that starts at the end of BSS; `mm->start_brk`/`mm->brk` track it | `sys_brk` → `do_brk_flags` → `vm_brk_flags` |
+| `mmap(2)` | create a VMA; anonymous private (`MAP_PRIVATE\|MAP_ANONYMOUS`) is the other half of the heap | `vm_mmap_pgoff` → `do_mmap` → `mmap_region` |
+| first write | page fault: anon reads map the shared zero page, writes allocate; COW goes to `do_wp_page` | `handle_mm_fault` → `do_anonymous_page` / `do_wp_page` |
+| physical page | per-CPU lists → buddy allocator, reclaim/compaction at zone watermarks | `alloc_pages` → `rmqueue` |
+| huge page | 2 MiB THP, from fault or `khugepaged` | `do_huge_pmd_anonymous_page` |
+
+Points that are easy to miss:
+
+- VMAs now live in a **maple tree** (since Linux 6.1, replacing the rbtree). `brk` can only grow/shrink the **adjacent** region; `mmap` can land in any hole.
+- **Overcommit**: `vm.overcommit_memory=0` (heuristic), `1` (always), `2` (strict, `vm.overcommit_ratio`); `MAP_NORESERVE` opts out. So a successful `malloc` does not mean physical pages exist.
+- **cgroup v2 `memory.max`** and the **OOM killer** (`oom_badness`) are the real ceiling in containers; `RLIMIT_AS` only bounds virtual address space.
+- `RLIMIT_STACK` bounds the stack; `RLIMIT_DATA`/`RLIMIT_AS` indirectly bound data and mappings; thread stacks come from `mmap` and are not directly limited by `ulimit -s`.
+
+</details>
+
+## 四、用户层：glibc 的 ptmalloc2
+
+内核给的是页，`malloc` 给的是块。glibc 2.44 的实现要点：
+
+- **chunk**：每块前面 16 字节头。`size` 的低 3 位是标志：`PREV_INUSE=1`、`IS_MMAPPED=2`、`NON_MAIN_ARENA=4`。对齐 16 字节，最小 chunk 32 字节。
+- **缓存层级**：每线程 `tcache`（64 个 bin × 7 块）→ `fastbins` → `smallbins` → `largebins` → `unsorted bin`；`free` 先回缓存，不还内核。
+- **top chunk**：bin 里都找不到时，从 top chunk 切；不够就 `sysmalloc` 再向内核要。
+- **arena**：主 arena 用 `brk`；线程争用时新建 arena（每 arena 64 MiB 虚拟空间），`M_ARENA_MAX` 默认 `8 × 核数`；大块或非主 arena 的请求走 `mmap`。
+- **阈值**：`M_MMAP_THRESHOLD` 默认 128 KiB（会动态上调，最高 32 MiB）；`M_TRIM_THRESHOLD`、`M_TOP_PAD` 默认也是 128 KiB。
+- **还内存的三种情况**：`mmap` 出来的 chunk 在 `free` 时直接 `munmap`；主 arena 的 top chunk 超过 trim 阈值才 `sbrk` 缩；`malloc_trim(0)` 强制修剪（部分版本对非主 arena 用 `madvise(MADV_DONTNEED)`）。
+
+同类的另一条路线是 jemalloc/tcmalloc/mimalloc：size class + slab/extent + per-thread cache，思路与 ptmalloc 的 arena 类似但更激进地分片与归还。本站两篇旧文可以接着读：[malloc 如何管理内存](/posts/malloc-memory-management-glibc/)、[jemalloc 内存管理全景](/posts/jemalloc-internals-overview/)。
+
+<details markdown="1">
+<summary>English</summary>
+
+The kernel hands out pages; `malloc` hands out blocks. Key points of glibc 2.44:
+
+- **chunk**: a 16-byte header per block. The low 3 bits of `size` are flags: `PREV_INUSE=1`, `IS_MMAPPED=2`, `NON_MAIN_ARENA=4`. 16-byte alignment, minimum chunk 32 bytes.
+- **cache hierarchy**: per-thread `tcache` (64 bins × 7) → `fastbins` → `smallbins` → `largebins` → `unsorted bin`; `free` returns blocks to caches, not to the kernel.
+- **top chunk**: when no bin fits, carve from the top chunk; if that is too small, `sysmalloc` asks the kernel for more.
+- **arenas**: the main arena uses `brk`; thread contention creates extra arenas (64 MiB of virtual space each), `M_ARENA_MAX` defaults to `8 × cores`; large requests and non-main arenas use `mmap`.
+- **thresholds**: `M_MMAP_THRESHOLD` defaults to 128 KiB (dynamic, up to 32 MiB); `M_TRIM_THRESHOLD` and `M_TOP_PAD` also default to 128 KiB.
+- **three ways memory goes back**: an mmap'd chunk is `munmap`ed on `free`; the main arena's top chunk shrinks via `sbrk` only past the trim threshold; `malloc_trim(0)` forces trimming (some versions use `madvise(MADV_DONTNEED)` for non-main arenas).
+
+The alternative family—jemalloc/tcmalloc/mimalloc—uses size classes, slabs/extents and per-thread caches: similar ideas, more aggressive about sharding and returning memory. Two earlier posts go deeper: [how malloc manages memory](/posts/malloc-memory-management-glibc/) and [jemalloc internals](/posts/jemalloc-internals-overview/).
+
+</details>
+
+## 五、实测：1 KiB 走 brk，1 MiB 走 mmap
+
+下面这段程序不做任何 stdio 分配，只用 `write(2)` 输出，以免观测工具自己扰动堆：
+
+```c
+#define _GNU_SOURCE
+#include <fcntl.h>
+#include <malloc.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+static void out(const char *s) { (void)write(1, s, strlen(s)); }
+
+static void show_heap(void)
+{
+    int fd = open("/proc/self/maps", O_RDONLY);
+    static char buf[1 << 16];
+    ssize_t n = read(fd, buf, sizeof buf - 1);
+    close(fd);
+    if (n <= 0) return;
+    buf[n] = 0;
+    for (char *line = buf; line && *line; ) {
+        char *nl = strchr(line, '\n');
+        if (nl) *nl = '\0';
+        if (strstr(line, "[heap]")) { out("  "); out(line); out("\n"); break; }
+        line = nl ? nl + 1 : NULL;
+    }
+}
+
+int main(void)
+{
+    char msg[192];
+    snprintf(msg, sizeof msg, "page=%ld brk0=%p\n", sysconf(_SC_PAGESIZE), sbrk(0));
+    out(msg);
+    out("heap before any malloc:\n"); show_heap();
+
+    void *small = malloc(1024);
+    snprintf(msg, sizeof msg, "malloc(1KiB)=%p brk=%p\n", small, sbrk(0));
+    out(msg);
+    out("heap after 1KiB malloc:\n"); show_heap();
+
+    void *large = malloc(1024 * 1024);
+    snprintf(msg, sizeof msg, "malloc(1MiB)=%p brk=%p\n", large, sbrk(0));
+    out(msg);
+    out("heap after 1MiB malloc:\n"); show_heap();
+
+    struct mallinfo2 mi = mallinfo2();
+    snprintf(msg, sizeof msg, "arena=%zu hblkhd=%zu uordblks=%zu\n", mi.arena, mi.hblkhd, mi.uordblks);
+    out(msg);
+
+    free(large);
+    free(small);
+    snprintf(msg, sizeof msg, "brk after free(both)=%p\n", sbrk(0));
+    out(msg);
+    return 0;
+}
+```
+
+本机输出（glibc 2.44，Linux 6.18.49）：
+
+```text
+page=4096 brk0=0x559ad4735000
+heap before any malloc:
+malloc(1KiB)=0x559ad4735010 brk=0x559ad4756000
+heap after 1KiB malloc:
+  559ad4735000-559ad4756000 rw-p 00000000 00:00 0                          [heap]
+malloc(1MiB)=0x7fd1ae4c8010 brk=0x559ad4756000
+heap after 1MiB malloc:
+  559ad4735000-559ad4756000 rw-p 00000000 00:00 0                          [heap]
+arena=135168 hblkhd=1052672 uordblks=1040
+brk after free(both)=0x559ad4756000
+```
+
+`strace` 把两次系统调用钉死：
+
+```text
+brk(0x55bf4e03e000)                     = 0x55bf4e03e000
+mmap(NULL, 1052672, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f8b9c4ff000
+munmap(0x7f8b9c4ff000, 1052672)         = 0
+```
+
+四个数字要会读：
+
+1. `0x21000 = 135168`：第一次 `malloc` 时 `brk` 一次扩了 33 页。这是 glibc 的 `M_TOP_PAD`（128 KiB）+ 一页对齐的结果，**预支**给后面几次分配用。
+2. `1052672 = 0x101000`：1 MiB 加上一页 chunk 头/对齐，直接走 `mmap`，所以地址是 `0x7fd1...` 而不是 `0x559a...`。
+3. `uordblks=1040`：1024 可用字节 + 16 字节 chunk 头；它只统计 arena 里的块，1 MiB 的那块在 `hblkhd`。
+4. `free` 之后 `brk` 一个字节都没退：小块进了 bin/tcache，`munmap` 只发生在刚才那块 1 MiB 上。
+
+<details markdown="1">
+<summary>English</summary>
+
+The program below avoids any stdio allocation and prints with `write(2)`, so the observer does not perturb the heap:
+
+```c
+#define _GNU_SOURCE
+#include <fcntl.h>
+#include <malloc.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+
+static void out(const char *s) { (void)write(1, s, strlen(s)); }
+
+static void show_heap(void)
+{
+    int fd = open("/proc/self/maps", O_RDONLY);
+    static char buf[1 << 16];
+    ssize_t n = read(fd, buf, sizeof buf - 1);
+    close(fd);
+    if (n <= 0) return;
+    buf[n] = 0;
+    for (char *line = buf; line && *line; ) {
+        char *nl = strchr(line, '\n');
+        if (nl) *nl = '\0';
+        if (strstr(line, "[heap]")) { out("  "); out(line); out("\n"); break; }
+        line = nl ? nl + 1 : NULL;
+    }
+}
+
+int main(void)
+{
+    char msg[192];
+    snprintf(msg, sizeof msg, "page=%ld brk0=%p\n", sysconf(_SC_PAGESIZE), sbrk(0));
+    out(msg);
+    out("heap before any malloc:\n"); show_heap();
+
+    void *small = malloc(1024);
+    snprintf(msg, sizeof msg, "malloc(1KiB)=%p brk=%p\n", small, sbrk(0));
+    out(msg);
+    out("heap after 1KiB malloc:\n"); show_heap();
+
+    void *large = malloc(1024 * 1024);
+    snprintf(msg, sizeof msg, "malloc(1MiB)=%p brk=%p\n", large, sbrk(0));
+    out(msg);
+    out("heap after 1MiB malloc:\n"); show_heap();
+
+    struct mallinfo2 mi = mallinfo2();
+    snprintf(msg, sizeof msg, "arena=%zu hblkhd=%zu uordblks=%zu\n", mi.arena, mi.hblkhd, mi.uordblks);
+    out(msg);
+
+    free(large);
+    free(small);
+    snprintf(msg, sizeof msg, "brk after free(both)=%p\n", sbrk(0));
+    out(msg);
+    return 0;
+}
+```
+
+Output on this machine (glibc 2.44, Linux 6.18.49):
+
+```text
+page=4096 brk0=0x559ad4735000
+heap before any malloc:
+malloc(1KiB)=0x559ad4735010 brk=0x559ad4756000
+heap after 1KiB malloc:
+  559ad4735000-559ad4756000 rw-p 00000000 00:00 0                          [heap]
+malloc(1MiB)=0x7fd1ae4c8010 brk=0x559ad4756000
+heap after 1MiB malloc:
+  559ad4735000-559ad4756000 rw-p 00000000 00:00 0                          [heap]
+arena=135168 hblkhd=1052672 uordblks=1040
+brk after free(both)=0x559ad4756000
+```
+
+`strace` pins down the two syscalls:
+
+```text
+brk(0x55bf4e03e000)                     = 0x55bf4e03e000
+mmap(NULL, 1052672, PROT_READ|PROT_WRITE, MAP_PRIVATE|MAP_ANONYMOUS, -1, 0) = 0x7f8b9c4ff000
+munmap(0x7f8b9c4ff000, 1052672)         = 0
+```
+
+Four numbers worth reading carefully:
+
+1. `0x21000 = 135168`: the first `malloc` grew `brk` by 33 pages at once—glibc's `M_TOP_PAD` (128 KiB) plus page alignment, prepaid for later allocations.
+2. `1052672 = 0x101000`: 1 MiB plus one page for the chunk header/alignment, served directly by `mmap`, which is why the address is `0x7fd1...` rather than `0x559a...`.
+3. `uordblks=1040`: 1024 usable bytes + a 16-byte chunk header; it only counts arena blocks, so the 1 MiB block shows up in `hblkhd`.
+4. After `free`, `brk` did not retreat a single byte: small blocks went back to bins/tcache, `munmap` happened only for the 1 MiB block.
+
+</details>
+
+## 六、怎么观测，怎么踩坑
+
+| 想看什么 | 命令 |
+|---|---|
+| VMA 与 `[heap]` 范围 | `cat /proc/<pid>/maps`、`pmap -x <pid>` |
+| RSS / THP / PSS | `cat /proc/<pid>/smaps_rollup` |
+| 分配器向内核要了什么 | `strace -f -e brk,mmap,munmap ./prog` |
+| 分配器内部账本 | `mallinfo2(3)`、`malloc_stats(3)`、`malloc_info(3)` |
+| 强制归还 | `malloc_trim(0)`、`mallopt(M_TRIM_THRESHOLD, ...)` |
+| 每次分配的回溯 | `heaptrack ./prog`、`valgrind --tool=massif` |
+| 调阈值做实验 | `GLIBC_TUNABLES=glibc.malloc.mmap_threshold=65536 ./prog` |
+
+六个真实会咬人的坑：
+
+1. **`free` 不等于 RSS 下降**：块回了 bin，页还在。要还，得靠 `munmap`、trim 或 `madvise`。
+2. **`[heap]` 只是 `brk` 那一块**：多线程程序的内存大量在匿名映射里，只看 `[heap]` 会低估。
+3. **mmap 阈值是动态的**：释放一块大内存会下调阈值，之后同样大小的 `malloc` 可能改走 `brk`，RSS 曲线因此不可复现。
+4. **THP 按 2 MiB 记账**：`smaps_rollup` 的 `AnonHugePages` 能解释"只多用了 100 KiB，RSS 却涨了 2 MiB"。
+5. **`fork` 是 COW**：子进程 VSZ 很大、RSS 很小，直到写入才复制。
+6. **overcommit 让 `malloc` 成功**，真正分配时才 OOM；容器里先撞到的是 `memory.max`，不是主机的 `free`。
+
+<details markdown="1">
+<summary>English</summary>
+
+| What you want | Command |
+|---|---|
+| VMAs and `[heap]` range | `cat /proc/<pid>/maps`, `pmap -x <pid>` |
+| RSS / THP / PSS | `cat /proc/<pid>/smaps_rollup` |
+| What the allocator asked the kernel | `strace -f -e brk,mmap,munmap ./prog` |
+| Allocator-internal accounting | `mallinfo2(3)`, `malloc_stats(3)`, `malloc_info(3)` |
+| Force memory back | `malloc_trim(0)`, `mallopt(M_TRIM_THRESHOLD, ...)` |
+| Backtrace per allocation | `heaptrack ./prog`, `valgrind --tool=massif` |
+| Tune thresholds for experiments | `GLIBC_TUNABLES=glibc.malloc.mmap_threshold=65536 ./prog` |
+
+Six traps that actually bite:
+
+1. **`free` does not mean RSS drops**: blocks return to bins while pages stay. Returning them needs `munmap`, trim, or `madvise`.
+2. **`[heap]` is only the `brk` part**: a threaded program keeps most of its heap in anonymous mappings; looking only at `[heap]` under-reports.
+3. **The mmap threshold is dynamic**: freeing a large block lowers it, so a later `malloc` of the same size may switch to `brk`—RSS curves stop being reproducible.
+4. **THP is accounted in 2 MiB units**: `AnonHugePages` in `smaps_rollup` explains "100 KiB more data, 2 MiB more RSS".
+5. **`fork` is COW**: the child has a large VSZ and a tiny RSS until it writes.
+6. **Overcommit lets `malloc` succeed** and OOMs on first touch; inside a container you hit `memory.max`, not the host's `free`.
+
+</details>
+
+## 七、结论速记
+
+- 栈和堆是**运行时约定**；内核只有 VMA、页表和物理页。`[heap]` 是 procfs 给 `brk` 区贴的标签。
+- "堆"这个名字是"一堆杂物"的比喻；和优先队列的 heap 无关，C++ 标准叫 free store。
+- 内核侧：`brk` 扩 `[heap]`，`mmap` 建匿名映射，缺页时 `do_anonymous_page` 给页，物理页来自 buddy；overcommit 让"分配成功"与"有内存"解耦。
+- 用户侧：glibc 用 chunk + tcache/bins + top chunk；默认 128 KiB 以上走 `mmap`，以下走 `brk`。
+- 观测要看三处：`maps` 的形状、`mallinfo2` 的账本、`strace` 的系统调用；只盯 RSS 会被缓存、THP 和 COW 误导。
+
+<details markdown="1">
+<summary>English</summary>
+
+- Stack and heap are **runtime conventions**; the kernel only has VMAs, page tables, and physical pages. `[heap]` is a procfs label for the `brk` region.
+- The name "heap" is the "pile of junk" metaphor; unrelated to the priority-queue heap, and the C++ standard calls it the free store.
+- Kernel side: `brk` grows `[heap]`, `mmap` creates anonymous mappings, faults allocate through `do_anonymous_page`, physical pages come from the buddy allocator; overcommit decouples "allocation succeeded" from "memory exists".
+- User side: glibc uses chunks + tcache/bins + a top chunk; by default, requests ≥ 128 KiB go to `mmap`, smaller ones to `brk`.
+- Observe three places: the shape in `maps`, the books in `mallinfo2`, the syscalls in `strace`; watching only RSS gets fooled by caches, THP, and COW.
+
+</details>
+
+## 参考
+
+- `man 2 brk`, `man 2 mmap`, `man 3 malloc`, `man 5 proc`
+- [glibc manual: Memory Allocation](https://www.gnu.org/software/libc/manual/html_node/Memory-Allocation.html)（`M_MMAP_THRESHOLD`、`M_TRIM_THRESHOLD`、`mallopt`）
+- 内核文档：`Documentation/filesystems/proc.rst`（`maps`/`smaps` 字段）、`Documentation/admin-guide/mm/transhuge.rst`（THP）、`Documentation/admin-guide/mm/concepts.rst`（VMA、缺页、回收）
+- 本站延伸：[malloc 如何管理内存](/posts/malloc-memory-management-glibc/)、[jemalloc 内存管理全景](/posts/jemalloc-internals-overview/)、[MMU 与页表](/posts/mmu-page-table-linux/)、[jemalloc 专栏](/learning/jemalloc/)
