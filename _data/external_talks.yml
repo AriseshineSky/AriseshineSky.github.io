@@ -1,4 +1,9 @@
 # 站外的 Ruby/Bundler 相关 talk（人工维护）。
+#
+# topic  : 展示用的中文短语（渲染在 /learning/rails-talks/ 的“主题”列）
+# topics : slug 列表，取 _data/columns.yml 里已有的主题名，用于和站内条目按同一 key 聚合
+#          （gems / rubygems 来自 rails-talks 与 rubycentral，supply-chain 来自 rubycentral，
+#           performance 来自 ruby）
 # 为什么单独放：_data/rails_talks.yml 由 `ruby tools/rails_talks.rb sync` 按
 # Rails 官方频道重建，手工条目会在下次 sync 时被丢掉；这里的东西不会被覆盖。
 - id: 5VxrqvwUy6g
@@ -10,6 +15,7 @@
   video: "https://www.youtube.com/watch?v=5VxrqvwUy6g"
   slides: "https://speakerdeck.com/edouardchin/ruby-kaigi-2026-faster-bundler-happier-developers"
   topic: 性能
+  topics: [rubygems, performance]
   takeaway: "Bundler 4 怎么变快：连接池、并行 git clone、廉价版本比较；40 个 git gem 从十几秒到 <2s"
   post: "/posts/faster-bundler/"
 
@@ -21,6 +27,7 @@
   url: "https://speakerdeck.com/tnir/bundler-checksums"
   slides: "https://speakerdeck.com/tnir/bundler-checksums"
   topic: 供应链
+  topics: [supply-chain, rubygems]
   takeaway: "Lockfile 里的 checksum 怎么用、Bundler 2.0 以来的坑与现状"
   post: null
 
@@ -32,6 +39,7 @@
   url: "https://speakerdeck.com/atpons/securing-credentials-for-package-manager-and-bundler"
   slides: "https://speakerdeck.com/atpons/securing-credentials-for-package-manager-and-bundler"
   topic: 凭据
+  topics: [supply-chain]
   takeaway: "私有 gem 的 token 经环境变量/配置传递时的泄露面与隔离方式"
   post: null
 
@@ -43,6 +51,7 @@
   url: "https://rubykaigi.org/2025/presentations/ktou.html"
   slides: "https://slide.rabbit-shocker.org/authors/kou/rubykaigi-2025/"
   topic: gem
+  topics: [gems, rubygems]
   takeaway: "预编译二进制（fat gem）的历史债：平台矩阵、构建环境假设，以及 2022 年以来与 Nokogiri/RubyGems 社区讨论出的替代路线"
   post: null
 
@@ -54,6 +63,7 @@
   url: "https://rubykaigi.org/2025/presentations/sue445.html"
   slides: "https://speakerdeck.com/sue445/road-to-go-gem-number-rubykaigi"
   topic: gem
+  topics: [gems, rubygems]
   takeaway: "go-gem-wrapper：用 Go 写 Ruby 原生扩展 gem 时，如何自动生成绑定、并把 Go module 与 Ruby gem 两层结构对上"
   post: null
 
