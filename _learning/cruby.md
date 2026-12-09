@@ -1,8 +1,9 @@
 ---
 title: CRuby 源码笔记
 icon: fas fa-cube
-order: 3
 blurb: 读 CRuby 源码的中文笔记，与 mruby 专栏互补：看 CRuby 在兼容性、性能与实验特性之间怎么取舍。
+order: 2
+group: ruby
 ---
 
 读 [CRuby](https://github.com/ruby/ruby) 源码的中文笔记。与本博客的 [Ruby 源码研究](/learning/ruby/) 互补：那里用 mruby 把对象模型读薄，这里看 CRuby 在兼容性、性能、实验特性之间怎么取舍。

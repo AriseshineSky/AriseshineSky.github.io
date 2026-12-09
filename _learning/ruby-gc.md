@@ -1,8 +1,9 @@
 ---
 title: CRuby GC 源码研究
 icon: fas fa-recycle
-order: 12
 blurb: 十一篇把 CRuby 的 GC 读通：调用链与耗时、RVALUE/页/解引用、四条触发线、标记与写屏障（含 RB_OBJ_WRITE 全链路）、惰性清扫与分代、压缩与 read barrier、C 扩展契约、finalizer/weak、3.3→4.x 的结构变化、Ractor，全部配本机实测。
+order: 3
+group: ruby
 ---
 
 这个专栏只回答一个问题：**Ruby 的 GC 到底怎么工作、代价花在哪**。不背"三色标记"的名词，而是把

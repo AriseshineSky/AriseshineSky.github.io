@@ -1,8 +1,9 @@
 ---
 title: Rails 启动与装配研究
 icon: fas fa-play-circle
-order: 13
 blurb: 从 `bin/rails` 到第一个请求：initializer 排序、`Rails::Application` 与 Engine 的装配、Zeitwerk 自动加载、executor/reloader，全部对着 railties 8.1.3 的行号核对。
+order: 6
+group: rails
 ---
 
 railties 是 Rails 自己的启动器。它不实现 ORM、不实现 HTTP，只负责回答一个问题：**这些东西按什么顺序被创建、被配置、被挂到 Rack 上**。一份 `bin/rails server` 背后发生的全部事情——识别 APP_PATH、`Bundler.require`、把 `Rails::Application` 的子类推出来、跑几百个 initializer、把 Zeitwerk 的 loader `setup`、把 `ActionDispatch::Executor` 压进中间件栈——代码都在这个 gem 里。想知道 `ActiveRecord::Base.connection` 到底哪一刻可用，只能在这里找答案。

@@ -1,8 +1,9 @@
 ---
 title: Active Storage 研究
 icon: fas fa-hdd
-order: 22
 blurb: 上传一个文件到底发生了什么：Blob/Attachment/VariantRecord 三张表、has_one_attached 的反射、直传与签名、Service 接口与 Disk/S3、变体处理链，以及清理与镜像。
+order: 15
+group: rails
 ---
 
 Active Storage 的源码比同门的 Action Mailer 小得多，8.1.3 里 `lib` 加 `app` 一共不到 80 个 `.rb`，

@@ -1,8 +1,9 @@
 ---
 title: Action Text 研究
 icon: fas fa-edit
-order: 23
 blurb: 富文本存成 HTML 后怎么还原成对象：has_rich_text 的反射、Content 的解析与 sanitize、附件如何从 blob 变成可渲染的 attachable、纯文本转换与加密存储。
+order: 16
+group: rails
 ---
 
 Action Text 在 8.1.3 里 `lib` 加 `app` 一共 32 个 `.rb`、约 2000 行，比同门任何一个组件都小，

@@ -1,8 +1,9 @@
 ---
 title: Active Model 与类型系统研究
 icon: fas fa-cube
-order: 15
 blurb: 属性从哪来、什么时候 cast、验证器怎么被触发、脏检查记的是什么——Active Model 是 Active Record 的地基，六章读完再回去看模型就通了。
+order: 8
+group: rails
 ---
 
 Active Model 不是"没有数据库的 Active Record"。它更准确的定位是一份**属性契约**：

@@ -1,8 +1,9 @@
 ---
 title: Rails World 与 Rails 官方演讲
 icon: fas fa-microphone-lines
-order: 15
 blurb: 把 youtube.com/@railsofficial 上的全部演讲、播客与教程逐条追踪：四届 Rails World（2023–2026）、Rails in Focus、On Rails Podcast 与 Typecraft 教程。频道里每条视频都登记了元数据，已读的写上结论，已写的给精读链接；中文归纳 + 英文折叠对照，按"对 Rails 开发者意味着什么"取舍。
+order: 21
+group: rails
 ---
 
 {% assign data = site.data.rails_talks %}

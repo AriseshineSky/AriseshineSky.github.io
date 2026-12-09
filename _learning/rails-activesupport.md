@@ -1,8 +1,9 @@
 ---
 title: Active Support 工具箱研究
 icon: fas fa-toolbox
-order: 14
 blurb: Callbacks、Concern、Notifications、CurrentAttributes、Cache、MessageVerifier 这些“Rails 的地基”逐条拆开：它们不依赖 Rails，却决定了 Rails 每个组件的写法。
+order: 7
+group: rails
 ---
 
 Active Support 是 Rails 的地基，但在依赖图里它是最下面的一层：`railties`、`activerecord`、`actionpack`、

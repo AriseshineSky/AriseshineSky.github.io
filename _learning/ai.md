@@ -1,8 +1,9 @@
 ---
 title: AI 与深度学习
 icon: fas fa-brain
-order: 15
 blurb: 用三门 Stanford 公开课把 AI 从“调包”读成“机制”——ENGR108 给线性代数底座，CS336 从零实现语言模型（tokenizer、GPU、kernel、并行、scaling、推理），CS312 把调参变成能事前预测的实验。中文正文 + 英文折叠对照，每节带录像时间戳。
+order: 29
+group: courses
 ---
 
 <details markdown="1">

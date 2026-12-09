@@ -1,8 +1,9 @@
 ---
 title: Ruby 源码研究
 icon: fas fa-gem
-order: 2
 blurb: 以 CRuby 4.0.3 为主线的运行时笔记：值表示与对象布局、ISeq 与 YARV 指令、一栈一帧的调用栈、方法查找与内联缓存、类与 iclass、并发与 JIT。全部结论对着源码行号与可复现探针。
+order: 1
+group: ruby
 ---
 
 这个专栏只读 **CRuby**（官方实现），目标是回答"我写的这行 Ruby，运行时到底做了什么"。

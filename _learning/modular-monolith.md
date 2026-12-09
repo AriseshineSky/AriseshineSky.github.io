@@ -1,8 +1,9 @@
 ---
 title: 模块化单体（Modular Monolith）
 icon: fas fa-cubes
-order: 27
 blurb: 十一篇把「单体怎么模块化」讲成工程：概念谱系、Rails 的三种强制机制、Packwerk 3.4 与 packs 生态、边界与数据归属、组织治理、增量迁移、部署扩展，以及 Shopify / Gusto / 37signals 的复盘对照。每条结论可回查原文，没有出处的地方标为缺口。
+order: 20
+group: rails
 ---
 
 「单体要不要拆微服务」是个问错了的问题。真正的选择有两个维度：**要不要模块化**、**要不要多个部署单元**。

@@ -1,8 +1,9 @@
 ---
 title: jemalloc 与内存管理研究
 icon: fas fa-memory
-order: 4
 blurb: 以 jemalloc 5.2.1 源码为纲、下探到 Linux 内核的内存主線：一次 malloc / free 经过的六层结构，再到 mmap/缺页/COW、buddy 与 slab/slub、cgroup 账本、碎片与调优。
+order: 22
+group: systems
 ---
 
 以 [jemalloc 5.2.1](https://github.com/jemalloc/jemalloc/tree/5.2.1) 源码为纲的中文笔记，分两半：**上半程（01-07）** 看一个用户态分配器内部，**下半程（08-10）** 看它脚下的 Linux 内核。目标是把 **内存管理** 这条主线读通：一次 `malloc` 经过哪几层、`free` 之后内存去了哪、碎片和 RSS 为什么这样表现、线上内存事故怎么查。选 jemalloc 5.2.1 而不是最新版，是因为它的 arena / bin / slab / tcache / extent 结构最经典，没有被 HPA（hugepage arena）、PA/psset 等新子系统打散。

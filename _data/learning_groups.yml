@@ -1,0 +1,37 @@
+# 「学习笔记」分组：把 34 个专栏归并成 6 组，避免 /learning/ 变成一张长列表。
+# 每个专栏在自己的 front matter 里用 `group:` 指向这里的 key；组内按 order 排序。
+- key: ruby
+  title: Ruby 语言与运行时
+  icon: fas fa-gem
+  order: 1
+  blurb: 从 mruby 读薄对象模型，到 CRuby 的 GC、线程安全与官方公告精读。
+
+- key: rails
+  title: Rails 框架源码与研究
+  icon: fas fa-train
+  order: 2
+  blurb: 按组件逐个读 Rails 8.x：启动装配、Active Support、Active Record、Action Pack、View、Job、Mailer、Cable、Storage 等，外加 Turbo / Sidekiq / 模块化单体与官方演讲。
+
+- key: systems
+  title: 系统、底层与性能
+  icon: fas fa-microchip
+  order: 3
+  blurb: 分配器、协程、数据结构与数据库系统——看性能与语义从哪里来。
+
+- key: courses
+  title: 公开课与课程笔记
+  icon: fas fa-graduation-cap
+  order: 4
+  blurb: jyy OS、CPL、CS169 与 AI 课程：逐讲笔记 + 与作业/实验的对应关系。
+
+- key: engineering
+  title: 工程、架构与协作
+  icon: fas fa-sitemap
+  order: 5
+  blurb: GitLab 架构剖析、Git 原理、一线公司工程博客精读。
+
+- key: tools
+  title: 工具与 Agent
+  icon: fas fa-terminal
+  order: 6
+  blurb: pi agent 的配置、工作流与扩展——把工具变成系统。

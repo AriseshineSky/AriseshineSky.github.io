@@ -1,8 +1,9 @@
 ---
 title: Active Job 与后台任务研究
 icon: fas fa-clock
-order: 19
 blurb: 一个 perform_later 到底做了几件事：入队、参数序列化（GlobalID）、适配器分发、执行与回调、重试与丢弃，以及 8.1 新增的 Continuation（可中断可恢复的 step）。
+order: 12
+group: rails
 ---
 
 Active Job 常被当成"后台任务"本身来谈，但它在 8.1.3 里只有 `activejob/lib` 下 54 个 `.rb`、约 4800 行，

@@ -1,8 +1,9 @@
 ---
 title: Active Record 源码研究
 icon: fas fa-database
-order: 16
 blurb: 八章把 Active Record 拆到零件级：模块拼装、连接池租借、Relation 与 Arel、事务与回调、关联与预加载、类型与脏检查、迁移、缓存与锁。每章都对着 8.1.3 的行号讲，并配可复现脚本。
+order: 9
+group: rails
 ---
 
 Active Record 在 8.1.3 里是 `activerecord/lib` 下 397 个 `.rb`、约 6.8 万行，而且它的边界一直有争议：

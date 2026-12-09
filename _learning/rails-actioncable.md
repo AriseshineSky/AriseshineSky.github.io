@@ -1,8 +1,9 @@
 ---
 title: Action Cable 研究
 icon: fas fa-plug
-order: 21
 blurb: WebSocket 在 Rails 里怎么落地：从 rack 入口升级连接、Connection/Channel 的状态机、streams 与 broadcasting 的命名、三套订阅适配器，以及 8.x 默认的 Solid Cable。
+order: 14
+group: rails
 ---
 
 Action Cable 不是"另一个服务器"，它是挂在同一个 rack app 上的一个 websocket 端点：`ActionCable.server` 在 engine 的 initializer 里被 mount 到 `/cable`，走的就是 Rails 自己的路由表，和普通请求共享同一个进程、同一个 executor。它做的最"非常规"的事只有一件——一个请求进来之后不再返回响应体，而是在 `env["rack.hijack"]` 上把 socket 抢过来自己管读写，从此脱离 rack 的请求/响应循环。所以"Action Cable 服务器"这个词在源码里对应的就是一个 `call(env)` 方法，没有独立的监听端口，也没有独立的进程模型。

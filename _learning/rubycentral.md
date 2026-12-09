@@ -1,8 +1,9 @@
 ---
 title: Ruby Central 精读
 icon: fas fa-shield-halved
-order: 14
 blurb: 把 rubycentral.org 的公开材料读成可执行的结论——RubyGems/Bundler 每次发布、供应链安全的每一项加固、RubyConf 的技术演讲。中文正文为主，每节附可折叠的英文原文摘要；素材登记在 _data/rubycentral.yml，加材料不用改版面。
+order: 5
+group: ruby
 ---
 
 <details markdown="1">

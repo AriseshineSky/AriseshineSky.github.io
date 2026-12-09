@@ -1,8 +1,9 @@
 ---
 title: Action Pack 请求生命周期研究
 icon: fas fa-exchange-alt
-order: 17
 blurb: 一个 HTTP 请求从 rack 入口到 controller 返回值：中间件栈、Journey 路由、Metal/Base 的 dispatch、Strong Parameters、rendering 与 executor，按 8.1.3 的源码顺序走一遍。
+order: 10
+group: rails
 ---
 
 Action Pack 这个名字盖了三个东西：`ActionDispatch` 是 rack 层（`Request`/`Response`、中间件栈、Journey 路由、Executor），`ActionController` 是 MVC 层（`Metal`/`Base`、dispatch、参数、render、callbacks），`ActionView` 是模板层（`lookup_context`、`Renderer`、`ActionView::Base`）。本专栏只讲前两层，View 单独一篇；分层的地方只有一个方法——`render_to_body`，`ActionController::Base` 在 include `ActionView::Layouts` 的那一刻把 `ActionView::Rendering` 借了进来，交接面非常窄，值得单开一篇讲。

@@ -1,8 +1,9 @@
 ---
 title: Action Mailer 研究
 icon: fas fa-envelope
-order: 20
 blurb: Action Mailer 是 AbstractController 的一个子类：mail 方法如何变成 Mail::Message、视图怎么找到、deliver_now 与 deliver_later 各自走哪条路、以及投递方式与测试拦截器。
+order: 13
+group: rails
 ---
 
 Action Mailer 在 8.1.3 里是 `actionmailer/lib/action_mailer` 下 21 个 `.rb`、约 2.6 千行——整个 gem 比 Active Record 的 `relation/query_methods.rb`（2290 行）

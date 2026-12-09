@@ -1,8 +1,9 @@
 ---
 title: Action View 模板层研究
 icon: fas fa-layer-group
-order: 18
 blurb: 一个 .erb 文件如何变成方法：Template 的编译缓存、LookupContext 的查找、OutputBuffer 与 HTML 安全、partial/layout/collection 的渲染协议，还有 helpers 是从哪继承进来的。
+order: 11
+group: rails
 ---
 
 Action View 通常被当成"模板引擎"，但它其实不是：它不解释模板，也不在每次请求里解析 `.erb`。它做的事是把一个**虚拟路径**（`posts/show`、`posts/_form`）解析成一个模板对象，把这个模板的源码编译成一个 Ruby 方法挂到某个模块上，然后**调一次方法**。渲染一个页面的成本因此分成两半：一半是"找到并编译"（有缓存、只做一次），一半是"调方法 + 拼字符串"（每次都做，但只是一次普通的方法调用加若干次 `<<`）。所有看起来像模板语法的东西，最后都落进这两个阶段之一，落到哪一半决定了它的性能特征——`locals` 是方法参数，`yield` 是块，`content_tag` 是普通 helper 调用。

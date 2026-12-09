@@ -1,8 +1,9 @@
 ---
 title: Sidekiq 从入门到精通
 icon: fas fa-layer-group
-order: 26
 blurb: 八篇读通 Sidekiq 8.1：client / Redis / server 三段架构、at-least-once 语义、五种 Redis 数据结构、并发与 fetch、定时与中间件、信号与部署、内存与队列调优。中文正文 + 英文折叠对照，每一条默认值都能回查到官方 wiki 或本机 8.1.8 源码。
+order: 19
+group: rails
 ---
 
 Sidekiq 的文档不差，但它散在 60 多个 wiki 页面里：入门三页、内部机制藏在 Advanced Options 与 Scaling、

@@ -1,8 +1,9 @@
 ---
 title: Action Mailbox 研究
 icon: fas fa-inbox
-order: 24
 blurb: 收邮件和发邮件的对称性：Ingress 端点 → raw_email 入库 → Router 匹配 → Mailbox#process。讲清路由 DSL、InboundEmail 的生命周期与 incinerate、以及各种邮件服务商的载荷差异。
+order: 17
+group: rails
 ---
 
 发邮件这件事是**完全可控**的：模板在你自己的进程里、编码在你自己的进程里、连 SMTP 握手也在你自己的进程里，
