@@ -137,34 +137,113 @@ The prompt should answer "where am I and is it dirty", nothing more. Keep `forma
 
 ## 五、tmux 与 Neovim：哪些值得抄
 
-| DHH 的做法 | 你现在的做法 | 建议 |
+DHH/Omarchy 的 tmux 配置只有 **104 行、零插件**（`config/tmux/tmux.conf`）；本机那份是 374 行，带 fzf pane 选择、MRU、未读标记、缓存渲染的状态栏和一套 Colemak copy-mode 绑定。所以这里不是"换配置"，而是**挑几个模式**：
+
+| Omarchy 的做法 | 本机现状 | 建议 |
 | --- | --- | --- |
-| tmux + `tdl` 布局函数 | zellij（会话/布局已很强） | **别换 tmux**；把 `tdl` 的思路翻译成 zellij layout（见下） |
-| Neovim 走 LazyVim 默认 | 63 个插件的自定义配置 | **不要换 LazyVim**；抄它的"默认键位一致性"和启动时间纪律 |
-| `Space Space` 模糊找文件 | 你有 fzf/telescope 一类 | 把"找文件/找符号/找字"统一到同一个前缀，别让三套键位并存 |
-| 用 Plain 改配置、Neovim 写代码 | 只有 Neovim | 可以照抄这个分工：小改动用 `nvim -u NONE` 或换成更轻的编辑器 |
-| `tdl` 里常驻一个 agent pane | pi agent 在单独 pane/窗口 | 固定一个 zellij 布局：左编辑、右 agent、下终端 |
+| `set -g set-clipboard on` | **缺** | 补上：copy-mode 里 `y` 才能经 OSC 52 进系统剪贴板（SSH 场景必需） |
+| `bind C-Space send-prefix` + `prefix2 C-b` | `unbind C-b`、无 `send-prefix` | 保留 `C-b` 作第二前缀，加 `bind C-s send-prefix` 以便嵌套 tmux |
+| `bind -n M-Enter` / `M-S-Enter` 分屏 | 只有 `prefix + u/e/n/i` | 加两个无前缀分屏（`M-Enter` 上下、`M-S-Enter` 左右），日常最省事 |
+| `setw -g aggressive-resize on` | **缺** | 多客户端（笔记本 + 外接屏）时按最小客户端开窗，避免 pane 被挤扁 |
+| `automatic-rename-format '#{b:pane_current_path}'` | 只有 `automatic-rename on` | 指定格式，窗口名是目录名而不是命令名 |
+| 状态栏条件位 `?pane_in_mode` / `?client_prefix` / `?window_zoomed_flag` | 缓存式状态栏，无这三项 | 把三个标记挂进右侧缓存变量即可，零成本 |
+| `tdl` / `tdlm` / `tsl` 三个 shell 函数 | 无 | **最值得抄的一条**，见下 |
 
-把 `tdl` 翻译成 zellij（放到 `~/.config/zellij/layouts/dev.kdl`）：
+`tdl` 是"把布局固化成命令"：编辑器在左、agent 在右（30%）、终端在下（15%），一次 `tdl pi` 就位（`pi` 可以换成 `codex`、`opencode`）。移植到本机（放进 `~/.config/zsh/functions/` 或 `~/.zshrc`）：
 
-```kdl
-layout {
-    pane split_direction="vertical" {
-        pane size="60%" command="nvim" { args "."; }
-        pane split_direction="horizontal" {
-            pane size="60%" command="bash" { args "-lc" "pi"; }   // 或者你启动 pi 的命令
-            pane
-        }
-    }
+```zsh
+# tdl <agent> [second_agent] —— 编辑器 + agent + 终端
+tdl() {
+  [[ -z $1 ]] && { echo "Usage: tdl <pi|codex|opencode> [second]"; return 1; }
+  [[ -z $TMUX ]] && { echo "start tmux first"; return 1; }
+  local dir="$PWD" editor_pane="$TMUX_PANE" ai_pane ai2_pane
+  tmux rename-window -t "$editor_pane" "$(basename "$dir")"
+  tmux split-window -v -p 15 -t "$editor_pane" -c "$dir"          # 底部 15%：终端
+  ai_pane=$(tmux split-window -h -p 30 -t "$editor_pane" -c "$dir" -P -F '#{pane_id}')
+  if [[ -n $2 ]]; then
+    ai2_pane=$(tmux split-window -v -t "$ai_pane" -c "$dir" -P -F '#{pane_id}')
+    tmux send-keys -t "$ai2_pane" "$2" C-m
+  fi
+  tmux send-keys -t "$ai_pane" "$1" C-m
+  tmux send-keys -t "$editor_pane" "${EDITOR:-nvim} ." C-m
+  tmux select-pane -t "$editor_pane"
+}
+
+# tdlm <agent> [second] —— 当前目录下每个子目录一个 tdl 窗口
+tdlm() {
+  [[ -z $1 ]] && { echo "Usage: tdlm <agent> [second]"; return 1; }
+  local base="$PWD" first=true
+  tmux rename-session "$(basename "$base" | tr '.:' '--')"
+  for d in "$base"/*/; do
+    [[ -d $d ]] || continue
+    local dir="${d%/}"
+    if $first; then
+      tmux send-keys -t "$TMUX_PANE" "cd '$dir' && tdl $1 $2" C-m
+      first=false
+    else
+      local pane
+      pane=$(tmux new-window -c "$dir" -P -F '#{pane_id}')
+      tmux send-keys -t "$pane" "tdl $1 $2" C-m
+    fi
+  done
+}
+
+# tsl <n> <cmd> —— n 个 pane 跑同一条命令（并行 agent / 对比模型）
+tsl() {
+  [[ -z $1 || -z $2 ]] && { echo "Usage: tsl <n> <cmd>"; return 1; }
+  local dir="$PWD" panes=("$TMUX_PANE")
+  tmux rename-window -t "$TMUX_PANE" "$(basename "$dir")"
+  while (( ${#panes[@]} < $1 )); do
+    panes+=("$(tmux split-window -h -t "${panes[-1]}" -c "$dir" -P -F '#{pane_id}')")
+    tmux select-layout -t "${panes[0]}" tiled
+  done
+  for p in "${panes[@]}"; do tmux send-keys -t "$p" "$2" C-m; done
+  tmux select-pane -t "${panes[0]}"
 }
 ```
 
-启动：`zellij --layout dev`。这比每次手搓 pane 省事，也是 DHH 那套里最"可移植"的一条经验。
+三个细节值得注意：用 `$TMUX_PANE` 而不是"当前活跃 pane"（否则在 hook 或后台操作时会分错）；`-p 15` / `-p 30` 是百分比而不是行数（换屏幕不变形）；`send-keys ... C-m` 而不是 `Enter`（前者在脚本里稳定）。
+
+**Neovim 这边**：不换 LazyVim，只抄两条——一个前缀统一"找文件/找符号/grep"（你现在 blink/noice/aerial/lazygit 各有一套），以及把 `nvim --startuptime /tmp/st.log +q` 当习惯。用 Plain 改配置、Neovim 写代码这个分工也可以照抄：小改动不必进主编辑器。
 
 <details markdown="1">
 <summary>English</summary>
 
-Don't switch multiplexers — port the habit. Encode "editor + agent + terminal" as a zellij layout and launch it with `zellij --layout dev`. On the editor side, the transferable lesson from LazyVim is not the plugin list but keymap consistency and startup-time discipline: one prefix for find-file/find-symbol/grep, and `nvim --startuptime` as a habit.
+Omarchy's tmux config is 104 lines with no plugins; this machine's is 374 with fzf pane picking, MRU, unread badges, a cached status bar and a Colemak copy-mode layer. So borrow patterns, not the file: `set-clipboard on` (missing here), a second prefix plus `send-prefix` for nested tmux, `M-Enter`/`M-S-Enter` prefix-free splits, `aggressive-resize`, `automatic-rename-format '#{b:pane_current_path}'`, and the three conditional status flags.
+
+The real prize is `tdl` / `tdlm` / `tsl`: encode "editor left 70%, agent right 30%, terminal bottom 15%" as a shell function (the snippet above is the port, with pi as the default agent). Use `$TMUX_PANE` rather than the active pane, percentages rather than fixed sizes, and `C-m` rather than `Enter` when scripting.
+
+Don't switch prefixes (C-s matches the zellij config), don't drop the Colemak copy-mode bindings, and don't copy Omarchy's contradictory `escape-time` (it sets 0 then 10 — last wins). On the editor side, keep your 63 plugins; copy the keymap discipline and the `--startuptime` habit.
+
+</details>
+
+## 五·五、tmux 配置的补齐清单（可直接粘）
+
+```tmux
+# ── 从 Omarchy 抄的四行（本机缺） ─────────────────────────────
+set -g set-clipboard on            # copy-mode 的 y 走 OSC 52，SSH 下也能进系统剪贴板
+set -g aggressive-resize on        # 多客户端时按最小客户端开窗，pane 不被挤扁
+setw -g automatic-rename-format '#{b:pane_current_path}'
+bind C-s send-prefix               # 嵌套 tmux（ssh 进远端）时用 C-s 再按 C-s
+
+# ── 两个无前缀分屏（和 prefix + u/e/n/i 并存） ────────────────
+bind -n M-Enter   split-window -v -c "#{pane_current_path}"
+bind -n M-S-Enter split-window -h -c "#{pane_current_path}"
+
+# ── 第二前缀：保留 C-b（你原来 unbind 了） ──────────────────
+set -g prefix2 C-b
+
+# ── 状态栏三个条件位（挂进你现有的缓存变量） ─────────────────
+# 在生成 @right_status 的脚本里拼上：
+#   #{?pane_in_mode,COPY ,}#{?client_prefix,PREFIX ,}#{?window_zoomed_flag,ZOOM ,}
+```
+
+有两点要小心：`bind C-s send-prefix` 与"前缀键 C-s"同时存在时，按一次 C-s 再按 C-s 就会把 C-s 发给内层程序（这正是嵌套 tmux 想要的）；而 `M-Enter` / `M-S-Enter` 在你现有 `M-*` 键位表里是空的，不会冲突。
+
+<details markdown="1">
+<summary>English</summary>
+
+The paste-ready block adds the four missing settings (`set-clipboard`, `aggressive-resize`, `automatic-rename-format`, `send-prefix`), two prefix-free splits, `prefix2 C-b`, and the three status conditionals for the existing cached right-hand variable. `C-s` twice now passes the prefix to a nested tmux; `M-Enter` and `M-S-Enter` are free in the current `M-*` keymap.
 
 </details>
 
@@ -308,7 +387,7 @@ All four moves are the same move: replace a rented layer with an owned one — H
 
 **不要做**
 
-10. **别换 tmux**：zellij 的 layout/session 已经覆盖 `tdl` 的能力，换过去只赔不赚。
+10. **别换前缀、别重写 tmux 配置**：主力就是 tmux，把 `tdl` 那套函数 + 四行缺失配置补上就够；zellij 留作备用环境，两边 `C-s` 前缀一致反而省心。
 11. **别抄 LazyVim 的插件清单**：你现在 63 个插件是资产；抄"键位一致性 + 启动时间"就够。
 12. **别把 Sidekiq 全换 Solid Queue**：两者是取舍，不是升级。
 
@@ -328,7 +407,7 @@ Do now: zoxide + fzf shell integration (and decide who owns `Ctrl+R`), install e
 
 Later: set Solid Cache `max_size`; when queue latency bites, inspect `solid_queue_processes.last_heartbeat_at` before switching databases; build a 10-task agent eval baseline; A/B the preinstalled ghostty against st.
 
-Don't: switch to tmux (zellij already covers the layout pattern), copy LazyVim's plugin list (your 63 plugins are an asset — copy only the keymap discipline), or replace Sidekiq wholesale with Solid Queue — that's a trade-off, not an upgrade.
+Don't: rewrite the tmux config or change its prefix (tmux is the daily driver; add the `tdl` functions and four missing settings instead), copy LazyVim's plugin list (your 63 plugins are an asset — copy only the keymap discipline), or replace Sidekiq wholesale with Solid Queue — that's a trade-off, not an upgrade.
 
 </details>
 
