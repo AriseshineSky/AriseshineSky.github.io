@@ -7,9 +7,17 @@
 # 归纳与判断留给文章。除标准库外不依赖任何东西；抓字幕复用 pi 的 youtube-transcript
 # skill（node），可用环境变量 RAILS_TALKS_TRANSCRIPT_JS 指向别的实现。
 #
+# 素材来源（见 SOURCES）：
+#   official  —— @railsofficial：Rails World 2023–2026、Rails in Focus、On Rails Podcast、教程
+#   confreaks —— @confreaks：RailsConf 存档（2012–2025），同一播放列表里常混着别的会议，按会议名剔除
+#
 # 用法：
-#   ruby tools/rails_talks.rb sync                 # 抓频道 → 更新 _data/rails_talks.yml（保留人工字段）
+#   ruby tools/rails_talks.rb sync                 # 抓官方频道 → 更新 _data/rails_talks.yml（保留人工字段）
+#   ruby tools/rails_talks.rb sync --source confreaks --year 2016   # 只同步 Confreaks 的 RailsConf 2016
+#   ruby tools/rails_talks.rb sync --playlist railsconf-2016        # 只同步一个播放列表（slug/id/URL）
+#   ruby tools/rails_talks.rb sync --source official --source confreaks
 #   ruby tools/rails_talks.rb sync --dry-run       # 只看会有什么变化，不写文件
+#   ruby tools/rails_talks.rb sync --no-describe   # 不访问视频页，讲者只按标题猜
 #   ruby tools/rails_talks.rb fetch --year 2026    # 抓某一年的字幕到 talks/<year>/<id>.md
 #   ruby tools/rails_talks.rb fetch --missing      # 只抓还没归档的字幕（默认）
 #   ruby tools/rails_talks.rb fetch --id vDjW_dRyKXY --force
@@ -24,6 +32,7 @@
 #     → talks/<year>/<video-id>.md（字幕归档，_config.yml 里已排除，不进站点）
 
 require "json"
+require "cgi"
 require "net/http"
 require "uri"
 require "yaml"
@@ -38,20 +47,44 @@ REGISTRY = File.join(ROOT, "_data", "rails_talks.yml")
 TALKS_DIR = File.join(ROOT, "talks")
 CACHE_DIR = File.join(ROOT, ".cache", "rails_talks")
 
-CHANNEL = "https://www.youtube.com/@railsofficial"
+# 每个来源 = 一个频道 + 一个播放列表过滤器。
+# match 为 nil 表示整个频道都算（官方频道只有 8 个播放列表）；confreaks 有 349 个，
+# 只取 RailsConf 系列，否则会把 DjangoCon、PowerShell Summit 全抓进来。
+SOURCES = {
+  "official" => {
+    "label" => "@railsofficial",
+    "channel" => "https://www.youtube.com/@railsofficial",
+    "match" => nil
+  },
+  "confreaks" => {
+    "label" => "@confreaks",
+    "channel" => "https://www.youtube.com/@confreaks",
+    "match" => /rails ?conf/i
+  }
+}.freeze
+CHANNEL = SOURCES["official"]["channel"]
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 " \
      "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 # 新客户端版本的 continuation 请求要带上 clientVersion，否则返回空
 CLIENT_VERSION = "2.20240903.00.00"
-TRANSCRIPT_JS = ENV.fetch(
-  "RAILS_TALKS_TRANSCRIPT_JS",
-  File.expand_path("~/.pi/agent/skills/pi-skills/youtube-transcript/transcript.js")
-)
+# 工具路径允许几个常见安装位置（机器换过目录，写死一个会直接 abort）
+def first_existing(*paths)
+  paths.map { |p| File.expand_path(p) }.find { |p| File.exist?(p) }
+end
+
+TRANSCRIPT_JS = ENV.fetch("RAILS_TALKS_TRANSCRIPT_JS") do
+  first_existing("~/.pi/agent/skills/youtube-transcript/transcript.js",
+                 "~/.pi/agent/skills/pi-skills/youtube-transcript/transcript.js") ||
+    File.expand_path("~/.pi/agent/skills/youtube-transcript/transcript.js")
+end
 # 字幕有两个后端：
 #   ytdlp —— 推荐。走 iOS/web_embedded player client 拿 caption track，自己解 VTT。
 #            2026-12 起纯网页/innertube 抓字幕会被 bot 检查拦，node 实现经常直接失败。
 #   node  —— pi 的 youtube-transcript skill（youtube-transcript-plus）。
-YTDLP = ENV.fetch("RAILS_TALKS_YTDLP", File.expand_path("~/.local/opt/yt-dlp/bin/yt-dlp"))
+YTDLP = ENV.fetch("RAILS_TALKS_YTDLP") do
+  first_existing("~/.local/bin/yt-dlp", "~/.local/opt/yt-dlp/bin/yt-dlp") ||
+    File.expand_path("~/.local/bin/yt-dlp")
+end
 FETCHER = ENV.fetch("RAILS_TALKS_FETCHER") do
   File.exist?(YTDLP) ? "ytdlp" : "node"
 end
@@ -162,8 +195,8 @@ module Crawl
   module_function
 
   # 频道 /playlists 页：拿全部播放列表
-  def playlists
-    html = Http.get("#{CHANNEL}/playlists")
+  def playlists(channel = CHANNEL)
+    html = Http.get("#{channel}/playlists")
     data = Http.initial_data(html)
     return [] unless data
 
@@ -171,7 +204,7 @@ module Crawl
     token = nil
     collect_playlists(data, found) { |t| token ||= t }
     guard = 0
-    while token && guard < 20
+    while token && guard < 40
       data = continuation(token)
       break unless data
 
@@ -299,6 +332,16 @@ module Describe
 
   module_function
 
+  # 只读缓存，不访问网络（sync --no-describe 用）
+  def cached(video_id)
+    path = File.join(CACHE, "#{video_id}.json")
+    return nil unless File.exist?(path)
+
+    JSON.parse(File.read(path))
+  rescue StandardError
+    nil
+  end
+
   # 单个视频页：精确发布日期、官方描述（含讲者与摘要）、时长
   def get(video_id, force: false)
     path = File.join(CACHE, "#{video_id}.json")
@@ -373,7 +416,14 @@ module Classify
   module_function
 
   def playlist_slug(title)
-    t = title.sub(/,.*\z/, "").strip
+    t = title.sub(/\s*\(.*?\)\s*/, " ").sub(/,.*\z/, "").strip
+    # 会议录像：`RailsConf 2016`、`RailsConf 2020 CE`、`RubyConf 2024 (Chicago)`
+    if (m = t.match(/\A((?:rails|ruby)\s?conf)\s+(20\d{2})\b(.*)\z/i))
+      base = "#{m[1].downcase.gsub(/[^a-z0-9]+/, '')}-#{m[2]}"
+      rest = m[3].downcase.gsub(/[^a-z0-9]+/, "-").gsub(/^-|-$/, "")
+      return rest.empty? ? base : "#{base}-#{rest}"
+    end
+
     t.downcase.gsub(/[^a-z0-9]+/, "-").gsub(/^-|-$/, "")
   end
 
@@ -381,7 +431,35 @@ module Classify
     return "podcast" if podcast || title =~ /podcast/i
     return "tutorial" if title =~ /tutorial|unpacked|course/i
 
-    title =~ /rails world/i ? "conference" : "series"
+    title =~ /rails ?world|rails ?conf|ruby ?conf/i ? "conference" : "series"
+  end
+
+  # 播放列表标题里的会议前缀：`RailsConf 2016`、`Rails World 2026`。
+  def conference_prefix(title)
+    m = title.to_s.match(/\A(.{2,80}?\b(?:19|20)\d{2})\b/)
+    m && m[1].strip
+  end
+
+  # 会议名归一化：`RailsConf` / `Rails Conf` / `!!Con US` → 小写紧凑串，用来比对
+  def conference_base(title)
+    m = title.to_s.match(/\A\s*([!&A-Za-z][A-Za-z!.&'\- ]{1,28}?)\s*((?:19|20)\d{2})\b/)
+    m && m[1].downcase.gsub(/[^a-z0-9]+/, "")
+  end
+
+  # Confreaks 的会议播放列表里混着别的会议（`RailsConf 2016` 下挂了 6 条 `!!Con 2016`）。
+  # 只剔除“标题带另一场会议名”的条目，不要求每条都带前缀——2012 那届大部分视频
+  # （`RailsConf 2012 - ...`）带前缀，`Rails Conf 2012` 播放列表却一个视频都不带。
+  def foreign_conference?(video_title, playlist_title)
+    base = conference_base(playlist_title)
+    return false unless base
+
+    other = conference_base(video_title)
+    !other.nil? && other != base
+  end
+
+  # `Rails Conf 2012` 要能匹配 `RailsConf 2012 - ...`
+  def prefix_pattern(prefix)
+    prefix.to_s.split(/\s+/).map { |w| Regexp.escape(w) }.join("\\s*")
   end
 
   def playlist_year(title, videos_with_dates)
@@ -405,13 +483,25 @@ module Classify
     end
   end
 
-  # 讲者：先洗掉播放列表后缀，再试 尾部名字 / 头部名字 / 冒号名字 三种版式。
+  # 讲者：先洗掉会议前缀/播放列表后缀，再试 尾部 by / 尾部名字 / 头部名字 / 冒号名字。
   # 只求八成准；describe 拿到的官方 description 优先，冲突时人工 speakers_locked。
   def speakers(title, playlist_title)
     t = title.dup
+    # `RailsConf 2016 - <title>`：Confreaks 的会议录像前缀
+    if (prefix = conference_prefix(playlist_title))
+      re = prefix_pattern(prefix)
+      t = t.sub(/\A\s*#{re}\s*[-–:]\s*/i, "")
+      t = t.sub(/\A\s*#{re}\s+/i, "")
+    end
     t = t.sub(/\s*[-–]\s*#{Regexp.escape(playlist_title)}\s*\z/i, "")
     t = t.sub(/\s*[-–]\s*Rails World ['"]?\d{2,4}['"]?\s*\z/i, "")
     t = t.strip
+
+    # `Title by Name`（Confreaks 的会议录像都是这个版式）
+    if (m = t.match(/\s+by\s+([^:]{2,60})\z/i))
+      names = split_names(m[1])
+      return names unless names.empty?
+    end
 
     # `Title - Name`（名字在尾部）
     if (m = t.match(/\A(.+?)\s+[-–]\s+([^-–]*)\z/))
@@ -557,6 +647,7 @@ def write_registry(playlists, talks)
   lines << "# 本文件由 `ruby tools/rails_talks.rb sync` 生成：playlists 与 talks 的机械字段"
   lines << "# （id / title / duration / published）由脚本维护，**人工只改下面这几项**，sync 会保留："
   lines << "#"
+  lines << "#   playlists[].source    official（@railsofficial）/ confreaks（RailsConf 存档）"
   lines << "#   speakers_locked: true   讲者已被人工确认，sync 不再覆盖 speakers"
   lines << "#   speakers: [...]         讲者（人名原文，不翻译）"
   lines << "#   topics: [...]           子主题，见 _data/columns.yml 的 rails-talks.topics"
@@ -575,6 +666,7 @@ def write_registry(playlists, talks)
     lines << "  - slug: #{yaml_scalar(p['slug'])}"
     lines << "    title: #{yaml_scalar(p['title'])}"
     lines << "    id: #{yaml_scalar(p['id'])}"
+    lines << "    source: #{yaml_scalar(p['source'])}" if p["source"]
     lines << "    kind: #{yaml_scalar(p['kind'])}"
     lines << "    year: #{yaml_scalar(p['year'])}"
     lines << "    videos: #{yaml_scalar(p['videos'])}"
@@ -613,19 +705,26 @@ SLUG_OVERRIDES = {
   "Rails in Focus" => "rails-in-focus"
 }.freeze
 
-def cmd_sync(dry_run: false, describe: false)
+def cmd_sync(dry_run: false, describe: true, sources: [], playlist: nil, year: nil)
   registry = load_registry
   old_talks = registry["talks"].each_with_object({}) { |t, h| h[t["id"]] = t }
-  old_playlists = registry["playlists"].each_with_object({}) { |p, h| h[p["id"]] = p }
+  old_playlists = registry["playlists"].each_with_object({}) { |p, h| h[p["slug"]] = p }
 
-  puts "抓频道播放列表…"
-  playlists = Crawl.playlists
-  abort "没抓到播放列表（频道结构变了？）" if playlists.empty?
-  puts "  #{playlists.size} 个播放列表"
+  targets =
+    if playlist
+      [resolve_playlist(playlist)]
+    else
+      names = sources.empty? ? ["official"] : sources
+      names.flat_map { |name| crawl_source(name) }
+    end
+  targets = targets.select { |pl| pl[:title].to_s.include?(year.to_s) } if year
+  abort "没抓到播放列表（频道结构变了？）" if targets.empty?
+
+  puts "共 #{targets.size} 个播放列表待同步"
 
   out_playlists = []
   out_talks = []
-  playlists.each do |pl|
+  targets.each do |pl|
     slug = SLUG_OVERRIDES[pl[:title]] || Classify.playlist_slug(pl[:title])
     kind = Classify.playlist_kind(pl[:title], pl[:podcast])
     videos = Crawl.playlist_videos(pl[:id])
@@ -633,14 +732,22 @@ def cmd_sync(dry_run: false, describe: false)
       sleep 2
       videos = Crawl.playlist_videos(pl[:id])
     end
+    dropped = 0
+    # Confreaks 的会议播放列表里混着同年的别的会议，按“会议名”剔除。官方频道不筛。
+    if pl[:source] == "confreaks" && Classify.conference_base(pl[:title])
+      kept = videos.reject { |v| Classify.foreign_conference?(v[:title], pl[:title]) }
+      dropped = videos.size - kept.size
+      videos = kept
+    end
     dates = Crawl.published_dates(pl[:id])
-    year = Classify.playlist_year(pl[:title], videos.map { |v| { published: dates[v[:id]] } })
+    pl_year = Classify.playlist_year(pl[:title], videos.map { |v| { published: dates[v[:id]] } })
     warn "  #{pl[:title]}: #{videos.size} 条"
+    warn "  · #{pl[:title]}: 筛掉 #{dropped} 条不属于该会议的视频" if dropped.positive?
     warn "  ! #{pl[:title]} 抓到 0 条，上游结构可能变了" if videos.empty?
 
     out_playlists << {
-      "slug" => slug, "title" => pl[:title], "id" => pl[:id],
-      "kind" => kind, "year" => year, "videos" => videos.size
+      "slug" => slug, "title" => pl[:title], "id" => pl[:id], "source" => pl[:source],
+      "kind" => kind, "year" => pl_year, "videos" => videos.size
     }
 
     videos.each_with_index do |v, idx|
@@ -656,13 +763,13 @@ def cmd_sync(dry_run: false, describe: false)
       old = old_talks[v[:id]] || {}
       locked = old["speakers_locked"] == true
       # Describe.get 是 cache-first：命中缓存不访问网络，未命中才走 innertube
-      info = Describe.get(v[:id])
+      info = describe ? Describe.get(v[:id]) : Describe.cached(v[:id])
       published = (info && info["published"]) || dates[v[:id]] || old["published"]
       published = published.to_s unless published.nil?
       talk_year = if kind == "conference" || kind == "series"
-                    year
+                    pl_year
                   else
-                    (published ? published[0, 4].to_i : year)
+                    (published ? published[0, 4].to_i : pl_year)
                   end
       talk_year ||= Date.today.year
 
@@ -701,14 +808,27 @@ def cmd_sync(dry_run: false, describe: false)
     end
   end
 
-  # 上游已删的条目：保留并标记，避免文章链接失效
+  # 只同步了部分播放列表时，其余播放列表的条目原样保留（不做“上游已删”判定）
+  crawled_slugs = out_playlists.map { |p| p["slug"] }
   crawled_ids = out_talks.map { |t| t["id"] }
+  old_talks.each_value do |talk|
+    next if crawled_slugs.include?(talk["playlist"]) || crawled_ids.include?(talk["id"])
+
+    out_talks << talk
+  end
+
+  # 上游已删的条目：保留并标记，避免文章链接失效
   (old_talks.keys - crawled_ids).each do |id|
     talk = old_talks[id].dup
+    next unless crawled_slugs.include?(talk["playlist"])
+
     talk["missing_upstream"] = true
     out_talks << talk
     warn "  ! 上游已不存在：#{talk['title']} (#{id})"
   end
+
+  kept_playlists = old_playlists.values.reject { |p| crawled_slugs.include?(p["slug"]) }
+  out_playlists = (out_playlists + kept_playlists).sort_by { |p| [-p["year"].to_i, p["slug"].to_s] }
 
   out_talks.sort_by! { |t| [-t["year"].to_i, t["playlist"].to_s, t["order"].to_i] }
   out_talks.each { |t| t.delete("order") }
@@ -723,7 +843,34 @@ def cmd_sync(dry_run: false, describe: false)
     write_registry(out_playlists, out_talks)
     puts "已写入 #{REGISTRY.sub(ROOT + '/', '')}"
   end
-  _ = old_playlists
+end
+
+# 一个来源 = 一个频道 + 过滤器。confreaks 有 349 个播放列表，只留 RailsConf 系列。
+def crawl_source(name)
+  cfg = SOURCES[name]
+  abort "未知来源：#{name}（可选：#{SOURCES.keys.join(', ')}）" unless cfg
+
+  puts "抓 #{cfg['label']} 播放列表…"
+  list = Crawl.playlists(cfg["channel"])
+  list = list.select { |p| p[:title].match?(cfg["match"]) } if cfg["match"]
+  list.each { |p| p[:source] = name }
+  puts "  #{list.size} 个匹配的播放列表"
+  list
+end
+
+# --playlist 支持 slug（railsconf-2016）/ 播放列表 ID / 完整 URL
+def resolve_playlist(arg)
+  known = load_registry["playlists"].find { |p| p["slug"] == arg }
+  return { id: known["id"], title: known["title"], podcast: false, source: known["source"] || "official" } if known
+
+  id = arg[/(?:\?|&)list=([\w-]+)/, 1] || arg[%r{/playlist/([\w-]+)}, 1] || arg
+  html = Http.get("https://www.youtube.com/playlist?list=#{id}")
+  title = CGI.unescapeHTML(html[/<meta property="og:title" content="([^"]*)"/, 1].to_s)
+             .sub(/\s*-\s*YouTube\z/, "").strip
+  abort "解析播放列表标题失败：#{id}" if title.empty?
+
+  source = title.match?(/rails ?conf/i) ? "confreaks" : "official"
+  { id: id, title: title, podcast: false, source: source }
 end
 
 def format_duration(seconds)
@@ -776,7 +923,8 @@ end
 # fetch
 # ---------------------------------------------------------------------------
 
-def cmd_fetch(year: nil, playlist: nil, id: nil, all: false, force: false, max: nil, sleep_between: 3)
+def cmd_fetch(year: nil, playlist: nil, id: nil, all: false, force: false, max: nil, sleep_between: 3,
+              cooldown: 600)
   registry = load_registry
   talks = registry["talks"]
   talks = talks.select { |t| t["year"].to_i == year } if year
@@ -788,51 +936,88 @@ def cmd_fetch(year: nil, playlist: nil, id: nil, all: false, force: false, max: 
   abort "没有需要抓的字幕" if talks.empty?
 
   puts "抓字幕 #{talks.size} 条…"
+  done = 0
   talks.each_with_index do |t, i|
     out = File.join(ROOT, t["transcript"].to_s)
     print "  [#{i + 1}/#{talks.size}] #{t['title'][0, 60]} … "
     body = fetch_transcript(t["id"])
+    if body == :rate_limited
+      # YouTube 的 timedtext 端点会成片封，逐条退避没意义：冷却一次再试，还不行就收工
+      puts "限流"
+      puts "冷却 #{cooldown / 60} 分钟后重试…"
+      sleep cooldown
+      print "  重试 … "
+      body = fetch_transcript(t["id"])
+      if body == :rate_limited
+        puts "仍然 429，先停。已归档 #{done}/#{talks.size}。"
+        puts "等一会儿重跑同一条命令（已归档的会跳过）："
+        puts "  ruby tools/rails_talks.rb fetch --year #{year} --sleep #{sleep_between}"
+        break
+      end
+    end
     if body.nil?
       puts "跳过（无字幕）"
       next
     end
     FileUtils.mkdir_p(File.dirname(out))
     File.write(out, transcript_file(t, body))
+    done += 1
     puts "#{body.lines.size} 行"
     sleep sleep_between
   end
 end
 
-def fetch_transcript(video_id, retries: 3)
+def fetch_transcript(video_id, retries: 2)
   case FETCHER
   when "ytdlp" then fetch_transcript_ytdlp(video_id, retries: retries)
   else fetch_transcript_node(video_id)
   end
 end
 
-# yt-dlp 拿 VTT：自动字幕是滚动式短句，去重后保留时间戳
- def fetch_transcript_ytdlp(video_id, retries: 3)
+# yt-dlp 拿 VTT：自动字幕是滚动式短句，去重后保留时间戳。
+# 三种结果：字幕文本 / :rate_limited（429，由 cmd_fetch 统一冷却）/ nil（真的没字幕）。
+# 只拉 en-orig（英文原声的自动字幕）；`en` 是机器翻译轨，请求它单条就会 429。
+# en-orig 不存在时（作者上传了手写字幕）再退一步试 en。
+def fetch_transcript_ytdlp(video_id, retries: 2)
   Dir.mktmpdir("rails-talks") do |dir|
-    args = [YTDLP,
-            "--skip-download", "--write-auto-subs", "--sub-langs", "en.*",
-            "--sub-format", "vtt/best", "--ignore-no-formats-error", "--no-warnings",
-            "--extractor-args", "youtube:player_client=ios,web_embedded",
-            "--sleep-subtitles", "1",
-            "--output", File.join(dir, "%(id)s"),
-            "https://www.youtube.com/watch?v=#{video_id}"]
-    path = nil
-    retries.times do |attempt|
-      out = `#{args.map { |a| Shellwords.escape(a) }.join(' ')} 2>&1`
-      path = Dir[File.join(dir, "*.vtt")].first
-      break if path
-      break unless out.match?(/429|Too Many Requests|not a bot|needs to be reloaded/i)
+    last_out = ""
+    ["en-orig", "en"].each do |lang|
+      args = [YTDLP,
+              "--skip-download", "--write-auto-subs", "--sub-langs", lang,
+              "--sub-format", "vtt/best", "--ignore-no-formats-error", "--no-warnings",
+              "--extractor-args", "youtube:player_client=ios,web_embedded",
+              "--sleep-subtitles", "1", "--sleep-requests", "1",
+              "--output", File.join(dir, "%(id)s"),
+              "https://www.youtube.com/watch?v=#{video_id}"]
+      retries.times do |attempt|
+        last_out = `#{args.map { |a| Shellwords.escape(a) }.join(' ')} 2>&1`
+        path = Dir[File.join(dir, "*.vtt")].first
+        return vtt_to_lines(File.read(path)) if path
+        break unless last_out.match?(/429|Too Many Requests|not a bot|needs to be reloaded/i)
 
-      sleep([30 * (attempt + 1), 90].min) # 限流：退避后再试
+        sleep([45 * (attempt + 1), 120].min) # 单条重试：短退避
+      end
+      break if last_out.match?(/429|Too Many Requests/i) # 限流了，换语言轨也一样
     end
-    return nil unless path
+    # 拿到 429 不代表没字幕：先在只读的 --list-subs 上确认一次，
+    # 否则“原本就没有字幕的片段”（Rails World 26 Recap）会白等一整轮冷却。
+    return nil if no_subtitles_at_all?(video_id)
+    return :rate_limited if last_out.match?(/429|Too Many Requests/i)
 
-    vtt_to_lines(File.read(path))
+    nil
   end
+end
+
+# `--list-subs` 对无字幕视频会以 “<id> has no subtitles” 收尾；有余量时才调用
+# （只在抓取失败后走这一步，不会给正常路径加请求）。
+def no_subtitles_at_all?(video_id)
+  url = "https://www.youtube.com/watch?v=#{video_id}"
+  cmd = [YTDLP, "--list-subs", "--skip-download", "--no-warnings", url]
+        .map { |a| Shellwords.escape(a) }.join(" ")
+  out = `#{cmd} 2>&1`
+  out.match?(/has no subtitles|There are no subtitles/i)
+rescue StandardError
+  false
 end
 
 def vtt_to_lines(vtt)
@@ -999,10 +1184,14 @@ if __FILE__ == $PROGRAM_NAME
   command = ARGV.shift
   case command
   when "sync"
-    opts = { dry_run: false, describe: false }
+    opts = { dry_run: false, describe: true, sources: [] }
     OptionParser.new do |o|
       o.on("--dry-run") { opts[:dry_run] = true }
       o.on("--describe") { opts[:describe] = true }
+      o.on("--no-describe") { opts[:describe] = false }
+      o.on("--source NAME", "official / confreaks，可重复") { |v| opts[:sources] << v }
+      o.on("--playlist SLUG|ID|URL", "只同步这一个播放列表") { |v| opts[:playlist] = v }
+      o.on("--year YYYY", Integer, "按播放列表标题里的年份筛") { |v| opts[:year] = v }
     end.parse!(ARGV)
     cmd_sync(**opts)
   when "describe"
@@ -1019,6 +1208,7 @@ if __FILE__ == $PROGRAM_NAME
       o.on("--force") { opts[:force] = true }
       o.on("--max N", Integer) { |v| opts[:max] = v }
       o.on("--sleep N", Integer) { |v| opts[:sleep_between] = v }
+      o.on("--cooldown N", Integer, "429 后的冷却秒数（默认 600）") { |v| opts[:cooldown] = v }
     end.parse!(ARGV)
     cmd_fetch(**opts)
   when "distill"
