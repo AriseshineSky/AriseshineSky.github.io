@@ -64,6 +64,18 @@
     - { slug: operations, title: 运维与部署 }
     - { slug: tuning, title: 调优与排错 }
 
+# 2.7：suckless core 的三个"外部件"（mksh / musl / one true awk），紧跟 Sidekiq
+- slug: suckless
+  title: suckless 与小工具
+  icon: fas fa-feather
+  order: 2.7
+  blurb: suckless 的"少写代码"落到具体取舍上：core 是 sbase/ubase/sinit 这些单文件工具，shell、libc、awk 则用外部的 mksh、musl、one true awk。三篇各自编译、跑测试、量体积，讲清怎么用、会撞到什么、以及什么时候不该用。
+  topics:
+    - { slug: core, title: core 与 sbase }
+    - { slug: shell, title: shell 与 mksh }
+    - { slug: libc, title: musl 与 libc }
+    - { slug: awk, title: awk 与文本处理 }
+
 - slug: ai-foundations
   title: AI 与深度学习
   icon: fas fa-brain
