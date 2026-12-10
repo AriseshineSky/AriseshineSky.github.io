@@ -182,7 +182,150 @@ The alternative family—jemalloc/tcmalloc/mimalloc—uses size classes, slabs/e
 
 </details>
 
-## 五、实测：1 KiB 走 brk，1 MiB 走 mmap
+## 五、chunk：16 字节的头，加一个"尾部边界标签"
+
+glibc 的分配单位不是"一块用户内存"，而是一个 **chunk**（`malloc/malloc.c:1138`）：
+
+```c
+struct malloc_chunk {
+  INTERNAL_SIZE_T      mchunk_prev_size;  /* 前一个 chunk 的大小（仅当前一个空闲时有效） */
+  INTERNAL_SIZE_T      mchunk_size;       /* 本 chunk 的大小（含头） + 3 个标志位 */
+  struct malloc_chunk* fd;                /* 双向链表指针（仅空闲时用） */
+  struct malloc_chunk* bk;
+  struct malloc_chunk* fd_nextsize;       /* 仅 large bin：指向下一个更大尺寸 */
+  struct malloc_chunk* bk_nextsize;
+};
+```
+
+**在用的 chunk 只花 16 字节头**：`prev_size` 此时可以借给前一个 chunk 当数据用，`size` 里低三位是标志：
+
+| 位 | 宏 | 含义 |
+| --- | --- | --- |
+| 0 | `PREV_INUSE` | 前一个 chunk 正在使用（于是不必回读它的 footer） |
+| 1 | `IS_MMAPPED` | 这块是 `mmap` 来的，不属于任何 arena |
+| 2 | `NON_MAIN_ARENA` | 来自非主 arena（多线程时） |
+
+`chunksize(p) = p->size & ~0x7`（`malloc.c:1392`），返回给用户的指针是 `chunk + 16`
+（`chunk2mem`，`malloc.c:1289`）。
+
+### footer 到底在哪：隔壁的 `prev_size`
+
+glibc 源码注释把这件事写得比任何博客都清楚（`malloc.c:1160`）：
+
+> Sizes of free chunks are stored both in the front of each chunk and at the end.
+> This makes consolidating fragmented chunks into bigger chunks very fast.
+
+也就是说：**每个空闲 chunk 的"尾巴"就是下一个 chunk 的 `prev_size` 字段**。于是：
+
+| 方向 | 靠谁 | 复杂度 |
+| --- | --- | --- |
+| 向后走（找下一个） | 本 chunk 的 `size` | O(1) |
+| **向前合并**（找上一个） | 下一个 chunk 的 `prev_size` | **O(1)**，不用从头遍历 |
+| 判断能不能合并 | 下一个 chunk 的 `PREV_INUSE` 位 | O(1) |
+
+**没有 footer 会怎样**：想向前合并就得遍历整个 arena 找"谁挨着我"，那是 O(n)；有了边界标签，
+`free` 的合并是常数时间。代价是每个空闲块至少 8 字节的额外记账（在用的块不用付，因为
+`prev_size` 借给用户了）。
+
+## 六、尺寸分级：请求大小怎么变成 chunk 大小
+
+`request2size`（`malloc.c:1316`）就一句：**请求 + 8 字节（潜在的前一个 size 字段），再按 16 对齐，
+最小 32 字节**（`MINSIZE`，`malloc.c:1302`）。本机实测（glibc 2.44）：
+
+| 请求字节 | chunk 大小 | `malloc_usable_size` | `size` 低位 |
+| --- | --- | --- | --- |
+| 1–22 | 32 | 24 | `0x1`（PREV_INUSE） |
+| 29–36 | 48 | 40 | `0x1` |
+| 43 | 64 | 56 | `0x1` |
+| 66 | 80 | 72 | `0x1` |
+| 89 | 112 | 104 | `0x1` |
+
+两个反直觉点：
+
+1. **可用内存不是 `size - 16`，而是 `size - 8`**：下一个 chunk 的 `prev_size` 在对方不空闲时是你的；
+2. **请求 23–28 字节也拿 48**：对齐后向上取整，所以"省字节"的意义在于**跨过分级边界**（下面这张表）。
+
+### 分级的四层结构
+
+```text
+tcache    每线程 64 档 × 7 块，LIFO，无锁          ← glibc ≥ 2.26，最快
+fastbin   10 档（≤ 160 B），单链表 LIFO，不合并     ← 次快，延迟合并
+smallbin  64 档，按 16 B 步进（16…1008），双向链表  ← 精确匹配
+largebin  ≥ 1024 B，分 32 组（组内再按 64 档细分）  ← 最佳适配
+top       剩余的"荒野"（wilderness），不够就 brk/mmap
+```
+
+源码常量对得上：`NBINS 128`、`NSMALLBINS 64`、`SMALLBIN_WIDTH = MALLOC_ALIGNMENT = 16`
+→ `MIN_LARGE_SIZE = 64 × 16 = 1024`（`malloc.c:1561-1566`）；`MAX_FAST_SIZE = 160`、
+默认 `global_max_fast = 128`（`DEFAULT_MXFAST`，`malloc.c:837`）；tcache `TCACHE_MAX_BINS 64`、
+`TCACHE_FILL_COUNT 7`（`malloc.c:294/313`）。
+
+## 七、策略：五种"找块"的方式，各管一段
+
+`malloc` 的快路径是**按顺序试**，每一层解决不同场景（`_int_malloc`，`malloc.c:4035` 起）：
+
+| 顺序 | 来源 | 策略 | 适用 |
+| --- | --- | --- | --- |
+| 1 | **tcache** | LIFO，命中即返回 | 同一尺寸反复申请/释放（最常见） |
+| 2 | **fastbin** | LIFO，不改 `prev_size`、不合并 | 小而短命的对象 |
+| 3 | **smallbin** | 精确尺寸、双向链表 FIFO | 中小对象 |
+| 4 | **unsorted bin** | 先把"刚 free 的大块"复用一次 | 避免频繁切分 |
+| 5 | **largebin** | **最佳适配**（按尺寸分组，`fd_nextsize` 链） | 大块、尺寸不一 |
+| 6 | **top** | 从荒野切一刀 | 上面都没命中 |
+| 7 | `sysmalloc` | `brk` 扩堆，或 `mmap`（≥ 128 KiB） | 堆不够用 |
+
+本机实测两条：
+
+```text
+# LIFO 是真的 LIFO：free 10 个 32B 槽，再 malloc 10 个，地址完全逆序返回
+free 顺序  : a0 a1 a2 a3 a4 a5 a6 a7 a8 a9
+malloc 顺序: a9 a8 a7 a6 a5 a4 a3 a2 a1 a0        # b[0] == a[9] ✅
+
+# 200 KiB 直接走 mmap，不进任何 bin
+200 KiB 分配后 chunk size 的 IS_MMAPPED 位 = 1
+```
+
+`IS_MMAPPED=1` 的意义：**这块内存 `free` 时立刻 `munmap` 还给内核**，所以"大块分配再释放，
+RSS 会掉；小块释放不会掉"。
+
+## 八、合并：什么时候会发生，什么时候被推迟
+
+合并不在 `free` 里无条件发生，它有**两级延迟**：
+
+1. **tcache 先截胡**：`free` 头 7 次（同尺寸）只进 tcache，链表操作、**不合并**；
+2. **fastbin 再延迟**：更小或 tcache 满了之后进 fastbin，同样**不合并**（因为 fastbin 块可能被
+   应用继续用，改 `prev_size` 会破坏数据）。
+
+真正合并发生在：**tcache 满/被 flush**、**fastbin 达到阈值**、或者一次大尺寸 `malloc` 走慢路径时
+的 `malloc_consolidate()`——它把 fastbin 里的块"落地"，顺带与邻居合并。
+
+实测（同一程序、同一台机器，只改一个 tunable）：
+
+```text
+# 默认（tcache 开）：free 3 个相邻 4 KiB，它们留在 tcache 里，bins 统计只多 2 项
+$ ./info2
+三个相邻 4 KiB：free 全部   fordblks=132160  <total type="rest" count="3" .../>
+
+# 关掉 tcache：同样三个块，立刻通过边界标签合并成一块
+$ GLIBC_TUNABLES=glibc.malloc.tcache_count=0 ./info2
+三个相邻 4 KiB：free 全部   fordblks=134576  <total type="rest" count="2" .../>
+```
+
+`count` 从 3 变 2，差额就是"三块被合成为一块"。**这也解释了为什么"不断 malloc/free 小块"的进程
+RSS 常常不降**：块停在 tcache/fastbin 里，既没还给内核，也没合并成大块。
+
+## 九、后端工程师要背的几条
+
+| 场景 | malloc 的行为 | 你该做什么 |
+| --- | --- | --- |
+| 同一尺寸高频分配（请求结构、日志行） | 全部命中 tcache，几纳秒级 | 保持；别混用相近尺寸（跨档会打断复用） |
+| 尺寸在 22/40/56… 边界上下抖动 | 落到不同档，缓存失效 | 让对象大小**固定**，或预留到上一档 |
+| 小块频繁 free | 停在 tcache/fastbin，**RSS 不降** | 用对象池，别指望 free 还内存 |
+| 一次要几百 KB 以上 | 走 `mmap`，free 即 `munmap` | 大缓冲复用（池化），避免反复 mmap/munmap |
+| 多线程各自分配 | 每线程 tcache + 多个 arena | 注意 `M_ARENA_MAX`；线程多时内存会"倍增" |
+| 需要看账本 | `mallinfo2()` 的 `uordblks`/`fordblks`、`malloc_info()` | 把它接进监控，别只看 RSS |
+
+## 十、实测：1 KiB 走 brk，1 MiB 走 mmap
 
 下面这段程序不做任何 stdio 分配，只用 `write(2)` 输出，以免观测工具自己扰动堆：
 
@@ -365,7 +508,7 @@ Four numbers worth reading carefully:
 
 </details>
 
-## 六、怎么观测，怎么踩坑
+## 十一、怎么观测，怎么踩坑
 
 | 想看什么 | 命令 |
 |---|---|
@@ -410,7 +553,7 @@ Six traps that actually bite:
 
 </details>
 
-## 七、结论速记
+## 十二、结论速记
 
 - 栈和堆是**运行时约定**；内核只有 VMA、页表和物理页。`[heap]` 是 procfs 给 `brk` 区贴的标签。
 - "堆"这个名字是"一堆杂物"的比喻；和优先队列的 heap 无关，C++ 标准叫 free store。
