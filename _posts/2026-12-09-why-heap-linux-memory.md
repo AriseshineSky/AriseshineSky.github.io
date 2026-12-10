@@ -325,7 +325,47 @@ RSS 常常不降**：块停在 tcache/fastbin 里，既没还给内核，也没�
 | 多线程各自分配 | 每线程 tcache + 多个 arena | 注意 `M_ARENA_MAX`；线程多时内存会"倍增" |
 | 需要看账本 | `mallinfo2()` 的 `uordblks`/`fordblks`、`malloc_info()` | 把它接进监控，别只看 RSS |
 
-## 十、实测：1 KiB 走 brk，1 MiB 走 mmap
+## 十、红黑树在内存管理里的位置（以及为什么 malloc 不用它）
+
+先纠正一个常见想象：**glibc malloc 的 free list 里没有红黑树**——它的 bins 就是链表/数组
+（本机 `malloc.c` 里 `rb_node`/rbtree 出现 **0** 次）。红黑树真正出现在"需要**按区间或按尺寸做有序查询**"
+的地方，而且主要在**内核**与**部分分配器**里：
+
+| 位置 | 用什么 | 查询模式 | 为什么是它 |
+| --- | --- | --- | --- |
+| Linux `vmalloc` 的空闲区 | **红黑树**，`free_vmap_area_root`（`mm/vmalloc.c:878`、`rb_link_node` 1242） | "找一段 ≥ size 且地址连续的空洞" | 按地址有序 + 按长度取最小满足，O(log n) |
+| KSM 去重 | **红黑树**，`one_stable_tree` / `one_unstable_tree`（`mm/ksm.c:228-231`） | 按页内容校验和查找重复页 | 大量页、频繁查找/插入删除 |
+| `anon_vma` 反向映射 | **增强红黑树（interval tree）**，`INTERVAL_TREE_DEFINE(..., shared.rb, ...)`（`mm/interval_tree.c:23/71`） | "哪些 VMA 覆盖这段地址区间" | 区间重叠查询，`rb_subtree_last` 做增强 |
+| 内核 VMA 表（**历史**） | 6.1 起改为 **maple tree**（`mm_mt`，`mm_types.h:961`；`mm/mmap.c` 里 `rb_` 出现 0 次） | 按地址查/插入 VMA，范围查询 | B 树风格更缓存友好、支持 range，取代了红黑树 |
+| jemalloc 的空闲 extent | **配对堆（pairing heap）**，`ph_gen(..., extent_avail_, ...)`（`src/extent.c:118`） | 取"最合适的尺寸"（缺页时选最小满足） | 插入 O(1)、取最小摊还 O(log n)，比红黑树轻 |
+| glibc malloc | **链表 + 档位数组**（smallbin/largebin/fastbin/tcache） | 精确档位命中为主 | 尺寸已分档，不需要有序树 |
+
+### 为什么"分档 + 链表"能替代红黑树
+
+分配器把尺寸离散化成 128 档之后，**"找一块够大的"就退化成"查这一档的链表"**：smallbin 精确命中、
+largebin 组内有序、fastbin/tcache LIFO。所以 glibc 不需要树——**树解决的是"连续区间"问题，
+而档位把连续问题变成了离散问题**。
+
+反过来，下面三类问题档位解决不了，才会用红黑树：
+
+1. **按地址找连续空洞**（`vmalloc` 要虚拟地址连续，空洞是区间不是尺寸档）；
+2. **区间重叠查询**（"这段地址被哪些 VMA 映射"——区间树必需增强字段 `rb_subtree_last`）；
+3. **按内容/校验和查重**（KSM：键不是尺寸也不是地址，而是页内容的哈希）。
+
+### 红黑树在这里的代价与取舍
+
+| 维度 | 红黑树 | 链表/档位 | maple tree |
+| --- | --- | --- | --- |
+| 最坏查询 | O(log n) | 档位内 O(1) 或 O(n) | O(log n)，常数更小（缓存友好） |
+| 插入/删除 | O(log n)，需旋转 | O(1) | 分摊 O(log n) |
+| 节点开销 | 树节点内嵌在对象里（无额外分配） | 两个指针 | B 树节点，批量存放 |
+| 范围查询 | 需增强（interval tree） | 不支持 | 原生支持 |
+
+**一句话**：内存管理里"用不用红黑树"取决于查询是**离散尺寸**还是**连续区间**。glibc 把它离散化了，
+所以用链表；内核的 vmalloc/KSM/反向映射处理的是区间与内容，所以用（增强）红黑树；而 VMA 表在
+6.1 换成了 maple tree——说明**即使需要有序结构，红黑树也不是唯一答案**，缓存行为常常更关键。
+
+## 十一、实测：1 KiB 走 brk，1 MiB 走 mmap
 
 下面这段程序不做任何 stdio 分配，只用 `write(2)` 输出，以免观测工具自己扰动堆：
 
@@ -508,7 +548,7 @@ Four numbers worth reading carefully:
 
 </details>
 
-## 十一、怎么观测，怎么踩坑
+## 十二、怎么观测，怎么踩坑
 
 | 想看什么 | 命令 |
 |---|---|
@@ -553,7 +593,7 @@ Six traps that actually bite:
 
 </details>
 
-## 十二、结论速记
+## 十三、结论速记
 
 - 栈和堆是**运行时约定**；内核只有 VMA、页表和物理页。`[heap]` 是 procfs 给 `brk` 区贴的标签。
 - "堆"这个名字是"一堆杂物"的比喻；和优先队列的 heap 无关，C++ 标准叫 free store。
