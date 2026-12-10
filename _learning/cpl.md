@@ -2,7 +2,7 @@
 title: CPL 2026 · C 语言程序设计基础
 icon: fas fa-c
 blurb: 南京大学软件学院 2026「C 语言程序设计基础」（why_hy_y）12 讲正课 + 8 讲实验课的笔记：从 hello.c 到指针、结构体和链表，外加调试、OJ 与 sanitizer 的工程习惯。
-order: 27
+order: 28
 group: courses
 ---
 

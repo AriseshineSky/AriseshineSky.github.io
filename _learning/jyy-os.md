@@ -2,7 +2,7 @@
 title: jyy 操作系统原理 2026
 icon: fas fa-microchip
 blurb: 南京大学 2026「操作系统原理」（蒋炎岩）30 讲的逐讲笔记：应用视角的进程/地址空间/文件描述符、并发控制四件套、持久化与隔离，以及每讲与 M1–M9 实验的对应关系。
-order: 26
+order: 27
 group: courses
 ---
 

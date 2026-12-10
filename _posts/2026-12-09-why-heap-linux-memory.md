@@ -614,6 +614,8 @@ Six traps that actually bite:
 
 ## 参考
 
+- [分配器阅读笔记：glibc 的 chunk 与 musl 的 group](/learning/malloc/) —— 本文 §五–§十 的对照版读法
+
 - `man 2 brk`, `man 2 mmap`, `man 3 malloc`, `man 5 proc`
 - [glibc manual: Memory Allocation](https://www.gnu.org/software/libc/manual/html_node/Memory-Allocation.html)（`M_MMAP_THRESHOLD`、`M_TRIM_THRESHOLD`、`mallopt`）
 - 内核文档：`Documentation/filesystems/proc.rst`（`maps`/`smaps` 字段）、`Documentation/admin-guide/mm/transhuge.rst`（THP）、`Documentation/admin-guide/mm/concepts.rst`（VMA、缺页、回收）

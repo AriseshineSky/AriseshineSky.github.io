@@ -2,7 +2,7 @@
 title: Pi 学习笔记
 icon: fas fa-terminal
 blurb: 以 pi 官方文档为纲、结合本机配置整理的 pi 高效使用学习路线：从基本 coding 到把工作流沉淀为技能与模板。
-order: 33
+order: 34
 group: tools
 ---
 

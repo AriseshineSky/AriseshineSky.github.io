@@ -2,7 +2,7 @@
 title: 协程实现研究
 icon: fas fa-random
 blurb: 用同一组维度（栈在谁手里、在哪能挂起、控制权怎么转移、调度器归谁、阻塞点归谁管）对照 C / Python / Ruby 三种协程实现，全部结论都配可复现的本机实验：切换成本、内存账本、调度器与 IO 协程化。
-order: 23
+order: 24
 group: systems
 ---
 

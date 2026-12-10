@@ -2,7 +2,7 @@
 title: 一线工程博客精读
 icon: fas fa-newspaper
 blurb: 读一线公司的工程博客，只留"机制 + 取舍 + 可迁移结论"：中文正文、英文折叠对照，结论必须能回查原文。
-order: 32
+order: 33
 group: engineering
 ---
 

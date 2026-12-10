@@ -2,7 +2,7 @@
 title: Git 原理与实战
 icon: fas fa-code-commit
 blurb: 把 git 当成内容寻址的对象数据库来读：四个对象、41 字节的分支文件、二进制 index、delta 压缩的 packfile，再把每条日常命令翻译回"读写对象 + 移动引用"。每一章都用空仓库里的实验说话。
-order: 31
+order: 32
 group: engineering
 ---
 

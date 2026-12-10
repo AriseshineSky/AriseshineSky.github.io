@@ -2,7 +2,7 @@
 title: GitLab 学习笔记
 icon: fas fa-book
 blurb: 阅读 gitlab-org/gitlab 源码的分析笔记，对照官方文档与代码目录结构整理，覆盖 Project / Issue / Release 完整写用例的分层与 DDD 映射。
-order: 30
+order: 31
 group: engineering
 ---
 

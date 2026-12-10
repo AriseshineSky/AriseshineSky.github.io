@@ -2,7 +2,7 @@
 title: jemalloc 与内存管理研究
 icon: fas fa-memory
 blurb: 以 jemalloc 5.2.1 源码为纲、下探到 Linux 内核的内存主線：一次 malloc / free 经过的六层结构，再到 mmap/缺页/COW、buddy 与 slab/slub、cgroup 账本、碎片与调优。
-order: 22
+order: 23
 group: systems
 ---
 
@@ -68,3 +68,5 @@ group: systems
 
 glibc `ptmalloc` 源码逐行对照、tcmalloc 的 `HugePageFiller` 与 per-CPU cache、mimalloc 的 segment 设计、
 `obj_cgroup` 的 slab 记账细节、eBPF `memleak`/`kmem:*` 的生产化用法、jemalloc 5.3+ 的 HPA（hugepage arena）。
+
+相关：[分配器阅读笔记（glibc × musl × jemalloc）](/learning/malloc/) —— 同一组问题在三种设计里的对照读法。
