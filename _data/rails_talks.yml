@@ -2862,7 +2862,8 @@ talks:
     published: "2023-10-19"
     segment: "Rails World 2023"
     topics: ["rails-core", "gems"]
-    status: "read"
+    status: "post"
+    post: "/posts/write-and-publish-your-first-gem/"
     transcript: "talks/2023/kaRhg3QDzFY.md"
     takeaway: "Gemfile 到安装的流程、调试 gem、安全选型"
     abstract: |-

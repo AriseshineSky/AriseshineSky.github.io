@@ -122,7 +122,9 @@ talks:
     date: 2021-10-15
     event: RubyConf 2021
     topics: [rubygems]
-    status: todo
+    status: done
+    post: "/posts/write-and-publish-your-first-gem/"
+    takeaway: "15 分钟走完 bundle gem → rake release，外加四 C 的取舍；凭据/发布通道已过时，按 Trusted Publishing 补"
   - id: 0t6cLIk1B5Y
     kind: talk
     title: "Building the Next-Generation Garbage Collector in Ruby"
