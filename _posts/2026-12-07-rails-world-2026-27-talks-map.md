@@ -80,7 +80,7 @@ Five talks, one conclusion: don't constrain agents with prompts, constrain them 
 - **[Kamal Deep Dive](https://www.youtube.com/watch?v=CsWQD81i5-c)**（Josef Strzibny，28:07）——逐行走完 `kamal deploy`：构建、推送、代理启动、滚动替换、健康检查、清理。对天天用 Kamal 却说不清冻结窗口在哪的人，这场是必需品。细节见[单篇精读](/posts/kamal-2-12-deploy-internals/)。
 - **[Distributing Rails applications with ONCE](https://www.youtube.com/watch?v=eE4aVg15tbs)**（Kevin McConnell，28:09）——SaaS 不是唯一形态。ONCE 用一条命令在别人的机器上装好一个 Rails 应用，自动迁移、备份钩子、配置项全替你处理；论点是"`rails new` 出来的应用本来就已经适合这样分发"。
 - **[Active Search](https://www.youtube.com/watch?v=OlzIyVzmMgI)**（Donal McBreen，28:51）——新框架，跟 Active Record / Active Job 同一个形状：一套 API、可插拔适配器，既支持有全文索引的数据库（SQLite、Postgres、MySQL），也支持 Elasticsearch 这类专用引擎。生产证据：Basecamp 跑在 Elasticsearch 上，Fizzy 用它在一个应用里切换 MySQL 与 SQLite。
-- **[The RubyGems Compact Index](https://www.youtube.com/watch?v=Z9XUvK8Sr5c)**（Jenny Shen，25:08）——每次 `bundle install` 背后那个 compact index 是怎么工作的，以及要来的两个变化：依赖冷却（cooldowns）与内容寻址（content-addressable）的 gem。
+- **[The RubyGems Compact Index](https://www.youtube.com/watch?v=Z9XUvK8Sr5c)**（Jenny Shen，25:08）——每次 `bundle install` 背后那个 compact index 是怎么工作的，以及要来的两个变化：依赖冷却（cooldowns）与内容寻址（content-addressable）的 gem。compact index 的机制另有一篇[带实验的拆解](/posts/rubygems-compact-index/)。
 - **[Sharding Is Hard: Let's Make It Easier!](https://www.youtube.com/watch?v=yLoqg7UkryU)**（Tess Griffin，23:11）——用一个多诊所医疗应用讲分片：怎么选 shard key，用 Rails 内建分片还是 PgDog 这样的代理，跨分片 join 和事务怎么办。结论一句话：好的分片来自好的边界。
 
 <details markdown="1">

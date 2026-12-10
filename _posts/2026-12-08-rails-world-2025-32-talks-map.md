@@ -99,12 +99,12 @@ Rails World 2025 在阿姆斯特丹，官方说法是 800 多位开发者、62 �
 
 ## 五、前端：Hotwire 从原生、离线到老项目迁移
 
-- **[Hotwire Native — A Rails Dev's Secret Tool for Building Mobile Apps](https://www.youtube.com/watch?v=VbMt_4STWIo)**（Joe Masilotti，45:52，Day 1 keynote）——复用现有 HTML/CSS 上架 App Store 与 Google Play，业务逻辑留在服务端，不必先成为移动专家。
+- **[Hotwire Native — A Rails Dev's Secret Tool for Building Mobile Apps](https://www.youtube.com/watch?v=VbMt_4STWIo)**（Joe Masilotti，45:52，Day 1 keynote）——复用现有 HTML/CSS 上架 App Store 与 Google Play，业务逻辑留在服务端，不必先成为移动专家。另有一篇[讲 Hotwire Native 的落地细节](/posts/hotwire-native-ship-to-app-stores/)。
   **精读**：[原生外壳 + path configuration + bridge components](/posts/hotwire-native-ship-to-app-stores/)论点很硬：小团队和独立开发者因此能做到以前做不到的事。
-- **[Offline Mode to Hotwire with Service Workers](https://www.youtube.com/watch?v=aeIb3sa3D3M)**（Rosa Gutiérrez，29:35）——37signals 处理 Hotwire 最被要求的特性：离线。服务工作者（service worker）在 PWA 里用得多，在 Hotwire Native 里则到处是坑；她讲什么有效、什么无效、下一步是什么。
+- **[Offline Mode to Hotwire with Service Workers](https://www.youtube.com/watch?v=aeIb3sa3D3M)**（Rosa Gutiérrez，29:35）——37signals 处理 Hotwire 最被要求的特性：离线。服务工作者（service worker）在 PWA 里用得多，在 Hotwire Native 里则到处是坑；她讲什么有效、什么无效、下一步是什么。配套的图文版见[这篇](/posts/hotwire-offline-service-workers/)。
   **精读**：[先缓存离线页的最小版本，以及 Native 里的坑](/posts/hotwire-offline-service-workers/)
-- **[Lessons from Migrating a Legacy Frontend to Hotwire](https://www.youtube.com/watch?v=kWFYc6qrXIo)**（Radan Skoric，22:58）——HalalBooking 从 React 为中心的栈迁到 Hotwire，开发体验与性能双升。对"Hotwire 只能新项目用"这条偏见最直接的反例。
-- **[Introducing ReActionView: An ActionView-Compatible ERB Engine](https://www.youtube.com/watch?v=su8CJeVRYps)**（Marco Roth，28:42）——建立在 Herb 之上的 ERB 引擎，与 `.html.erb` 完全兼容，但带来 HTML 校验、更具体的错误、响应式更新与内建工具。**这场是 2026 年 Herb 进 Rails 8.2 的前传**，我在[那篇精读](/posts/herb-rails-8-2-erb-compiler/)里对着 v0.11.3 的源码拆过实现。
+- **[Lessons from Migrating a Legacy Frontend to Hotwire](https://www.youtube.com/watch?v=kWFYc6qrXIo)**（Radan Skoric，22:58）——HalalBooking 从 React 为中心的栈迁到 Hotwire，开发体验与性能双升。对"Hotwire 只能新项目用"这条偏见最直接的反例，迁移过程另见[这篇](/posts/legacy-react-to-hotwire-migration/)。
+- **[Introducing ReActionView: An ActionView-Compatible ERB Engine](https://www.youtube.com/watch?v=su8CJeVRYps)**（Marco Roth，28:42）——建立在 Herb 之上的 ERB 引擎，与 `.html.erb` 完全兼容，但带来 HTML 校验、更具体的错误、响应式更新与内建工具。**这场是 2026 年 Herb 进 Rails 8.2 的前传**（讲 ReActionView 本身的文章在[这里](/posts/reactionview-erb-engine/)），我在[那篇精读](/posts/herb-rails-8-2-erb-compiler/)里对着 v0.11.3 的源码拆过实现。
   **精读**：[HTML 校验与精确诊断](/posts/reactionview-erb-engine/)
 
 <details markdown="1">
@@ -121,7 +121,7 @@ Rails World 2025 在阿姆斯特丹，官方说法是 800 多位开发者、62 �
 
 - **[The $1B Rails Startup](https://www.youtube.com/watch?v=Ur6HPg33dUc)**（Jack Sharkey，25:27）——Whop 四年处理 1B+ 美元、150k RPM、15 名工程师，一个 Rails 单体承载实时聊天、通知、支付、直播。他讲的是技术选择与招聘的相互塑造。
 - **[Startup Speed, Enterprise Scale](https://www.youtube.com/watch?v=YUaE4niST-k)**（Austin Story，32:50）——Doximity 用 Karafka 接 Kafka、用 Action Cable 做实时调试，自建 3,000 事件/秒的管道，替掉慢且贵的分析供应商，延迟从小时级降到秒级。
-- **[Teaching Rails with the Real Thing](https://www.youtube.com/watch?v=xIc99XOlxE4)**（Katarina Rossi，28:54）——Procore 的单体是世界最大级别之一，她设计并讲授了一门课，让 900 多名不同水平的工程师不再害怕它：用真实产品做教材，Rails 基础与领域知识同时上。**这门课的方法可以整段照搬**，我把四步流程（定成果 → 划技能等级 → Bloom 翻译成动词 → 逼出应用）和一天版裁剪重排进了[方法论精读](/posts/teaching-rails-with-the-real-thing/)。
+- **[Teaching Rails with the Real Thing](https://www.youtube.com/watch?v=xIc99XOlxE4)**（Katarina Rossi，28:54）——Procore 的单体是世界最大级别之一，她设计并讲授了一门课，让 900 多名不同水平的工程师不再害怕它：用真实产品做教材，Rails 基础与领域知识同时上。课程设计的复盘见[这篇](/posts/teaching-rails-with-the-real-thing/)。**这门课的方法可以整段照搬**，我把四步流程（定成果 → 划技能等级 → Bloom 翻译成动词 → 逼出应用）和一天版裁剪重排进了[方法论精读](/posts/teaching-rails-with-the-real-thing/)。
 - **[Rails Under a Microscope](https://www.youtube.com/watch?v=Jv2N_A1OaHI)**（Snehal Ahire，26:53）——遗留 Rails 应用多数不需要重写，需要的是一套性能策略：内存膨胀、慢查询、Sidekiq 堆积，靠查询模式、缓存、索引、后台任务与数据结构解决。
 - **[Beyond the Basics: Advanced Rails Techniques](https://www.youtube.com/watch?v=lut2stH9-DI)**（Chris Oliver，26:55）——把应用围绕产品领域来塑形，并用"非常规"方式使用 Rails 自带工具。
 - **[Reading Rails 1.0 Source Code](https://www.youtube.com/watch?v=IaUXMYR5MRg)**（Masafumi Okura，30:57）——人类学式提问：20 年后 Rails 里还剩什么是"Rails"。他读 1.0 的源码找答案。
