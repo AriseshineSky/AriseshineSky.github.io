@@ -66,6 +66,36 @@ Gusto 工程博客原文抓取返回 403，涉及处只引用可核对的转载�
 | 工具 | [packwerk USAGE @ v3.4.0](https://github.com/Shopify/packwerk/blob/v3.4.0/USAGE.md) · [packwerk-extensions](https://github.com/rubyatscale/packwerk-extensions) · [packs](https://github.com/rubyatscale/packs) · [packs-rails](https://github.com/rubyatscale/packs-rails) |
 | Rails | [Engines](https://guides.rubyonrails.org/engines.html) · [Multiple Databases](https://guides.rubyonrails.org/active_record_multiple_databases.html) · [solid_queue](https://github.com/rails/solid_queue) |
 | 实践 | [David Silva: The Modular Monolith in Rails](https://davidslv.uk/modular-monolith-rails/) · [what Packwerk will not fix](https://blog.oxyconit.com/modular-monolith-rails-what-packwerk-will-not-fix/) · [Two incompatible (?) ways of using packwerk](https://stephanhagemann.com/posts/2025-08-23-07-15-10-packwerk-two-modes/) · [Kamal 2.0](https://dev.37signals.com/kamal-2/) |
+| 37signals（分不分的反方立场） | [Vanilla Rails is plenty](https://dev.37signals.com/vanilla-rails-is-plenty/) · [A vanilla Rails stack is plenty](https://dev.37signals.com/a-vanilla-rails-stack-is-plenty/) · [Code I like 系列](https://dev.37signals.com/series/code-i-like/) —— 代码组织的主张写在博客里，没有对应演讲 |
+| GitLab | [Rails Monolith Decomposition（handbook 设计文档）](https://handbook.gitlab.com/handbook/engineering/architecture/design-documents/modular_monolith/) · [拆分成组件的历史 epic #11624](https://gitlab.com/groups/gitlab-org/-/work_items/11624) |
+
+## 演讲（站外，人工维护）
+
+清单在 `_data/architecture_talks.yml`，不会被 `rails_talks.rb sync` 覆盖。这里只收「结构怎么定、边界怎么活过第一年」的演讲；
+Rails World 里同主题的两场已经在 [Rails 官方演讲](/learning/rails-talks/) 读过：
+Eileen Uchitelle 的 *The Myth of the Modular Monolith*（2024）、Brian Scanlan 的 *Monolith-ifying perfectly good microservices*（2023）。
+
+{% assign arch = site.data.architecture_talks | sort: "date" | reverse %}
+| 年 | 场合 | 代码库 | 讲者 | 标题 | 手法 | 可借鉴的点 | 链接 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+{% for t in arch %}| {{ t.year }} | {{ t.conference }} | {{ t.project }} | {{ t.speakers | join: ", " }} | {% if t.post %}[{{ t.title }}]({{ t.post | relative_url }}){% else %}{{ t.title }}{% endif %} | {{ t.practice }} | {{ t.takeaway }} | {% if t.video %}[视频]({{ t.video }}){% if t.slides %} · {% endif %}{% endif %}{% if t.slides %}[slides]({{ t.slides }}){% endif %} |
+{% endfor %}
+
+<details markdown="1">
+<summary>English · Talks on boundaries and long-lived Rails monoliths</summary>
+
+Eight off-channel talks on how structure is chosen and how boundaries are actually drawn and enforced: DHH on
+Basecamp's document-first architecture (RailsConf 2013), GitHub's permanent Ruby architecture team (EuRuKo
+2019), Sorbet type signatures as cross-module contracts (Stripe, RubyConf 2019), microservice patterns applied
+inside a monolith (RailsConf 2023), a resource registry for a codebase with hundreds of contributors
+(Barcelona.rb 2024), decoupling business logic from the framework at 4M lines / 600 engineers (Cisco Meraki,
+RailsConf 2025), Hanami's slices as framework-level boundaries (Rocky Mountain Ruby 2025), and where Packwerk
+stops being useful (Gusto, SF Ruby Conf 2025). The registry is `_data/architecture_talks.yml`; the two Rails
+World talks on the same theme already live in `rails_talks.yml`. Note that DHH's group has **no talk on code
+organisation or "clean code"** — their position ("vanilla Rails is plenty", no service objects) lives in the
+37signals dev blog, which the material table above links.
+
+</details>
 
 ## 相关专栏
 
@@ -77,4 +107,6 @@ Gusto 工程博客原文抓取返回 403，涉及处只引用可核对的转载�
 
 - Shopify 2024 年后没有公开组件数量、Packwerk 覆盖率、模块化对交付速度的量化影响。
 - Gusto 的包数量、迁移耗时、服务提取成果没有公开数字，且其博客原文抓取返回 403。
+- GitLab 的模块化没有对应的会议演讲：公开材料只有 handbook 的设计文档与拆分 epic，所以上面「演讲」表里没有 GitLab 条目；
+  它贡献的是另一种参照（六边形、EventStore、组件清单），细节在 [GitLab 架构笔记](/learning/gitlab/)。
 - 「包切多大」「几个包合适」没有任何来源给出阈值；本专栏给的是判据，不是数字。

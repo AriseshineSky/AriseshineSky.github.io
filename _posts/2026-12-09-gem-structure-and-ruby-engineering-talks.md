@@ -173,7 +173,7 @@ The typing line is separate (RubyKaigi/RubyConf territory): "Introducing Sorbet 
 | 来源 | 已登记 | 本篇新增 |
 | --- | --- | --- |
 | `_data/rubycentral.yml` | RubyConf 2026 的 15 场 | 新增 [Searls 2021](https://www.youtube.com/watch?v=tOX_W1dyx7A)（`status: todo`） |
-| `_data/external_talks.yml` | Bundler CHECKSUMS、私有 gem 凭据等 3 条 | 新增 [Goodbye fat gem 2025](https://rubykaigi.org/2025/presentations/ktou.html)、[Road to Go gem](https://rubykaigi.org/2025/presentations/sue445.html)（都带 slide 链接） |
+| `_data/external_talks.yml` | Bundler CHECKSUMS、私有 gem 凭据等 3 条 + Rake 专隰 3 条（Power Rake、hsbt 的 DSL 拆解与接手 rake） | 新增 [Goodbye fat gem 2025](https://rubykaigi.org/2025/presentations/ktou.html)、[Road to Go gem](https://rubykaigi.org/2025/presentations/sue445.html)（都带 slide 链接） |
 | `_data/rails_talks.yml` | Rails World 2023–2026 + On Rails Podcast + RailsConf 存档 | 五场已改标 `topics: [..., gems]`：Jenny Shen 2023（`kaRhg3QDzFY`）、Jenny Shen 2026（`Z9XUvK8Sr5c`）、Aaron 2026（`pu403pB3Wh0`）、ReActionView（`su8CJeVRYps`）、Herb（`REtfdqtW3PY`） |
 
 三张表分工：`rails_talks.yml` 由 `tools/rails_talks.rb sync` 从官方频道与 Confreaks 重建；`rubycentral.yml` 手工维护 RubyConf 与 RubyGems 公告；`external_talks.yml` 收**站外但和 Bundler/RubyGems 直接相关**的演讲（RubyKaigi 的 gem 类 talk 就落在这里），因为它不会被 sync 覆盖。站外条目同时带 `topic`（渲染用的中文短语）与 `topics`（slug 列表，取 `columns.yml` 里已有的主题名），所以站内和站外可以用同一个 `gems` 键聚合。模块化与类型那几场不在这三张表的范围内，本篇就是它们的索引。

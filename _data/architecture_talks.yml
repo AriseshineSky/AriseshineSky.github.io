@@ -1,0 +1,127 @@
+# 边界治理、代码结构与架构风格的站外演讲（人工维护）。
+#
+# 为什么单独一个文件：
+#   rails_talks.yml 由 `ruby tools/rails_talks.rb sync` 按官方频道重建，手工条目会被丢掉；
+#   external_talks.yml 收的是 gem 工具链（Bundler / RubyGems / Rake）的演讲，混进架构类会模糊它的定位。
+#   这个文件只服务 /learning/modular-monolith/ 这一栏，解释「边界怎么立、怎么活过第一年」。
+#
+# 字段：
+#   project  这些做法发生在哪个代码库（公司内部单体，或框架本身）
+#   practice 一句话手法名，渲染成表格里的「手法」列
+#   video/slides 缺失就留空，模板会跳过对应链接
+#
+# Rails World 里同主题的两场不在这里，它们已经在 rails_talks.yml 里读过：
+#   Eileen Uchitelle - The Myth of the Modular Monolith（olxoNDBp6Rg，Rails World 2024）
+#   Brian Scanlan - Monolith-ifying perfectly good microservices（wV1Yva-Dp4Y，Rails World 2023）
+
+- id: yhseQP52yIY
+  title: "Patterns of Basecamp's Application Architecture"
+  speakers: ["David Heinemeier Hansson"]
+  conference: "RailsConf 2013"
+  year: 2013
+  date: 2013-04-29
+  project: "Basecamp"
+  practice: 文档优先与视图缓存
+  url: "https://www.rubyevents.org/talks/patterns-of-basecamp-s-application-architecture"
+  video: "https://www.youtube.com/watch?v=yhseQP52yIY"
+  slides: null
+  takeaway: "他口中的「模式」是应用层面的：文档型 vs GUI 型应用的界线、把动态部分交给 JS 装饰、Russian doll 缓存怎么撑住 27ms 的均值；不是代码怎么分层"
+  post: null
+
+- id: ZrcPoRx_kQE
+  title: "The Past, Present, and Future of Rails at GitHub"
+  speakers: ["Eileen M. Uchitelle"]
+  conference: "EuRuKo 2019"
+  year: 2019
+  date: 2019-06-22
+  project: "GitHub"
+  practice: 架构团队常设化
+  url: "https://www.rubyevents.org/talks/keynote-the-past-present-and-future-of-rails-at-github"
+  video: "https://www.youtube.com/watch?v=ZrcPoRx_kQE"
+  slides: null
+  takeaway: "GitHub 的十年对照：Ruby 架构团队不做功能，做升级、边界与组件化这类跨团队的基础设施工作"
+  post: null
+
+- id: jielBIZ40mw
+  title: "Sorbet: A type checker for Ruby 3 you can use today!"
+  speakers: ["Jake Zimmerman", "Dmitry Petrashko"]
+  conference: "RubyConf 2019"
+  year: 2019
+  date: 2019-11-19
+  project: "Stripe"
+  practice: 类型签名当契约
+  url: "https://www.rubyevents.org/talks/sorbet-a-type-checker-for-ruby-3-you-can-use-today"
+  video: "https://www.youtube.com/watch?v=jielBIZ40mw"
+  slides: null
+  takeaway: "把跨模块调用的耦合变成可检查的类型签名；Gusto 的经验是有了 Sorbet，Packwerk 的检查才真正有用"
+  post: null
+
+- id: 4zrQAJ0RlI4
+  title: "Applying microservices patterns to a modular monolith"
+  speakers: ["Guillermo Aguirre"]
+  conference: "RailsConf 2023"
+  year: 2023
+  date: 2023-04-24
+  project: "内部单体（legacy）"
+  practice: 限界上下文 + 防腐层
+  url: "https://www.rubyevents.org/talks/applying-microservices-patterns-to-a-modular-monolith"
+  video: "https://www.youtube.com/watch?v=4zrQAJ0RlI4"
+  slides: "https://speakerdeck.com/guillermoap/applying-microservices-patterns-to-a-modular-monolith"
+  takeaway: "从微服务借模式而不是借部署单元：限界上下文、公开接口、防腐层都能在单体内落地，legacy 债务不靠拆服务解决"
+  post: null
+
+- id: Ur1vHMakuy8
+  title: "Life Beyond MVC: Scaling Rails Monolith for Hundreds of Developers"
+  speakers: ["Genar Trias Ortis"]
+  conference: "Barcelona.rb Meetup"
+  year: 2024
+  date: 2024-11-05
+  project: "大型产品单体"
+  practice: 资源注册表
+  url: "https://www.rubyevents.org/talks/life-beyond-mvc-scaling-rails-monolith-for-hundreds-of-developers"
+  video: "https://www.youtube.com/watch?v=Ur1vHMakuy8"
+  slides: null
+  takeaway: "几百人共用一套 Rails 时，把「资源」做成显式注册对象，替掉散落在 controller/model 里的隐式约定"
+  post: null
+
+- id: iXFGy5R39ds
+  title: "Derailing Our Application: How and Why We Are Decoupling Our Code from Rails"
+  speakers: ["Alan Ridlehoover", "Fito von Zastrow"]
+  conference: "RailsConf 2025"
+  year: 2025
+  date: 2025-07-08
+  project: "Cisco Meraki"
+  practice: 应用与框架解耦
+  url: "https://www.rubyevents.org/talks/derailing-our-application-how-and-why-we-are-decoupling-our-code-from-rails"
+  video: "https://www.youtube.com/watch?v=iXFGy5R39ds"
+  slides: "https://speakerdeck.com/aridlehoover/derailing-our-application-how-and-why-we-are-decoupling-ourselves-from-rails"
+  takeaway: "从 25 万行长到 400 万行、600 人的应用，怎么把业务逻辑拔到框架之外；凸性/凹性两个阶段的取舍不同"
+  post: null
+
+- id: 5-Ajpoq-5eE
+  title: "Slicing and Dicing Through Complexity with Hanami"
+  speakers: ["Sean Collins"]
+  conference: "Rocky Mountain Ruby 2025"
+  year: 2025
+  date: 2025-10-07
+  project: "Hanami"
+  practice: 框架级显式边界
+  url: "https://www.rubyevents.org/talks/slicing-and-dicing-through-complexity-with-hanami"
+  video: "https://www.youtube.com/watch?v=5-Ajpoq-5eE"
+  slides: null
+  takeaway: "另一种答案：用 slice 在框架层强制显式边界，而不是先写散再靠约定和静态检查补"
+  post: null
+
+- id: py_vjWTmAwg
+  title: "Pack It Up: Why Packwerk Can't Save Your Messy Rails App (But You Can)"
+  speakers: ["Stephan Hagemann"]
+  conference: "San Francisco Ruby Conference 2025"
+  year: 2025
+  date: 2025-11-19
+  project: "Gusto"
+  practice: Packwerk 的边界与局限
+  url: "https://www.rubyevents.org/talks/pack-it-up-why-packwerk-can-t-save-your-messy-rails-app-but-you-can"
+  video: "https://www.youtube.com/watch?v=py_vjWTmAwg"
+  slides: null
+  takeaway: "Packwerk 只能让已经存在的边界变可见、可门禁；切分本身是业务判断，工具治不了错误的包"
+  post: null

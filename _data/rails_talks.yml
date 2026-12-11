@@ -3737,7 +3737,7 @@ talks:
     duration: "29:48"
     published: "2016-05-25"
     segment: "RailsConf 2016"
-    topics: ["rails-core"]
+    topics: ["rails-core", "gems"]
     status: "todo"
     transcript: "talks/2016/8HRJQUr2Y3Q.md"
     abstract: |-

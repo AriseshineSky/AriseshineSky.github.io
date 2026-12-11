@@ -1,4 +1,4 @@
-# 站外的 Ruby/Bundler 相关 talk（人工维护）。
+# 站外的 Ruby 工具链 talk（Bundler / RubyGems / Rake）——人工维护。
 #
 # topic  : 展示用的中文短语（渲染在 /learning/rails-talks/ 的“主题”列）
 # topics : slug 列表，取 _data/columns.yml 里已有的主题名，用于和站内条目按同一 key 聚合
@@ -65,5 +65,43 @@
   topic: gem
   topics: [gems, rubygems]
   takeaway: "go-gem-wrapper：用 Go 写 Ruby 原生扩展 gem 时，如何自动生成绑定、并把 Go module 与 Ruby gem 两层结构对上"
+  post: null
+
+# ---- Rake 专题：工具本身的三场演讲 ----
+- id: KaEqZtulOus
+  title: "Power Rake"
+  speakers: ["Jim Weirich"]
+  conference: "GoRuCo 2012"
+  year: 2012
+  url: "https://goruco.github.io/speakers/2012/weirich-jim/"
+  video: "https://www.youtube.com/watch?v=KaEqZtulOus"
+  slides: "https://github.com/jimweirich/RakePresentations"
+  topic: 任务模型
+  topics: [gems]
+  takeaway: "作者本人讲 rake 的高级用法：file list、按需动态生成任务、规则式文件构建——把 Rake 当 make 用，而不是脚本垃圾桶"
+  post: null
+
+- id: external-hsbt-how-dsl-works
+  title: "How DSL works on Ruby"
+  speakers: ["Hiroshi SHIBATA"]
+  conference: "RubyKaigi 2016"
+  year: 2016
+  url: "https://rubykaigi.org/2016/presentations/hsbt.html"
+  slides: "https://www.slideshare.net/hsbt/how-dsl-works-on-ruby"
+  topic: 内部 DSL
+  topics: [gems]
+  takeaway: "接手 rake 一年后回头拆它怎么长成 DSL：task/desc/namespace 的实现套路，对照 RSpec、Rails routes、Thor 三种写法"
+  post: null
+
+- id: external-hsbt-take-over-oss
+  title: "How to take over OSS project"
+  speakers: ["Hiroshi SHIBATA"]
+  conference: "builderscon tokyo 2017"
+  year: 2017
+  url: "https://speakerdeck.com/hsbt/how-to-take-over-oss-project"
+  slides: "https://speakerdeck.com/hsbt/how-to-take-over-oss-project"
+  topic: 接手维护
+  topics: [gems]
+  takeaway: "第一个案例就是 ruby/rake：从提交 patch 到接住 release 流程、权限与社区沟通，才算真正接手一个 OSS 项目"
   post: null
 
