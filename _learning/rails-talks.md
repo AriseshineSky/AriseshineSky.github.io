@@ -148,3 +148,31 @@ Talks about the Bundler/RubyGems/Rake toolchain that are not on the official Rai
 channel and would drop hand-maintained rows; this list survives sync.
 
 </details>
+
+## 站外：性能与容量排查（人工维护）
+
+「链路这么长，QPS 瓶颈到底在哪一环」这一类问题。清单在 `_data/performance_talks.yml`，按 `focus` 分层：
+`队列与容量`（判断瓶颈是排队还是计算）、`DB 侧`（统计视图与默认行为）、`应用侧`（flamegraph 与采样 profiler）、
+`实战复盘`（生产里几类问题同时出现时怎么排序）。已登记在 `rails_talks.yml` 的同主题几场不重复收录，
+见上面「覆盖情况」。
+
+{% assign perf = site.data.performance_talks | sort: "date" | reverse %}
+| 年 | 层次 | 场合 | 讲者 | 标题 | 结论 | 链接 |
+| --- | --- | --- | --- | --- | --- | --- |
+{% for t in perf %}| {{ t.year }} | {{ t.focus }} | {{ t.conference }} | {{ t.speakers | join: ", " }} | {% if t.post %}[{{ t.title }}]({{ t.post | relative_url }}){% else %}{{ t.title }}{% endif %} | {{ t.takeaway }} | {% if t.video %}[视频]({{ t.video }}){% if t.slides %} · {% endif %}{% endif %}{% if t.slides %}[slides]({{ t.slides }}){% endif %} |
+{% endfor %}
+
+<details markdown="1">
+<summary>English · talks on finding the bottleneck</summary>
+
+Nine off-channel talks on locating a throughput bottleneck in a long request path. **Queueing and capacity:**
+applied queuing theory for Rails (RailsConf 2022) and Little's Law as the link between latency and available
+capacity (RubyConf AU 2016) — the two that explain why "first resource to saturate" beats "slowest piece of
+code" as a mental model. **Database side:** using Postgres's own statistics to find slow statements and unused
+indexes (RailsConf 2023), and why Postgres turns into a silent bottleneck from default behaviour rather than
+bad SQL at scale (XO Ruby 2025). **Application side:** reading flamegraphs (Brighton Ruby 2026), continuous
+profiling in production (RubyConf 2022) and how Stackprof sampling actually works, including what it cannot
+see (EuRuKo 2025). Plus two production retros. The registry is `_data/performance_talks.yml`; the Rails World
+and RailsConf entries on the same theme stay in `rails_talks.yml`.
+
+</details>

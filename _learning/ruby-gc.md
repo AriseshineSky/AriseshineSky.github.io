@@ -58,3 +58,33 @@ group: ruby
 实验代码：[`ruby-gc-notes/lab/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/ruby-gc-notes/lab) —
 `gc_lab.rb <size|trigger|aging|sweep|fragment|profiler|hotspot|stat>`，以及
 `wb_demo.rb`（TypedData 带/不带 `RB_OBJ_WRITE` 的三种结局：verify 干净 / `WB miss (O->Y)` / 静默错值）。
+
+## 演讲：内存管理的三个层次
+
+清单在 `_data/memory_talks.yml`（人工维护，不会被 `rails_talks.rb sync` 覆盖）。本栏笔记拆的是**引擎内部**，
+所以下面按层次排：`GC 内部` 几场和 `ruby-gc-notes/` 逐章对应；`应用内存` 是 Rails 部署侧（RSS、worker、碎片）；
+`后台任务` 是 Sidekiq 这类长驻进程——那边没有专门的「内存管理」演讲，最接近的是线程模型与规模化复盘。
+
+{% assign mem = site.data.memory_talks | sort: "date" | reverse %}
+| 年 | 层次 | 场合 | 讲者 | 标题 | 结论 | 链接 |
+| --- | --- | --- | --- | --- | --- | --- |
+{% for t in mem %}| {{ t.year }} | {{ t.layer }} | {{ t.conference }} | {{ t.speakers | join: ", " }} | {% if t.post %}[{{ t.title }}]({{ t.post | relative_url }}){% else %}{{ t.title }}{% endif %} | {{ t.takeaway }} | {% if t.video %}[视频]({{ t.video }}){% if t.slides %} · {% endif %}{% endif %}{% if t.slides %}[slides]({{ t.slides }}){% endif %} |
+{% endfor %}
+
+已经在 [Rails 官方演讲](/learning/rails-talks/) 登记并读过的三场：Peter Zhu 的 *Rails and the Ruby Garbage
+Collector*（Rails World 2023）、*Ruby Stability at Scale*（Rails World 2025），以及 Helio Cola 的 GC 参数调优
+（RailsConf 2016，未读）。
+
+<details markdown="1">
+<summary>English · Talks on memory management, by layer</summary>
+
+Nine off-channel talks, sorted by layer. **GC internals:** the generational-GC intro (RubyConf 2015) and
+variable-width allocation (RubyKaigi Takeout 2021), which replaces the fixed 40-byte slot with size classes.
+**Application memory:** Nate Berkopec's two talks — twelve RSS reductions (RubyConf 2016) and fragmentation
+(RubyKaigi 2017), the reason "restart the process" is still standard practice — plus the RSS-vs-PSS caveat when
+counting forked workers (RubyConf India 2024). **Leak hunting:** Peter Zhu's native-gem and ecosystem talks
+(RubyKaigi 2022, 2024). **Background jobs:** Sidekiq's thread model explained (RubyConf 2014) and a large-scale
+postmortem (Rocky Mountain Ruby 2025). No talk treats Sidekiq memory management as its subject; that guidance
+lives in the Sidekiq wiki's Memory page and the maintainer's posts.
+
+</details>

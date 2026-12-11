@@ -1,0 +1,136 @@
+# 性能与容量排查的站外演讲（人工维护）。
+#
+# 为什么单独一个文件：这一串回答的是同一个问题——「链路这么长，QPS 瓶颈到底在哪一环」。
+# 它既不属于 rails_talks.yml（官方频道，sync 会覆盖），也不属于 external_talks.yml（gem 工具链）
+# 或 architecture_talks.yml（边界与结构），所以单列一张表，按 focus 分组看。
+#
+# focus 取值：
+#   队列与容量  —— 用排队论判断「瓶颈是排队还是计算」，利用率与延迟的关系
+#   DB 侧       —— Postgres/Rails 的统计视图、连接与默认行为
+#   应用侧      —— flamegraph、采样 profiler、持续 profiling
+#   实战复盘    —— 生产里同时出现的几类问题怎么排序
+#
+# rails_talks.yml 里同主题、已登记的几场不重复收录：
+#   Snehal Ahire - Rails Under a Microscope（Rails World 2025，逐字节定位慢）
+#   Andre Arko - Don't Forget the Network（RailsConf 2016，链路里被忽略的网络段）
+#   Hilary Stohs-Krause - Everyday Performance at Scale（2025）
+#   David Henner - Level up performance with simple coding changes（Rails World 2024）
+#   Austin Story - Startup Speed, Enterprise Scale（3k events/sec 吞吐）
+#   Kayla Reopelle - OpenTelemetry（On Rails 播客，可观测性）
+
+- id: N6LxQkyky3w
+  title: "The Queue Continuum: Applied Queuing Theory"
+  speakers: ["Justin Bowen"]
+  conference: "RailsConf 2022"
+  year: 2022
+  date: 2022-05-17
+  focus: 队列与容量
+  url: "https://www.rubyevents.org/talks/the-queue-continuum-applied-queuing-theory"
+  video: "https://www.youtube.com/watch?v=N6LxQkyky3w"
+  slides: null
+  takeaway: "先判断瓶颈在排队还是在计算：利用率逼近上限时排队延迟非线性上涨，所以「哪一环先饱和」比「哪段代码最慢」更能解释 QPS 天花板"
+  post: null
+
+- id: TPD3qiWsEV8
+  title: "Site Availability is for Everybody"
+  speakers: ["Stella Cotton"]
+  conference: "RubyConf AU 2016"
+  year: 2016
+  date: 2016-02-12
+  focus: 队列与容量
+  url: "https://www.rubyevents.org/talks/site-availability-is-for-everybody-rubyconf-au-2016"
+  video: "https://www.youtube.com/watch?v=TPD3qiWsEV8"
+  slides: null
+  takeaway: "Little's Law：并发 = 到达率 × 延迟。平均响应时间一涨，同样的容量能扛的 QPS 按比例掉，可用性跟着掉"
+  post: null
+
+- id: 9vLVCrpzlDQ
+  title: "Rails Performance Monitoring 101: A Primer for Junior Developers"
+  speakers: ["Rishi Jain"]
+  conference: "RailsConf 2023"
+  year: 2023
+  date: 2023-04-24
+  focus: DB 侧
+  url: "https://www.rubyevents.org/talks/rails-performance-monitoring-101-a-primer-for-junior-developers"
+  video: "https://www.youtube.com/watch?v=9vLVCrpzlDQ"
+  slides: null
+  takeaway: "别猜，读 Postgres 自己记的账：哪条语句总耗时最高、哪些索引从没被用过、哪些表在膨胀"
+  post: null
+
+- id: OltlmEtKejM
+  title: "Scaling PostgreSQL Beyond Query Optimization"
+  speakers: ["Alex Yarotsky"]
+  conference: "XO Ruby Atlanta 2025"
+  year: 2025
+  date: 2025-09-13
+  focus: DB 侧
+  url: "https://www.rubyevents.org/talks/scaling-postgresql-beyond-query-optimization"
+  video: "https://www.youtube.com/watch?v=OltlmEtKejM"
+  slides: null
+  takeaway: "规模上去之后，Postgres 变成静默瓶颈往往不是因为 SQL 写得差，而是默认配置与默认行为不再成立（连接、维护、分区）"
+  post: null
+
+- id: pJFqmYw4kNY
+  title: "A Rails Performance Guidebook: from 0 to 1B requests/day"
+  speakers: ["Cristian Planas"]
+  conference: "wroclove.rb 2023"
+  year: 2023
+  date: 2023-09-15
+  focus: 实战复盘
+  url: "https://www.rubyevents.org/talks/a-rails-performance-guidebook-from-0-to-1b-requests-day-wroclove-rb-2023"
+  video: "https://www.youtube.com/watch?v=pJFqmYw4kNY"
+  slides: null
+  takeaway: "从 0 到日 10 亿请求的排查顺序：先量哪一层、改什么、哪些改造在高 QPS 下才有意义"
+  post: null
+
+- id: 2xu8MDNj0Dk
+  title: "Rails Performance Tips"
+  speakers: ["Richard Huang"]
+  conference: "RubyConf AU 2016"
+  year: 2016
+  date: 2016-02-12
+  focus: 实战复盘
+  url: "https://www.rubyevents.org/talks/rails-performance-tips"
+  video: "https://www.youtube.com/watch?v=2xu8MDNj0Dk"
+  slides: null
+  takeaway: "生产里同时出现的几类问题：内存膨胀、慢查询、负载下 Sidekiq 队列堆积——讲的是先修哪个、怎么验证真的修好了"
+  post: null
+
+- id: CwZCvyj_Qgw
+  title: "Performance Engineering for Everyone"
+  speakers: ["Elena Tănăsoiu", "Emma Gabriel"]
+  conference: "Brighton Ruby 2026"
+  year: 2026
+  date: 2026-06-25
+  focus: 应用侧
+  url: "https://www.rubyevents.org/talks/performance-engineering-for-everyone"
+  video: "https://www.youtube.com/watch?v=CwZCvyj_Qgw"
+  slides: null
+  takeaway: "读 flamegraph 而不是猜：宽度就是耗时占比，先找最宽的栈顶，再决定动代码还是动配置"
+  post: null
+
+- id: 8niNCkiF2Xo
+  title: "A Tale of Two Flamegraphs: Continuous Profiling in Ruby"
+  speakers: ["Ryan Perry"]
+  conference: "RubyConf 2022"
+  year: 2022
+  date: 2022-11-29
+  focus: 应用侧
+  url: "https://www.rubyevents.org/talks/a-tale-of-two-flamegraphs-continuous-profiling-in-ruby"
+  video: "https://www.youtube.com/watch?v=8niNCkiF2Xo"
+  slides: null
+  takeaway: "持续 profiling：把采样式 profiler 挂到生产上长期开，看的是「这周哪段代码变重了」，而不是出事当天的现场"
+  post: null
+
+- id: mq9P-afMMus
+  title: "How a Ruby profiler works: Stackprof under a microscope"
+  speakers: ["Ivo Anjo"]
+  conference: "EuRuKo 2025"
+  year: 2025
+  date: 2025-09-18
+  focus: 应用侧
+  url: "https://www.rubyevents.org/talks/how-a-ruby-profiler-works-stackprof-under-a-microscope"
+  video: "https://www.youtube.com/watch?v=mq9P-afMMus"
+  slides: null
+  takeaway: "采样 profiler 为什么开销低、采样出的「栈」怎么变成 flamegraph；知道原理才知道哪些耗时它根本看不见"
+  post: null

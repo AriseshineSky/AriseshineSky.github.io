@@ -1,0 +1,134 @@
+# 内存管理相关的站外演讲（人工维护），按层次分类。
+#
+# 为什么单独一个文件：
+#   rails_talks.yml 由 `tools/rails_talks.rb sync` 重建；rubycentral.yml 是 RubyConf/供应链专栏的队列；
+#   external_talks.yml 收 gem 工具链；architecture_talks.yml 收边界与结构。内存这一串跨「应用 / 运行时 /
+#   后台任务」三层，单独放一处才能按层对照。
+#
+# layer 取值：
+#   应用内存    —— RSS、worker 数、预加载、碎片（Rails 部署侧）
+#   GC 内部     —— 对象布局、分配、GC 实现（和 ruby-gc-notes 直接对应）
+#   泄漏排查    —— 泄漏与原生扩展的定位手法
+#   后台任务    —— Sidekiq 这类长驻进程的模型与规模化
+#
+# rails_talks.yml 里同主题的三场不重复登记：
+#   Peter Zhu - Rails and the Ruby Garbage Collector（IcN7yFTS8jY，Rails World 2023）
+#   Peter Zhu - Ruby Stability at Scale（9r0xmX0oK5Y，Rails World 2025）
+#   Helio Cola - Tweaking Ruby GC Parameters（0nUV9MXlcwo，RailsConf 2016）
+
+- id: kZcqyuPeDao
+  title: "Halve Your Memory Usage With These 12 Weird Tricks"
+  speakers: ["Nate Berkopec"]
+  conference: "RubyConf 2016"
+  year: 2016
+  date: 2016-11-11
+  layer: 应用内存
+  url: "https://www.rubyevents.org/talks/halve-your-memory-usage-with-these-12-weird-tricks"
+  video: "https://www.youtube.com/watch?v=kZcqyuPeDao"
+  slides: null
+  takeaway: "Rails 进程 RSS 的十二个减法：allocator 换成 jemalloc、少开 worker、预加载与 fork 语义、以及用 derailed 量出来再改"
+  post: null
+
+- id: eBmM-yWPeMw
+  title: "Memory Fragmentation and Bloat in Ruby"
+  speakers: ["Nate Berkopec"]
+  conference: "RubyKaigi 2017"
+  year: 2017
+  date: 2017-09-20
+  layer: 应用内存
+  url: "https://www.rubyevents.org/talks/memory-fragmentation-and-bloat-in-ruby"
+  video: "https://www.youtube.com/watch?v=eBmM-yWPeMw"
+  slides: null
+  takeaway: "RSS 只涨不降的主因是碎片与 malloc 行为，不是 Ruby 不还内存；所以「定期重启进程」一直是生产上的常规手段"
+  post: null
+
+- id: NnqId_OvUU4
+  title: "The Hitchhiker's Guide to Ruby GC"
+  speakers: ["Eric Weinstein"]
+  conference: "RubyConf 2015"
+  year: 2015
+  date: 2015-11-15
+  layer: GC 内部
+  url: "https://www.rubyevents.org/talks/the-hitchhiker-s-guide-to-ruby-gc"
+  video: "https://www.youtube.com/watch?v=NnqId_OvUU4"
+  slides: null
+  takeaway: "分代回收的入门视角：为什么年轻代便宜、老年代贵；适合当 ruby-gc-notes 的前置读物"
+  post: null
+
+- id: 7C3bdT6Ri2Q
+  title: "Variable Width Allocation: Optimizing Ruby's Memory Layout"
+  speakers: ["Peter Zhu", "Matt Valentine-House"]
+  conference: "RubyKaigi Takeout 2021"
+  year: 2021
+  date: 2021-09-09
+  layer: GC 内部
+  url: "https://www.rubyevents.org/talks/variable-width-allocation-optimizing-ruby-s-memory-layout"
+  video: "https://www.youtube.com/watch?v=7C3bdT6Ri2Q"
+  slides: null
+  takeaway: "VWA 把固定 40 字节槽位改成多档尺寸池：按对象实际大小分配，减少页内空洞；同一场在 RubyConf 2021 也讲过一次"
+  post: null
+
+- id: SchKPrZefXY
+  title: "Automatically Find Memory Leaks in Native Gems"
+  speakers: ["Peter Zhu"]
+  conference: "RubyKaigi 2022"
+  year: 2022
+  date: 2022-09-10
+  layer: 泄漏排查
+  url: "https://www.rubyevents.org/talks/automatically-find-memory-leaks-in-native-gems"
+  video: "https://www.youtube.com/watch?v=SchKPrZefXY"
+  slides: null
+  takeaway: "原生扩展里漏掉的 free 不会立刻表现出来；讲的是从 malloc 调用点自动定位泄漏的做法"
+  post: null
+
+- id: pQ1XCrwq1qc
+  title: "Finding Memory Leaks in the Ruby Ecosystem"
+  speakers: ["Peter Zhu", "Adam Hess"]
+  conference: "RubyKaigi 2024"
+  year: 2024
+  date: 2024-05-16
+  layer: 泄漏排查
+  url: "https://www.rubyevents.org/talks/finding-memory-leaks-in-the-ruby-ecosystem"
+  video: "https://www.youtube.com/watch?v=pQ1XCrwq1qc"
+  slides: null
+  takeaway: "Ruby 有 GC 不等于不会漏：讲清楚「托管语言里的泄漏」长什么样，以及在 gem 生态里怎么系统性排查"
+  post: null
+
+- id: A3KXW2h3dcM
+  title: "Puma, Falcon, Pitchfork: Navigating the Ruby Web Server Landscape"
+  speakers: ["Manu Janardhanan"]
+  conference: "RubyConf India 2024"
+  year: 2024
+  date: 2024-11-29
+  layer: 应用内存
+  url: "https://www.rubyevents.org/talks/puma-falcon-pitchfork-navigating-the-ruby-web-server-landscape"
+  video: "https://www.youtube.com/watch?v=A3KXW2h3dcM"
+  slides: null
+  takeaway: "读内存要分 RSS 与 PSS：RSS 会重复计算 fork 出来的共享页，所以多 worker 的总 RSS 不等于真实占用"
+  post: null
+
+- id: F7dC3vTpE6I
+  title: "Letting Concurrency Help You Today"
+  speakers: ["Richard Bishop"]
+  conference: "RubyConf 2014"
+  year: 2014
+  date: 2014-11-17
+  layer: 后台任务
+  url: "https://www.rubyevents.org/talks/letting-concurrency-help-you-today"
+  video: "https://www.youtube.com/watch?v=F7dC3vTpE6I"
+  slides: null
+  takeaway: "Sidekiq 线程模型的来历：线程共享地址空间，所以单进程多线程比一堆 worker 进程省内存，代价是共享堆与 GVL"
+  post: null
+
+- id: aY_yKeZYzko
+  title: "Sidekiq at Gusto: The Parts Where People's Jaw Drops"
+  speakers: ["Phillip Campbell"]
+  conference: "Rocky Mountain Ruby 2025"
+  year: 2025
+  date: 2025-10-06
+  layer: 后台任务
+  url: "https://www.rubyevents.org/talks/sidekiq-at-gusto-the-parts-where-people-s-jaw-drops"
+  video: "https://www.youtube.com/watch?v=aY_yKeZYzko"
+  slides: null
+  takeaway: "大规模 Sidekiq 真正的瓶颈不是 worker 内存而是主库；内存在这里只是监控指标的一员，不是主题"
+  post: null
