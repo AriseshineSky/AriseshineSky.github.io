@@ -76,6 +76,18 @@
     - { slug: libc, title: musl 与 libc }
     - { slug: awk, title: awk 与文本处理 }
 
+# 2.5：插在 rubycentral（order 2）之后，不为此重排其它栏目
+- slug: agent-engineering
+  title: Agent 工程
+  icon: fas fa-robot
+  order: 2.5
+  blurb: 以 Lauren Tan 的公开演讲与访谈为主线，读 agent 工程里能迁移的部分：四层 agent 环境与验证、Grok Bot 的运行时（身份、自己的机器、skill、cron 与权限），以及 React Compiler 的依赖分析与安全放弃。不看氛围，只看机制和账本。
+  topics:
+    - { slug: workflow, title: 工作流与信任 }
+    - { slug: verification, title: 验证与测试 }
+    - { slug: runtime, title: 运行时与调度 }
+    - { slug: compiler, title: 编译器与静态分析 }
+
 - slug: ai-foundations
   title: AI 与深度学习
   icon: fas fa-brain
