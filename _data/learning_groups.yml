@@ -22,7 +22,7 @@
   title: 公开课与课程笔记
   icon: fas fa-graduation-cap
   order: 4
-  blurb: jyy OS、CPL、CS169 与 AI 课程：逐讲笔记 + 与作业/实验的对应关系。
+  blurb: CS:APP、CMU 15-445、CS169、jyy OS、CPL，加上 CS144 网络、MIT 6.5840 分布式、CS6120 编译器、CS149 并行与三门 Stanford AI 课：课程地图 + 逐讲笔记 + 与作业/实验的对应关系。
 
 - key: engineering
   title: 工程、架构与协作

@@ -55,3 +55,8 @@ Randal E. Bryant 与 David R. O'Hallaron 的 **《Computer Systems: A Programmer
 - [jyy 操作系统原理 2026](/learning/jyy-os/) — 第 8、9 章的进程与地址空间在 OS 课里的展开
 - [CMU 15-445 数据库系统](/learning/cmu-15-445/) — 第 6、10 章的存储层次与 I/O 是 buffer pool 的前置
 - [Ruby / Rails 线程安全](/learning/ruby-thread-safety/) — 第 12 章的同步原语在语言运行时里的落地
+- [计算机网络 · CS144](/learning/networking/) — 第 11 章的 socket 只是接口，CS144 补的是它背后的 TCP 状态机与 8 个 checkpoint
+- [并行计算 · CS149](/learning/parallel/) — 第 5、6 章（CPE、缓存分块）在这里变成能量化的并行性能模型
+
+第 11 章读完想继续往下走，CS144 是最直接的下一站：`socket()` 之下的序号换算、重传定时器、
+拥塞窗口都在实验里真的写一遍；本专栏只讲到「网络是 I/O 设备」，再往下就属于传输层了。
