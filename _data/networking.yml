@@ -1,0 +1,179 @@
+# 计算机网络（Stanford CS144）—— 课程、实验与讲义登记表
+#
+# 这个文件是 /learning/networking/ 的唯一数据源。
+#
+#   status  done（已写成文章，填 post） | todo（待整理） | skip（看过，不打算写）
+#
+# 新增一篇的流程：
+#   1. 这里把对应条目的 status 改成 done，填 post: /posts/<slug>/
+#   2. 照 docs/bilingual-post-template.md 写文章，categories: [network, <topics 里的第一个>]
+#   3. bundle exec jekyll b 验证；专栏首页自动更新
+#
+# 事实来源（2026-12-11 读取）：https://cs144.github.io/ 的 Fall 2026 页面、8 份 checkpoint PDF。
+# 只有当前学期公开的视频是拥塞控制 4 段；完整课堂录像来自 2021 版（Levis / McKeown）。
+# 讲义 PDF 直链均可正常访问（2026-12-11 逐条验证 HTTP 200）。
+#
+# 顺序建议（也是本栏目的路径）：
+#   讲义 01-07（分层 → 可靠传输 → TCP）→ 同时做 check0-3（ByteStream 到 sender）
+#   → 讲义 08-11（分组交换 → 拥塞控制）→ 做 check4（真实网络测量）
+#   → 讲义 12-15（路由 → 安全）→ 做 check5-7（网卡、路由、拼成一张网）
+
+course:
+  slug: cs144
+  title: "Stanford CS144: Introduction to Computer Networking"
+  title_zh: 计算机网络
+  instructor: Keith Winstein
+  term: Fall 2026
+  site: https://cs144.github.io/
+  playlist: https://www.youtube.com/playlist?list=PLvFG2xYBrYAQCyz4Wx3NPoYJOFjvU7g2Z
+  playlist_note: 2021 版完整录像（Philip Levis / Nick McKeown）；当前学期只公开拥塞控制四段
+  textbook: "Peterson & Davie《Computer Networks: A Systems Approach》免费在线版；Kurose & Ross 与 Kaashoek & Saltzer 第 7-8 章为可选项"
+  prereq: 会写 C++17（实验是 C++）、有一个能用 sudo / 装包的 Linux 环境
+  grading: 期中 20% + 期末 20% + 实验正确性 20% + 实验主观 18% + quiz 16%（自学时只看前两项的权重，其余忽略）
+
+# 8 个 checkpoint：一份实验从内存里的字节流一直做到一台能转发的路由器。
+# hours 取自官方 PDF 的自述（check0 写的是 2–6 小时，后面逐周加码）。
+labs:
+  - id: check0
+    num: 0
+    title: "networking warmup"
+    url: https://cs144.github.io/assignments/check0.pdf
+    hours: 2-6
+    focus: 手工用 netcat 走一遍 HTTP，再用 C++ 取回网页；实现内存中的 ByteStream（可靠字节流这个抽象本身）
+    status: todo
+  - id: check1
+    num: 1
+    title: "stitching substrings into a byte stream"
+    url: https://cs144.github.io/assignments/check1.pdf
+    hours: "6-10"
+    focus: Reassembler：乱序到达的片段怎么重组成连续流，容量上限、重复与重叠、EOF 与 FIN
+    status: todo
+  - id: check2
+    num: 2
+    title: "the TCP receiver"
+    url: https://cs144.github.io/assignments/check2.pdf
+    hours: "8-12"
+    focus: 三种序号（32 位 seq、64 位 absolute seq、64 位 stream index）的换算，ackno 与 window size 怎么算
+    status: todo
+  - id: check3
+    num: 3
+    title: "the TCP sender"
+    url: https://cs144.github.io/assignments/check3.pdf
+    hours: "10-15"
+    focus: 重传定时器、发送窗口、填满管道（window vs flight size）；这是全套实验里最容易写错的一个
+    status: todo
+  - id: check4
+    num: 4
+    title: "measuring the real world"
+    url: https://cs144.github.io/assignments/check4.pdf
+    hours: "3-5"
+    focus: 用抓包数据量 RTT 与吞吐，验证讲义里的模型；顺带学会 tcpdump + 时间序列的正确读法
+    status: todo
+  - id: check5
+    num: 5
+    title: "down the stack (the network interface)"
+    url: https://cs144.github.io/assignments/check5.pdf
+    hours: "6-10"
+    focus: 以太网帧、ARP 表与超时、网卡这一层怎么把 IP 报文塞进链路层
+    status: todo
+  - id: check6
+    num: 6
+    title: "building an IP router"
+    url: https://cs144.github.io/assignments/check6.pdf
+    hours: "6-10"
+    focus: 最长前缀匹配、TTL 递减与超时、ICMP 差错报文；路由表是 trie 不是链表
+    status: todo
+  - id: check7
+    num: 7
+    title: "making an Internet + something creative"
+    url: https://cs144.github.io/assignments/check7.pdf
+    hours: "8-12"
+    focus: 把 TCP、路由、网卡拼成一张真的能传数据的网络拓扑，再加一个自选题目
+    status: todo
+
+# 讲义按 Fall 2026 的实际顺序；URL 指向官方 handout PDF（无 PDF 的讲次指向课程主页）。
+lectures:
+  - id: L01
+    num: 1
+    title: "Course intro: stuff you should know about CS144"
+    url: https://cs144.github.io/handouts/week-1-logistics.pdf
+    focus: 这门课的问题设定：互联网把"不可靠的链路"叠成"可靠的字节流"，每一层各自解决什么
+    status: todo
+  - id: L02
+    num: 2
+    title: "Datagrams, encapsulation, and multiplexing"
+    url: https://cs144.github.io/
+    focus: 数据报、封装与复用；分层的本质是"每层只信任下一层给的接口"
+    status: todo
+  - id: L03
+    num: 3
+    title: "Reliability from unreliability"
+    url: https://cs144.github.io/handouts/week-1-reliability.pdf
+    focus: 序号 + 确认 + 重传 + 去重：四个动作就能从丢包链路里长出可靠传输
+    status: todo
+  - id: L04
+    num: 4
+    title: "TCP I"
+    url: https://cs144.github.io/handouts/week-2-tcp.pdf
+    focus: 连接建立与拆除、三次握手为什么是三次、TIME_WAIT 到底在等什么
+    status: todo
+  - id: L05
+    num: 5
+    title: "TCP Particulars"
+    url: https://cs144.github.io/
+    focus: 序号回绕、窗口缩放、Nagle / delayed ACK、keepalive：真实 TCP 的那些补丁
+    status: todo
+  - id: L06
+    num: 6
+    title: "Packet Switching I"
+    url: https://cs144.github.io/handouts/week-3-packet-switching-a.pdf
+    focus: 分组交换与电路交换的取舍，排队与缓冲，为什么排队延迟是长尾
+    status: todo
+  - id: L07
+    num: 7
+    title: "Why Congestion Control?"
+    url: https://cs144.github.io/handouts/week-4-why_congestion_control.pdf
+    focus: 没有拥塞控制时拥塞崩溃怎么发生；公平性为什么是"加性增乘性减"的结果而不是设计目标
+    status: todo
+  - id: L08
+    num: 8
+    title: "What Congestion Control?"
+    url: https://cs144.github.io/handouts/week-4-what_congestion_control.pdf
+    focus: AIMD、慢启动、Reno / CUBIC / BBR 各自在看什么信号
+    status: todo
+  - id: L09
+    num: 9
+    title: "How Congestion Control"
+    url: https://cs144.github.io/handouts/week-4-how_congestion_control.pdf
+    focus: 实现层面：拥塞窗口、ssthresh、丢包检测的三种触发，以及内核里这些字段在哪
+    status: todo
+  - id: L10
+    num: 10
+    title: "Routing"
+    url: https://cs144.github.io/handouts/routing-intro.pdf
+    focus: 距离向量 vs 链路状态、BGP 的路径向量，为什么路由表是策略而不是最优解
+    status: todo
+  - id: L11
+    num: 11
+    title: "The eras tour of home networking"
+    url: https://cs144.github.io/
+    focus: NAT、DHCP、DNS、家用路由器的七层谎言；为什么你的服务在家里测不出来问题
+    status: todo
+  - id: L12
+    num: 12
+    title: "Elastic Buffers"
+    url: https://cs144.github.io/
+    focus: 缓冲区多大才对（bufferbloat 与 BDP），以及为什么"多给点缓存"是个坏主意
+    status: todo
+  - id: L13
+    num: 13
+    title: "Internet security history"
+    url: https://cs144.github.io/
+    focus: 从明文到 TLS 的三十年：哪些设计错误是不可逆的
+    status: todo
+  - id: L14
+    num: 14
+    title: "Internet security"
+    url: https://cs144.github.io/
+    focus: 证书链、中间人、降级攻击；结合 Kamal 部署与 RubyGems 供应链那几篇一起读
+    status: todo

@@ -1,0 +1,176 @@
+# 并行计算（Stanford CS149）—— 课程与讲义登记表
+#
+# 这个文件是 /learning/parallel/ 的唯一数据源。
+#
+#   status  done（已写成文章，填 post） | todo（待整理） | skip（看过，不打算写）
+#
+# 新增一篇的流程：
+#   1. 这里把对应条目的 status 改成 done，填 post: /posts/<slug>/
+#   2. 照 docs/bilingual-post-template.md 写文章，categories: [parallel, <topics 里的第一个>]
+#   3. bundle exec jekyll b 验证；专栏首页自动更新
+#
+# 事实来源（2026-12-11 读取）：https://gfxcourses.stanford.edu/cs149/fall25/ 与
+# lecture/ 目录页（18 讲，逐条链接可访问）。两点必须说清楚：
+#   1. Fall 2025 明确不公开本学期录像，公开的是 2023 版全套（YouTube 播放列表）；
+#      2023 版讲次比 2025 版多（多 Spark / DSL 等），对不上号时以 2025 的讲义标题为准。
+#   2. 编程作业在本学期站点上要登录才能拿，公开的是 4 份 written assignment PDF；
+#      想动手就用讲义里的 ISPC / Cilk / CUDA 例子自己搭小实验（本仓库的 malloc、coroutine
+#      两栏已有可复用的测量环境）。
+#
+# 顺序建议：1-6 讲是"并行程序怎么写"（多核 / SIMD / 工作窃取 / 局部性 / 消息传递），
+# 7-13 讲是"专用硬件与 GPU"（CUDA / 数据并行 / DNN 推理 / 加速器），
+# 14-18 讲是"硬件怎么保证正确"（缓存一致性 / 内存序 / 无锁 / 事务内存）。
+# 只关心服务端性能的话，读 1-6 + 14-16 就够；14-16 正好补上 Ruby 线程安全那栏缺的硬件层。
+
+course:
+  slug: cs149
+  title: "Stanford CS149: Parallel Computing"
+  title_zh: 并行计算
+  instructor: Kayvon Fatahalian, Kunle Olukotun
+  term: Fall 2025
+  site: https://gfxcourses.stanford.edu/cs149/fall25/
+  playlist: https://www.youtube.com/playlist?list=PLoROMvodv4rMp7MTFr4hQsDEcX7Bx6Odp
+  playlist_note: 2023 版全套录像（同两位主讲）；2025 版不公开录像
+  written_assignments: https://gfxcourses.stanford.edu/cs149/fall25content/static/pdfs/written_asst1.pdf
+  textbook: 无教材；阅读材料是各讲论文与工业界博客
+  prereq: 会写 C/C++；知道缓存、寄存器、指令流水线（CS:APP 第 3、5、6 章就是前置）
+  grading: written assignment 4 份 + 编程作业 4 个 + 期中期末（自学时只看前两项）
+
+# 18 讲按 Fall 2025 的实际顺序。url 指向该讲在课程站上的讲义页（含 slides 与 reading）。
+lectures:
+  - id: L01
+    num: 1
+    title: "Why Parallelism? Why Efficiency?"
+    url: https://gfxcourses.stanford.edu/cs149/fall25/lecture/efficiency/
+    focus: 功耗墙之后为什么只剩并行；效率 = 用最少的能量搬最多的数据
+    status: todo
+  - id: L02
+    num: 2
+    title: "A Modern Multi-Core Processor (Part I)"
+    url: https://gfxcourses.stanford.edu/cs149/fall25/lecture/multicore1/
+    focus: 三种并行形式（多核 / SIMD / 多线程）在同一颗芯片上怎么共存
+    status: todo
+  - id: L03
+    num: 3
+    title: "Modern Multi-Core Architecture (Part II) + ISPC"
+    url: https://gfxcourses.stanford.edu/cs149/fall25/lecture/multicore2/
+    focus: 延迟 vs 带宽、SIMD 抽象与实现、ISPC 的 gang 编程模型
+    status: todo
+  - id: L04
+    num: 4
+    title: "Parallelizing Code: An Example Thought Process"
+    url: https://gfxcourses.stanford.edu/cs149/fall25/lecture/thoughtprocess/
+    focus: 拿到串行程序先问哪五个问题；数据并行与共享地址空间两条路怎么选
+    status: todo
+  - id: L05
+    num: 5
+    title: "Program Optimization 1: Work Distribution and Scheduling"
+    url: https://gfxcourses.stanford.edu/cs149/fall25/lecture/perfopt1/
+    focus: 负载均衡与调度开销的取舍、Cilk 的工作窃取、为什么 fork-join 能自动伸缩
+    status: todo
+  - id: L06
+    num: 6
+    title: "Program Optimization 2: Locality and Communication"
+    url: https://gfxcourses.stanford.edu/cs149/fall25/lecture/perfopt2/
+    focus: 消息传递语义（阻塞/非阻塞）、流水线、算术强度、如何避免争用
+    status: todo
+  - id: L07
+    num: 7
+    title: "GPU Architecture and CUDA Programming"
+    url: https://gfxcourses.stanford.edu/cs149/fall25/lecture/gpuarch/
+    focus: warp、合并访问、occupancy；CUDA 抽象怎么落到 SM 上
+    status: todo
+  - id: L08
+    num: 8
+    title: "Data-Parallel Thinking"
+    url: https://gfxcourses.stanford.edu/cs149/fall25/lecture/dataparallel/
+    focus: map / reduce / scan / groupByKey；用并行原语重写算法
+    status: todo
+  - id: L09
+    num: 9
+    title: "Efficiently Evaluating DNNs on GPUs"
+    url: https://gfxcourses.stanford.edu/cs149/fall25/lecture/dnninference/
+    focus: 卷积映射成矩阵乘、transformer 的层融合与 KV cache 的访存代价
+    status: todo
+  - id: L10
+    num: 10
+    title: "Hardware Specialization"
+    url: https://gfxcourses.stanford.edu/cs149/fall25/lecture/accelerators/
+    focus: 能效驱动下的加速器设计；DNN 加速器为什么长成脉动阵列
+    status: todo
+  - id: L11
+    num: 11
+    title: "Programming Systems for Specialized Hardware"
+    url: https://gfxcourses.stanford.edu/cs149/fall25/lecture/proghardware/
+    focus: DSL 与编译器后端：怎么把高层代码映射到专用硬件
+    status: todo
+  - id: L12
+    num: 12
+    title: "Mapping AI Applications to the Datacenter Computer"
+    url: https://gfxcourses.stanford.edu/cs149/fall25/lecture/aidatacenter/
+    focus: 单机放不下时的并行：模型并行、流水并行、请求调度
+    status: todo
+  - id: L13
+    num: 13
+    title: "Domain-Specific Programming Systems and AI-Driven Performance Optimization"
+    url: https://gfxcourses.stanford.edu/cs149/fall25/lecture/aiperfoptimization/
+    focus: 用 AI 搜索优化方案的现状与边界；自动调度能自动到什么程度
+    status: todo
+  - id: L14
+    num: 14
+    title: "Cache Coherence"
+    url: https://gfxcourses.stanford.edu/cs149/fall25/lecture/cachecoherence/
+    focus: MSI / MESI、伪共享（false sharing）、为什么两个线程写相邻变量会变慢十倍
+    status: todo
+  - id: L15
+    num: 15
+    title: "Implementing Synchronization + Memory Consistency"
+    url: https://gfxcourses.stanford.edu/cs149/fall25/lecture/sync_consistency/
+    focus: 用原子指令实现锁、relaxed 内存模型的动机、`memory_order` 到底在约束什么
+    status: todo
+  - id: L16
+    num: 16
+    title: "Fine-Grained Locking and Lock-Free Programming"
+    url: https://gfxcourses.stanford.edu/cs149/fall25/lecture/finegrainedsync/
+    focus: 细粒度锁、无锁栈与队列、ABA 问题、hazard pointer
+    status: todo
+  - id: L17
+    num: 17
+    title: "Transactional Memory (Part I)"
+    url: https://gfxcourses.stanford.edu/cs149/fall25/lecture/transactions/
+    focus: 事务内存的设计空间、STM 与 HTM 的基本做法
+    status: todo
+  - id: L18
+    num: 18
+    title: "Transactional Memory (Part II) + AMA"
+    url: https://gfxcourses.stanford.edu/cs149/fall25/lecture/wrapup/
+    focus: 事务内存为什么没成主流；全课收束与后续方向
+    status: todo
+
+# 公开的 4 份 written assignment（PDF 直链可访问）。
+# 编程作业需要登录，不列在这里；用讲义中的 ISPC / Cilk / CUDA 例子自建实验即可。
+assignments:
+  - id: wa1
+    num: 1
+    title: "Written Assignment 1"
+    url: https://gfxcourses.stanford.edu/cs149/fall25content/static/pdfs/written_asst1.pdf
+    focus: 多核与 ISPC 相关的估算题
+    status: todo
+  - id: wa2
+    num: 2
+    title: "Written Assignment 2"
+    url: https://gfxcourses.stanford.edu/cs149/fall25content/static/pdfs/written_asst2.pdf
+    focus: 工作窃取、局部性与流水线
+    status: todo
+  - id: wa3
+    num: 3
+    title: "Written Assignment 3"
+    url: https://gfxcourses.stanford.edu/cs149/fall25content/static/pdfs/written_asst3.pdf
+    focus: GPU / CUDA 与数据并行
+    status: todo
+  - id: wa4
+    num: 4
+    title: "Written Assignment 4"
+    url: https://gfxcourses.stanford.edu/cs149/fall25content/static/pdfs/written_asst4.pdf
+    focus: 缓存一致性、内存序与无锁编程
+    status: todo

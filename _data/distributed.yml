@@ -1,0 +1,202 @@
+# 分布式系统（MIT 6.5840 / 6.824）—— 课程、实验与论文登记表
+#
+# 这个文件是 /learning/distributed/ 的唯一数据源。
+#
+#   status  done（已写成文章，填 post） | todo（待整理） | skip（看过，不打算写）
+#
+# 新增一篇的流程：
+#   1. 这里把对应条目的 status 改成 done，填 post: /posts/<slug>/
+#   2. 照 docs/bilingual-post-template.md 写文章，categories: [distributed, <topics 里的第一个>]
+#   3. bundle exec jekyll b 验证；专栏首页自动更新
+#
+# 事实来源（2026-12-11 读取）：https://pdos.csail.mit.edu/6.824/schedule.html（Spring 2026）、
+# 5 个 lab 页与 notes/*.txt。2026 学期有 21 讲、5 个 lab、一个期末项目。
+#
+# 视频的坑：2026 学期不公开录像，公开的是 2020 版课堂视频；2026 新增了 Paxos、Go patterns、
+# Chain Replication、FaRM、AWS Lambda、Ray、SUNDR、BFT 这些 2020 版没有的内容。
+# 所以路线是：看 2020 视频建立地图，按 2026 的 schedule 和 notes 补新增主题。
+#
+# 顺序建议：Lab 1 (MapReduce) 和 Lab 2 (KV) 先做，它们把 Go 的 RPC 与并发模型练熟；
+# Raft（Lab 3A-3D）是全课重心，一定要对着论文 §5 逐条实现；之后 Lab 4 和 Lab 5 基本是组装。
+
+course:
+  slug: mit-65840
+  title: "MIT 6.5840 (6.824): Distributed Systems"
+  title_zh: 分布式系统
+  instructor: Robert Morris (rtm), Frans Kaashoek (fk)
+  term: Spring 2026
+  site: https://pdos.csail.mit.edu/6.824/
+  schedule: https://pdos.csail.mit.edu/6.824/schedule.html
+  playlist: https://www.youtube.com/playlist?list=PLrw6a1wE39_tb2fErI4-WkMbsvGQk9_UB
+  playlist_note: 2020 版 20 讲课堂录像（公开）；2026 版不公开录像，新增主题只读 notes 与论文
+  textbook: 无教材，全是论文（MapReduce、GFS、Raft、Spanner、FaRM、Ray、Bitcoin 等）
+  prereq: 会写 Go（第 2 讲专门讲 Go 并发与 RPC）、有 C 与 UNIX 系统编程底子
+  grading: 自学时只关心 lab；原课的期中、期末与 final project 忽略
+
+# 5 个 lab 是一条链：MapReduce 练 RPC，KV 练线性一致性，Raft 是核心，
+# 最后两个只是把 Raft 装进分片 KV 里。
+labs:
+  - id: lab1
+    num: 1
+    title: "MapReduce"
+    url: https://pdos.csail.mit.edu/6.824/labs/lab-mr.html
+    hours: "10-15"
+    focus: 协调者 / 工作者的分工、任务状态机、worker 崩了怎么办；练 RPC 与并发
+    status: todo
+  - id: lab2
+    num: 2
+    title: "Key/Value server"
+    url: https://pdos.csail.mit.edu/6.824/labs/lab-kvsrv1.html
+    hours: "8-12"
+    focus: 一个单机 KV，先做 at-most-once 再做 exactly-once，把幂等与去重表讲清楚
+    status: todo
+  - id: lab3
+    num: 3
+    title: "Raft (3A-3D)"
+    url: https://pdos.csail.mit.edu/6.824/labs/lab-raft1.html
+    hours: "30-40"
+    focus: 3A 选举与心跳、3B 日志复制、3C 持久化、3D 快照；全课重心，对着论文 §5 一条条实现
+    status: todo
+  - id: lab4
+    num: 4
+    title: "KV Raft (fault-tolerant KV)"
+    url: https://pdos.csail.mit.edu/6.824/labs/lab-kvraft1.html
+    hours: "10-15"
+    focus: 把 KV 服务接到 Raft 上：命令去重、线性一致性读、客户端重试
+    status: todo
+  - id: lab5
+    num: 5
+    title: "Sharded KV"
+    url: https://pdos.csail.mit.edu/6.824/labs/lab-shard1.html
+    hours: "15-20"
+    focus: 分片控制器（配置版本号、两阶段迁移）+ 分片服务；和真实集群再平衡是同一个问题
+    status: todo
+
+# 21 讲按 2026 的实际顺序；URL 指向官方 lecture notes（纯文本，可 grep）。
+lectures:
+  - id: L01
+    num: 1
+    title: "Introduction"
+    url: https://pdos.csail.mit.edu/6.824/notes/l01.txt
+    focus: 为什么需要分布式、故障是常态、简单的设计才可验证
+    status: todo
+  - id: L02
+    num: 2
+    title: "RPC and Threads, crawler.go, kv.go, vote examples"
+    url: https://pdos.csail.mit.edu/6.824/notes/l-rpc.txt
+    focus: Go 的并发模型、RPC 语义、为什么"每个请求一个线程"是很多 bug 的源头
+    status: todo
+  - id: L03
+    num: 3
+    title: "GFS"
+    url: https://pdos.csail.mit.edu/6.824/notes/l-gfs.txt
+    focus: 单 master + 大块 + 追加写；GFS 的每个设计决定都在换什么
+    status: todo
+  - id: L04
+    num: 4
+    title: "Paxos (pseudo-code)"
+    url: https://pdos.csail.mit.edu/6.824/notes/l-paxos.txt
+    focus: 两阶段 + 多数派；2020 版没有这一讲，是 2026 新增
+    status: todo
+  - id: L05
+    num: 5
+    title: "Go patterns (Russ Cox, guest)"
+    url: https://pdos.csail.mit.edu/6.824/notes/Go-MIT6824-2026.pdf
+    focus: Go 里写并发服务的惯用法：goroutine 生命周期、channel 归属、取消传播
+    status: todo
+  - id: L06
+    num: 6
+    title: "Fault Tolerance: Raft (1)"
+    url: https://pdos.csail.mit.edu/6.824/notes/l-raft.txt
+    focus: 论文 §5 前半：任期、选举限制、日志匹配；为什么"只给最新的人投票"就够
+    status: todo
+  - id: L07
+    num: 7
+    title: "Fault Tolerance: Raft (2)"
+    url: https://pdos.csail.mit.edu/6.824/notes/l-raft2.txt
+    focus: 提交规则、快照、成员变更；以及 Raft 论文里最难的那几条不变量
+    status: todo
+  - id: L08
+    num: 8
+    title: "Consistency and Linearizability"
+    url: https://pdos.csail.mit.edu/6.824/notes/l-linearizability.txt
+    focus: 线性一致性的定义、怎么用手写历史记录判定、为什么它是最强的实用一致性
+    status: todo
+  - id: L09
+    num: 9
+    title: "Zookeeper"
+    url: https://pdos.csail.mit.edu/6.824/notes/l-zookeeper.txt
+    focus: 不用线性一致也能做出有用的协调服务：顺序保证 + watch
+    status: todo
+  - id: L10
+    num: 10
+    title: "Q&A: Lab 3A+B"
+    url: https://pdos.csail.mit.edu/6.824/notes/l-raft-QA.txt
+    focus: Raft 实现里最常见的坑：锁、心跳、条件变量、避免死锁
+    status: todo
+  - id: L11
+    num: 11
+    title: "Distributed Transactions"
+    url: https://pdos.csail.mit.edu/6.824/notes/l-2pc.txt
+    focus: 两阶段提交、协调者故障、为什么分布式事务总是"慢且脆"
+    status: todo
+  - id: L12
+    num: 12
+    title: "Spanner"
+    url: https://pdos.csail.mit.edu/6.824/notes/l-spanner.txt
+    focus: TrueTime + 时间戳排序，用硬件误差换外部一致性
+    status: todo
+  - id: L13
+    num: 13
+    title: "Chain Replication"
+    url: https://pdos.csail.mit.edu/6.824/notes/l-cr.txt
+    focus: 链式复制：把读放在尾部、写串成链，一致性成本是消息绕行
+    status: todo
+  - id: L14
+    num: 14
+    title: "Optimistic Concurrency Control (FaRM)"
+    url: https://pdos.csail.mit.edu/6.824/notes/l-farm.txt
+    focus: RDMA + 乐观并发：读不锁、提交时校验，代价是重试
+    status: todo
+  - id: L15
+    num: 15
+    title: "Verification of distributed systems (IronFleet)"
+    url: https://pdos.csail.mit.edu/6.824/notes/l-ironfleet.txt
+    focus: 形式化验证走到哪一步了：能证明什么，证明不了什么
+    status: todo
+  - id: L16
+    num: 16
+    title: "Cache Consistency: Memcached at Facebook"
+    url: https://pdos.csail.mit.edu/6.824/notes/l-memcached.txt
+    focus: 缓存与数据库之间的一致性约定（leases），以及工程上为什么能接受弱一致
+    status: todo
+  - id: L17
+    num: 17
+    title: "AWS Lambda (on-demand container loading)"
+    url: https://pdos.csail.mit.edu/6.824/notes/mbrooker_cs_slides_2026.pdf
+    focus: serverless 冷启动的工程解法：分块加载、预取、就近放置
+    status: todo
+  - id: L18
+    num: 18
+    title: "Ray"
+    url: https://pdos.csail.mit.edu/6.824/notes/l-ray.txt
+    focus: 面向任务的分布式调度与对象存储，和 Spark 的差别在哪
+    status: todo
+  - id: L19
+    num: 19
+    title: "Fork Consistency, SUNDR"
+    url: https://pdos.csail.mit.edu/6.824/notes/l-sundr.txt
+    focus: 服务器不可信时的文件系统：能看到"分叉"但不能阻止，客户端必须自己验签
+    status: todo
+  - id: L20
+    num: 20
+    title: "Peer-to-peer: Bitcoin"
+    url: https://pdos.csail.mit.edu/6.824/notes/l-bitcoin.txt
+    focus: 无准入的共识：算力、最长链、确认数；与 BFT 的假设差在哪
+    status: todo
+  - id: L21
+    num: 21
+    title: "Byzantine Fault Tolerance"
+    url: https://pdos.csail.mit.edu/6.824/notes/l-bft.txt
+    focus: PBFT 的三阶段与 3f+1；拜占庭容错的成本结构
+    status: todo

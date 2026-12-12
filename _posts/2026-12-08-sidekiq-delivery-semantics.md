@@ -334,6 +334,11 @@ In one sentence: unique jobs prevent **duplicate enqueues**, not **duplicate exe
 
 </details>
 
+> 理论侧：这篇讨论的「消息会重复」在分布式系统里有完整的词汇表——多数派、线性一致性、
+> 幂等去重表。见 [分布式系统 · MIT 6.5840](/learning/distributed/)，其中 Lab 2 的 exactly-once KV
+> 就是本文第五节「幂等四条手段」的最小可运行版本。选课理由见
+> [四门公开课，补上仓库里缺的四层](/posts/four-courses-roadmap/)。
+
 ## 参考
 
 - [Error Handling](https://github.com/sidekiq/sidekiq/wiki/Error-Handling)：retry 公式、25 次、dead set、Process Crashes，访问日期 2026-12-08

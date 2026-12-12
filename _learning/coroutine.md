@@ -62,3 +62,10 @@ group: systems
 - [Ruby Fiber 文档](https://docs.ruby-lang.org/en/master/Fiber.html)、
   [Fiber::Scheduler](https://docs.ruby-lang.org/en/master/Fiber/Scheduler.html)、
   [Ruby Fiber 指南（中文连载）](https://developer.aliyun.com/article/85082)
+
+## 相关专栏
+
+- [并行计算 · CS149](/learning/parallel/) — 本专栏讲的是「怎么切换、怎么调度」；CS149 第 5、14–16 讲
+  把同一个调度器换成量化的语言：工作窃取的开销、伪共享的代价、内存序到底约束什么。
+- [Ruby / Rails 线程安全](/learning/ruby-thread-safety/) — Fiber 与线程共享同一个 GVL，两栏对照才有完整图景。
+- [jyy 操作系统原理 · 并发四讲](/learning/jyy-os/) — 第 19 讲「异步编程模型」与本专栏第 1 篇是同一套模型的两种讲法。

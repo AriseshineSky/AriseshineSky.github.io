@@ -216,6 +216,10 @@ The CLI shows the split: `parse`, `compile`, `ruby`, `html`, `diff`, `dev` and t
 
 </details>
 
+> 理论侧：Herb 做的是「把模板降低（lowering）成 Ruby 方法」，但它没有中端优化。想用编译器的语言
+> 重述这件事（IR、基本块、常量折叠、内联），见 [编译器 · Cornell CS6120](/learning/compilers/)；
+> 选课理由见 [四门公开课，补上仓库里缺的四层](/posts/four-courses-roadmap/)。
+
 ## 参考
 
 - [Herb in Rails 8.2: Your ERB views, now HTML-aware](https://www.youtube.com/watch?v=REtfdqtW3PY)，Rails World 2026，Marco Roth

@@ -1,0 +1,150 @@
+# 高级编译器（Cornell CS 6120）—— 课程、讲义与实现任务登记表
+#
+# 这个文件是 /learning/compilers/ 的唯一数据源。
+#
+#   status  done（已写成文章，填 post） | todo（待整理） | skip（看过，不打算写）
+#
+# 新增一篇的流程：
+#   1. 这里把对应条目的 status 改成 done，填 post: /posts/<slug>/
+#   2. 照 docs/bilingual-post-template.md 写文章，categories: [compilers, <topics 里的第一个>]
+#   3. bundle exec jekyll b 验证；专栏首页自动更新
+#
+# 事实来源（2026-12-11 读取）：https://www.cs.cornell.edu/courses/cs6120/2025fa/self-guided/
+# 与 lesson/1–14 页面（逐条 HTTP 200 验证）。这门课不用视频平台，录像是 Cornell VOD 直链，
+# 讲义文本在 lesson/<n>/ 页面上，实现任务围绕自研教学 IR —— Bril（https://capra.cs.cornell.edu/bril/）。
+#
+# 与传统编译课（Stanford CS143 那类）的区别：CS6120 不写完整编译器前端，而是
+#   IR → 局部优化 → 数据流/全局优化 → SSA → LLVM pass → 循环 → 别名 → GC → JIT
+# 每一讲都是"一个论文结论 + 一个 Bril 上的实现任务"。作业没有标准答案，任务都是开放的。
+#
+# 顺序建议：2 → 3 → 4 → 6 是主干（IR、局部优化、数据流、SSA），这四讲做完就具备读 YJIT 的能力；
+# 7 讲 LLVM pass 是把前面学的映射到工业 IR；11–12（GC 与动态编译）和本仓库 ruby-gc 栏目直接对接。
+
+course:
+  slug: cs6120
+  title: "Cornell CS 6120: Advanced Compilers"
+  title_zh: 高级编译器（自学版）
+  instructor: Adrian Sampson
+  term: Fall 2025（self-guided 版无学期限制）
+  site: https://www.cs.cornell.edu/courses/cs6120/2025fa/self-guided/
+  notes: 每讲有视频（Cornell VOD）、讲义正文与实现任务；没有考试，任务没有标准答案
+  ir: https://capra.cs.cornell.edu/bril/
+  repo: https://github.com/sampsyo/cs6120
+  prereq: 会一门静态语言（Rust/OCaml/TypeScript 皆可，Bril 工具链是 TypeScript + Rust）
+  grading: 自学版无成绩；原课靠博客文章 + 期末项目
+
+# 14 讲：每讲 = 一组视频 + 讲义 + 一个 Bril 任务（部分讲次另有论文）。
+# hours 是按本仓库读者（有系统背景、没写过优化器）估的，不是官方数字。
+lessons:
+  - id: L01
+    num: 1
+    title: "Welcome & Overview"
+    url: https://www.cs.cornell.edu/courses/cs6120/2025fa/lesson/1/
+    hours: 2
+    focus: 编译器是"把程序换成等价但更快的东西"；为什么性能测量本身就会骗人（ASPLOS 2009 那篇）
+    task: 读 SIGPLAN 经验评估指南，写一段"你会怎么测"的方案
+    status: todo
+  - id: L02
+    num: 2
+    title: "Representing Programs"
+    url: https://www.cs.cornell.edu/courses/cs6120/2025fa/lesson/2/
+    hours: 3
+    focus: AST / IR / CFG 三种表示各能回答什么问题；Bril 的 JSON 与 SSA 扩展
+    task: 装 Bril 工具链，写第一个 pass 并跑通 `bril2json` 管道
+    status: todo
+  - id: L03
+    num: 3
+    title: "Local Analysis & Optimization"
+    url: https://www.cs.cornell.edu/courses/cs6120/2025fa/lesson/3/
+    hours: 5
+    focus: 基本块内的死代码删除与局部值编号（LVN）；局部不动点迭代
+    task: 在 Bril 上实现 DCE 与 LVN，用 brili 验证语义等价
+    status: todo
+  - id: L04
+    num: 4
+    title: "Data Flow"
+    url: https://www.cs.cornell.edu/courses/cs6120/2025fa/lesson/4/
+    hours: 6
+    focus: 数据流分析的框架（格、合并、传递函数、不动点）与 worklist 算法
+    task: 实现 reaching definitions / liveness，做全局死代码删除
+    status: todo
+  - id: L05
+    num: 5
+    title: "Global Analysis"
+    url: https://www.cs.cornell.edu/courses/cs6120/2025fa/lesson/5/
+    hours: 4
+    focus: 全局常量的传播与折叠、支配关系；为什么"看起来一样的两条路径"不能合并
+    task: 全局常量传播 + 用贡献者思维读 Efficient Path Profiling
+    status: todo
+  - id: L06
+    num: 6
+    title: "Static Single Assignment"
+    url: https://www.cs.cornell.edu/courses/cs6120/2025fa/lesson/6/
+    hours: 8
+    focus: SSA 构造（支配边界、phi 节点）、SSA 上的稀疏数据流；为什么工业编译器都走 SSA
+    task: Bril → SSA 转换，并实现 SSA 上的 DCE
+    status: todo
+  - id: L07
+    num: 7
+    title: "LLVM"
+    url: https://www.cs.cornell.edu/courses/cs6120/2025fa/lesson/7/
+    hours: 6
+    focus: LLVM IR 的形状、pass 管理、怎么把 Bril 的想法落成真实 pass
+    task: 写一个 LLVM pass（out-of-tree，CMake + `opt`）
+    status: todo
+  - id: L08
+    num: 8
+    title: "Loop Optimization"
+    url: https://www.cs.cornell.edu/courses/cs6120/2025fa/lesson/8/
+    hours: 6
+    focus: 循环不变量外提、归纳变量、展开与向量化；循环是绝大多数程序的时间所在
+    task: 在 Bril 上做 LICM 与循环展开
+    status: todo
+  - id: L09
+    num: 9
+    title: "Interprocedural Analysis"
+    url: https://www.cs.cornell.edu/courses/cs6120/2025fa/lesson/9/
+    hours: 5
+    focus: 过程间分析、内联的收益与代价；逃逸分析为什么是 Ruby/JVM 对象优化的前提
+    task: 内联 + 类型化别名分析（TBAA）阅读
+    status: todo
+  - id: L10
+    num: 10
+    title: "Alias Analysis"
+    url: https://www.cs.cornell.edu/courses/cs6120/2025fa/lesson/10/
+    hours: 4
+    focus: may/must 别名、指针分析的精度—成本曲线；保守分析的代价怎么量化
+    task: 在 Bril 上做保守别名分析，再对比开启后的优化率
+    status: todo
+  - id: L11
+    num: 11
+    title: "Memory Management"
+    url: https://www.cs.cornell.edu/courses/cs6120/2025fa/lesson/11/
+    hours: 5
+    focus: 分配器与 GC 的统一理论（追踪 vs 引用计数）、写屏障、分代假设
+    task: 读 Unified Theory of GC，并对照 CRuby 的 GC 实现写一篇对照
+    status: todo
+  - id: L12
+    num: 12
+    title: "Dynamic Compilers"
+    url: https://www.cs.cornell.edu/courses/cs6120/2025fa/lesson/12/
+    hours: 6
+    focus: 类型特化、内联缓存、追踪式 JIT（TraceMonkey）；去优化与投机失败的代价
+    task: 写一个基于 profile 的类型特化 pass，对照 YJIT 的 basic block 版本
+    status: todo
+  - id: L13
+    num: 13
+    title: "Concurrency & Parallelism"
+    url: https://www.cs.cornell.edu/courses/cs6120/2025fa/lesson/13/
+    hours: 4
+    focus: 编译器能做什么并行（SLP 向量化）、为什么线程不能实现成库（Boehm 2005）
+    task: 做 SLP 向量化，或复现 Boehm 论文里的那个反例
+    status: todo
+  - id: L14
+    num: 14
+    title: "Fast Compilers"
+    url: https://www.cs.cornell.edu/courses/cs6120/2025fa/lesson/14/
+    hours: 3
+    focus: 编译速度本身是产品特性：为什么 Ruby/JIT 场景下"编译得快"比"优化得狠"更重要
+    task: 测量你自己的 pass 在一个真实文件上的耗时，给出 profile
+    status: todo
