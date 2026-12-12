@@ -57,6 +57,8 @@ void V(sem_t *sem) {          // Release
 }
 ```
 
+这一版 P/V 依赖 `mutex` 与 `cond_wait`；不依赖任何锁、直接用原子操作和 `k_wait` 写出来的版本，以及它的实测数据，在 [31 (Aside) · 用 C 实现互斥锁和信号量](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/jyy-os-notes/31-locks-in-c.md)。
+
 两条性质值得记住：初始的 `count` 相当于先执行了 count 次 release（桌上本来就有这么多钥匙）；每个 `P` 都能找到一个和它配对、且发生在前面的 `V`，所以 `P` 返回时 token 一定真实存在。讲义也提醒了一句：信号量只管出入口，停车位本身还需要别的机制管理。
 
 ## 3. 用信号量实现同步

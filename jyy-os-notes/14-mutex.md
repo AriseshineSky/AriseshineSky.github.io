@@ -162,6 +162,8 @@ syscall(SYSCALL_release, &lk);   // 释放，有等待者就唤醒
 
 内核里剩下的复杂工作是自己“关中断 + 自旋”——**自旋锁只用来保护操作系统中非常短的代码块**。现实中这由 `futex` 一个系统调用实现（`man 7 futex`）：fast path 只在用户态做一次原子操作，slow path 才进内核排队睡眠；Ulrich Drepper 的 *Futexes are tricky* 是必读。
 
+自己把这两条路径写出来（三态 futex 锁 + 实测）见 [31 (Aside) · 用 C 实现互斥锁和信号量](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/jyy-os-notes/31-locks-in-c.md)。
+
 最后是定量研究：确定总 `sum++` 次数不变，分布在 T = 1, 2, 4, 8, 16 个线程，三种实现各重复 5 次，统计一次 `sum++` 的平均时间，原始数据存 csv，Jupyter 里画带 error bar 的图。这才是“到底有没有提升性能”的答案，而不是凭直觉。
 
 ## 自测

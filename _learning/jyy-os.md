@@ -16,6 +16,7 @@ group: courses
 ## 导读
 
 - [jyy 操作系统原理 2026：30 讲课程地图](/posts/jyy-os-2026-course-notes/) — 四段结构、为什么砍内核、怎么配实验读
+- [附录 A1：用 C 实现互斥锁和信号量](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/jyy-os-notes/31-locks-in-c.md) — 想动手写锁的，从 14/16 讲直接跳到这里
 
 ## 分章笔记（仓库内）
 
@@ -62,6 +63,10 @@ group: courses
 28. [计算机系统安全](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/jyy-os-notes/28-security.md) — 访问控制矩阵、栈溢出与 ROP、侧信道、prompt injection
 29. [虚拟机和容器](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/jyy-os-notes/29-vm-container.md) — 直接执行 + 拦特权指令，namespace 与 cgroup
 30. [课程总结](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/jyy-os-notes/30-summary.md) — 30 讲收成一句话，demo 复习索引与 M1–M9 对应表
+
+**附录（不属于课程 30 讲）**
+
+A1. [用 C 实现互斥锁和信号量](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/jyy-os-notes/31-locks-in-c.md) — 把 14/16 讲停在"用 futex"和"建在 mutex 上"的那一层自己写出来：三态 futex 锁、计数信号量、有界缓冲区，外加 10 核机器上的实测（无竞争 1.5 ns，争用 292 ns，交接 1.8 µs）
 
 ## 这些笔记的来源与边界
 
