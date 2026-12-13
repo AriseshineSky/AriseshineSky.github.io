@@ -99,6 +99,17 @@
     - { slug: systems, title: 训练与推理系统 }
     - { slug: methodology, title: 实验方法与可预测性 }
 
+# 3.5：插在 ai-foundations（order 3）之后，不为此重排其它标目
+- slug: hotwire-source
+  title: Hotwire 源码精读
+  icon: fas fa-code
+  order: 3.5
+  blurb: 把 hotwired 的 JS 库当教材读：Turbo 的自定义元素与 Visit 状态机、Stimulus 的 MutationObserver 观察者栈、Strada 的 250 行原生桥。版本锁到 commit，每个结论给 file:line，目的是借一个约 9900 行的代码库补齐前端与浏览器 API。
+  topics:
+    - { slug: stimulus, title: Stimulus }
+    - { slug: turbo, title: Turbo }
+    - { slug: js, title: JS 与浏览器 API }
+
 - slug: c
   title: C 与内存
   icon: fas fa-microchip

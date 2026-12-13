@@ -8,6 +8,8 @@ group: rails
 
 阅读 [hotwired/turbo](https://github.com/hotwired/turbo) 与 [Turbo Handbook](https://turbo.hotwired.dev/handbook/introduction) 时的中文总结，对照本地源码 `~/src/turbo`（约 8.0.x）。
 
+> 实现层在另一个专栏：[Hotwire 源码精读](/learning/hotwire/)（锁到 v8.0.23 / v3.2.2 的 commit，逐个 `file:line` 读 `src/`）。本页讲语义与用法，两边可对照。
+
 ## 导读
 
 - [Hotwired Turbo 学习总结](/posts/hotwired-turbo-learning/) — Drive / Frames / Streams 总览与选型

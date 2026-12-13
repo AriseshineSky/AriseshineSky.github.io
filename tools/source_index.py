@@ -17,6 +17,10 @@
     # 引用过多时按文件聚合
     python3 tools/source_index.py --repo mruby/mruby --ref f601369 --group cruby-notes/01-box.md
 
+    # 一篇文章引用多个仓库（路径写成 <目录>/<真实路径>，目录在 --repos 里声明）
+    python3 tools/source_index.py --repos turbo=hotwired/turbo@13fc0db \
+        --repos stimulus=hotwired/stimulus@8cbca6d --write _posts/xxx.md
+
 约定：
 
 - 只识别**反引号内**的 `path:line` / `path:line-line2`，行内代码以外的文本不碰；
@@ -40,7 +44,8 @@ END = "<!-- source-index:end -->"
 
 # 反引号里的 path:line 或 path:line-line2，扩展名限定在源码/配置类
 CITATION = re.compile(
-    r"`(?P<path>[A-Za-z0-9_][A-Za-z0-9_./+-]*\.(?:c|h|cc|cpp|rb|py|S|s|y|rake|gemspec|yml|yaml|adoc|txt|md))"
+    r"`(?P<path>[A-Za-z0-9_][A-Za-z0-9_./+-]*\."
+    r"(?:c|h|cc|cpp|rb|py|S|s|y|rake|gemspec|yml|yaml|adoc|txt|md|js|ts|mjs|cjs|jsx|tsx))"
     r":(?P<start>\d+)(?:-(?P<end>\d+))?`"
 )
 
@@ -130,6 +135,64 @@ def render(
     return "\n".join(lines), total
 
 
+def parse_repos(specs: list[str]) -> "OrderedDict[str, tuple[str, str]]":
+    """`--repos dir=owner/name@ref` → {dir: (repo, ref)}。路径的第一段就是 dir。"""
+    repos: "OrderedDict[str, tuple[str, str]]" = OrderedDict()
+    for spec in specs:
+        try:
+            directory, rest = spec.split("=", 1)
+            repo, ref = rest.rsplit("@", 1)
+        except ValueError:
+            raise SystemExit(f"--repos 的值要写成 dir=owner/name@ref，收到：{spec}")
+        repos[directory.strip("/")] = (repo, ref)
+    return repos
+
+
+def render_multi(
+    hits: "OrderedDict[str, list[tuple[int, int]]]",
+    repos: "OrderedDict[str, tuple[str, str]]",
+    note: str,
+    group: bool,
+) -> str:
+    """多仓库版本：路径首段是仓库目录名，表格多一列"仓库"。"""
+    total = sum(len(v) for v in hits.values())
+    lines = [BEGIN, "", "## 源码索引", ""]
+    versions = " · ".join(f"[`{repo}@{ref}`]({tree_url(repo, ref)})" for repo, ref in repos.values())
+    lines.append(
+        "对照版本：" + versions + (f"（{note}）。" if note else "。")
+        + "正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。"
+    )
+    lines.append("")
+
+    def split(path: str) -> tuple[str, str]:
+        directory, _, inner = path.partition("/")
+        if directory not in repos:
+            raise SystemExit(f"引用 {path} 的首段 {directory} 不在 --repos 里")
+        return directory, inner
+
+    if group:
+        lines += ["| 仓库 | 文件 | 引用位置 | 源码 |", "| --- | --- | --- | --- |"]
+        for path, ranges in hits.items():
+            directory, inner = split(path)
+            repo, ref = repos[directory]
+            pos = "、".join(f"L{a}" if a == b else f"L{a}-L{b}" for a, b in ranges)
+            a, b = ranges[0]
+            lines.append(
+                f"| {repo} | `{inner}` | {pos} | [查看]({blob_url(repo, ref, inner, a, b)}) |"
+            )
+    else:
+        lines += ["| 仓库 | 文件 | 位置 | 源码 |", "| --- | --- | --- | --- |"]
+        for path, ranges in hits.items():
+            directory, inner = split(path)
+            repo, ref = repos[directory]
+            for a, b in ranges:
+                pos = f"L{a}" if a == b else f"L{a}-L{b}"
+                lines.append(f"| {repo} | `{inner}` | {pos} | [查看]({blob_url(repo, ref, inner, a, b)}) |")
+
+    lines += ["", END, ""]
+    return "\n".join(lines), total
+
+
 def apply(text: str, block: str) -> str:
     """幂等写入：标记存在就替换，否则追加到文末。"""
     if BEGIN in text and END in text:
@@ -142,8 +205,10 @@ def apply(text: str, block: str) -> str:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("files", nargs="+", type=Path)
-    ap.add_argument("--repo", required=True, help="owner/name，例如 ruby/ruby")
-    ap.add_argument("--ref", required=True, help="commit SHA 或 tag，写进 permalink 的那个版本")
+    ap.add_argument("--repo", help="owner/name，例如 ruby/ruby；单仓库模式必填")
+    ap.add_argument("--ref", help="commit SHA 或 tag，写进 permalink 的那个版本；单仓库模式必填")
+    ap.add_argument("--repos", action="append", default=[], metavar="DIR=OWNER/NAME@REF",
+                    help="多仓库模式：路径首段对应 DIR；可重复，与 --repo/--ref 互斥")
     ap.add_argument("--note", default="", help="版本补充说明，例如 （`ruby 4.1.0dev`）")
     ap.add_argument("--group", action="store_true", help="每个文件一行（引用很多时更紧凑）")
     ap.add_argument("--url-template", default=None,
@@ -158,7 +223,12 @@ def main() -> int:
     ap.add_argument("--threshold", type=int, default=40, help="引用数超过该值时自动按文件聚合")
     args = ap.parse_args()
 
-    path_map = load_path_map(args.path_map, f"{args.repo}@{args.ref}")
+    if args.repos and (args.repo or args.ref):
+        raise SystemExit("--repos 与 --repo/--ref 不能同时使用")
+    if not args.repos and not (args.repo and args.ref):
+        raise SystemExit("单仓库模式需要 --repo 与 --ref；多仓库模式用 --repos")
+    repos = parse_repos(args.repos) if args.repos else None
+    path_map = load_path_map(args.path_map, f"{args.repo}@{args.ref}") if not repos else {}
     rc = 0
     for path in args.files:
         text = path.read_text(encoding="utf-8")
@@ -167,8 +237,11 @@ def main() -> int:
             print(f"{path}: 没有找到 file:line 引用，跳过", file=sys.stderr)
             continue
         group = args.group or sum(len(v) for v in hits.values()) > args.threshold
-        block, total = render(hits, args.repo, args.ref, args.note, group,
-                              args.url_template, args.version_url, args.path_prefix, path_map)
+        if repos:
+            block, total = render_multi(hits, repos, args.note, group)
+        else:
+            block, total = render(hits, args.repo, args.ref, args.note, group,
+                                  args.url_template, args.version_url, args.path_prefix, path_map)
         if args.write:
             path.write_text(apply(text, block), encoding="utf-8")
             print(f"{path}: {total} 处引用 / {len(hits)} 个文件 → 已写入索引（{'按文件聚合' if group else '逐条'}）")
