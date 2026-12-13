@@ -128,6 +128,7 @@ The column stays exhaustive because the mechanical parts are scripted; humans on
 - [Turbo 学习笔记](/learning/turbo/) —— Hotwire 演讲的源码级对照。
 - [CRuby 实现](/learning/cruby/) 与 [Ruby GC](/learning/ruby-gc/) —— Ractor、GC、JIT 类演讲的底层。
 - [Ruby Central 精读](/learning/rubycentral/) —— 同一生态的另一侧：RubyGems/Bundler 发布与供应链安全。
+- [Agent 工程精读](/learning/agent-engineering/) —— 本栏目里 agent 写码/审码那几场（Harness 工程、Agent-Proof）的机制与账本在那边：确定性检查优先于提示词、验证工件取代读 diff、验证一次的 token 成本。
 
 ## 站外相关 talk（人工维护）
 

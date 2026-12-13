@@ -120,3 +120,4 @@ yt-dlp --cookies-from-browser chrome --js-runtimes node --remote-components ejs:
 - [C 与内存](/categories/c/) 与 [Linux 与操作系统](/categories/linux/) —— 读 CS336 的 GPU/kernel/并行
   那几讲时，内存布局与缓存层级的知识是前置。
 - [Pi 学习指南](/learning/pi/) —— 本地跑起训练循环之前，先把环境和命令行工具体理顺。
+- [Agent 工程精读](/learning/agent-engineering/) —— 训练之外的另一侧：agent 跑在什么上（身份、机器、skill、cron）、怎么被验证、验证一次多贵。
