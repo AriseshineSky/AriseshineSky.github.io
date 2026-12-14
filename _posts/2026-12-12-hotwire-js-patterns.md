@@ -1,5 +1,5 @@
 ---
-title: "用一个不到一万行的前端代码库学 JS：Hotwire 里的 10 个模式"
+title: "用一个不到一万行的前端代码库学 JS：Hotwire 里的 15 个模式"
 date: 2026-12-12 22:00:00 -0600
 categories: [hotwire-source, js]
 tags: [hotwire, javascript, dom-api, custom-elements, mutation-observer, source-reading]
@@ -17,7 +17,7 @@ description: >-
 
 理由很实际。学前端最难的不是语法，是"什么时候该用哪个浏览器 API"。React 那种框架把这些都藏起来了；Hotwire 反而全部摊开——它没有虚拟 DOM，也没有自己的调度器，所有行为都直接落在 DOM 上。三个库加起来约 9900 行，正好是"一个人两周能读完"的体量。
 
-下面 11 个模式，每个都给：源码位置 → 它解决了什么 → 对应哪个标准 API → 你在业务代码里该怎么用。
+下面 15 个模式，每个都给：源码位置 → 它解决了什么 → 对应哪个标准 API → 你在业务代码里该怎么用。第 11–14 节是前三节代码读完才能回答的那类问题：**事件什么时候发、回调按什么顺序跑、哪个开关我以为开了其实没开**，最后一节把这些易错点收成一张表。
 
 ## TL;DR
 
@@ -25,6 +25,8 @@ description: >-
 - **最值钱的三个冷门 API**：`addEventListener(name, objectWithHandleEvent)`（省闭包）、`MutationObserver` 的 `pause`/`takeRecords`（防自激）、`requestAnimationFrame` 与 `setTimeout(0)` 的可见性分支（后台标签页）。
 - **元编程的正确用法在 `blessing.ts`**：`Reflect.construct` + 能力探测 + 影子类，替换掉你类上的方法而不改你的类。
 - **Strada 只有 250 行**，是"如何让网页和原生 App 通信"的最小完整实现：消息 id、pending callbacks、UA 探测。
+- **事件与回调的顺序是最大的坑源**：Turbo 的 `turbo:*` 事件发在"元素（连着文档时）或 `documentElement`"上；Stimulus 的 `xxxValueChanged` / `xxxTargetConnected` 跑在 `connect()` **之前**，`xxxTargetDisconnected` 跑在 `disconnect()` **之后**。
+- **三个"以为开了其实没开"**：`loading="lazy"` 没有可调的提前量；链接预取是**默认开启**（要关得显式关）；表单能不能收到 stream 响应看 `Content-Type`，跟 422 这个状态码无关。
 
 <details markdown="1">
 <summary>English · TL;DR</summary>
@@ -33,6 +35,8 @@ description: >-
 - **The three most valuable under-used APIs:** `addEventListener(name, objectWithHandleEvent)` (no closures), `MutationObserver`'s `pause`/`takeRecords` (no self-triggering), and the `requestAnimationFrame` vs `setTimeout(0)` visibility branch (background tabs).
 - **Metaprogramming done right is `blessing.ts`:** `Reflect.construct`, a capability probe, and a shadow class, so you replace methods without mutating the user's class.
 - **Strada is 250 lines**: a complete minimal web↔native bridge with message ids, pending callbacks and UA sniffing.
+- **Ordering is the biggest source of bugs**: Turbo's `turbo:*` events fire on the element (when connected) or on `documentElement`; Stimulus runs `xxxValueChanged`/`xxxTargetConnected` **before** `connect()` and `xxxTargetDisconnected` **after** `disconnect()`.
+- **Three switches you think you flipped:** `loading="lazy"` has no tunable offset; link prefetch is **on by default** (you must opt out); whether a form gets a stream response depends on the response `Content-Type`, not on 422.
 
 </details>
 
@@ -212,7 +216,7 @@ export function createDocumentFragment(html) { const t = document.createElement(
 还有一个安全细节：Drive 拿到的新 body 必须 `document.adoptNode()` 才能安全插入（`turbo/src/core/drive/page_renderer.js:174-178`），而 `<script>` 必须重建才执行（`turbo/src/util.js:1-15`）。如果你以为"设 `innerHTML` 就等于执行脚本"，这两个函数会纠正你。
 
 <details markdown="1">
-<summary>English · `DOMParser` and `<template>`</summary>
+<summary>English · DOMParser and the &lt;template&gt; element</summary>
 
 Two correct ways to turn HTML into nodes: `DOMParser` creates a separate document where scripts don't run and images don't fetch — right for whole-page parsing (`turbo/src/util.js:71-73`, used at `turbo/src/core/drive/page_snapshot.js:6-9`) — while `template.content` is an inert fragment that comes alive on insertion (`turbo/src/util.js:23-27`). And scripts only execute after being rebuilt (`turbo/src/util.js:1-15`), which is why `innerHTML` alone never runs them.
 
@@ -296,7 +300,180 @@ static get shouldLoad() { return isStradaNativeApp }
 
 </details>
 
-## 十一、给 JS 学习的练习清单
+## 十一、Turbo 的事件：谁发、发在哪、能不能拦
+
+前面十节都在读"某个机制怎么实现"，但真正会写错代码的地方在更外层：**你在哪个时刻挂钩子**。Turbo 的钩子就是一组 `turbo:*` 事件，它们全部由同一个 `dispatch()` 发出：
+
+```js
+// turbo/src/util.js:29-44
+export function dispatch(eventName, { target, cancelable, detail } = {}) {
+  const event = new CustomEvent(eventName, { cancelable, bubbles: true, composed: true, detail })
+  if (target && target.isConnected) target.dispatchEvent(event)
+  else document.documentElement.dispatchEvent(event)
+  return event
+}
+```
+
+两个结论直接来自这 16 行：
+
+1. **事件发自"元素自己"（当它还在文档里），否则发自 `document.documentElement`**——不是 `document`。`document.addEventListener` 之所以照样能收到，是因为 `documentElement` 是 `document` 的子节点、事件冒泡上去；但如果你把监听器挂在**一个已被移除的元素**上，就什么也收不到。
+2. **`composed: true` 是给 web component 用的**。你的应用如果把某块区域塞进 Shadow DOM，事件仍能穿出来；自己给库发事件时忘了这个标志，下游就收不到（第四节末尾提过同一件事）。
+
+主要事件与它们的发出位置：
+
+| 事件 | 发出位置 | 时机 | 可拦 |
+| --- | --- | --- | --- |
+| `turbo:click` | `turbo/src/core/session.js:385-389` | 点击通过可导航性检查之后 | 是（`cancelable`） |
+| `turbo:before-visit` | `turbo/src/core/session.js:390-394` | 每次 visit 真正开始之前 | 是 |
+| `turbo:visit` | `turbo/src/core/session.js:397-400` | visit 已创建、还没请求 | 否 |
+| `turbo:before-cache` | `turbo/src/core/session.js:402-404` | 快照进缓存**之前** | 否 |
+| `turbo:before-render` | `turbo/src/core/session.js:406-410` | DOM 替换之前 | 是（配合 `resume`） |
+| `turbo:before-fetch-request` | `turbo/src/http/fetch_request.js:184-197` | `fetch` 真正发出前 | 是 |
+| `turbo:fetch-request-error` | `turbo/src/http/fetch_request.js:200-205` | 网络层失败（非 HTTP 错误码） | 是 |
+| `turbo:before-stream-render` | `turbo/src/elements/stream_element.js:43-52` | 每条 `<turbo-stream>` 渲染前 | 是（可换掉 render） |
+| `turbo:frame-missing` | `turbo/src/core/frames/frame_controller.js:419` | 响应的整页 HTML 里找不到目标 frame | 否 |
+
+`turbo:before-render` 的 `detail` 是本篇最值得抄的一段——它在 `turbo/src/core/view.js:72` 构造：
+
+```js
+const options = {
+  resume: this.#resolveInterceptionPromise,
+  render: this.renderer.renderElement,
+  renderMethod: this.renderer.renderMethod
+}
+```
+
+也就是说 `event.detail` 里是 `{ newBody, resume, render, renderMethod }`，**没有 `layout`**（这篇稿子写完时我在 `src/` 里 grep 过 `layout`，0 命中）。想在渲染前后做动画的人要的是 `resume`：`preventDefault()` 之后自己决定什么时候调 `event.detail.resume()`，DOM 替换才继续。`render` 允许你换掉"把新 body 换上去"的那个函数本身——这是 Turbo 留给 View Transition 的那道门。
+
+<details markdown="1">
+<summary>English · Turbo's events: who fires, where, and what you can cancel</summary>
+
+All `turbo:*` events go through one `dispatch()` (`turbo/src/util.js:29-44`) that sends a `CustomEvent` with `bubbles`/`composed` to **the element if it is still connected, otherwise `document.documentElement`** — not `document`. `document.addEventListener` still works by bubbling; a listener on a detached element gets nothing.
+
+The table maps each event to its dispatch site. The interesting one is `turbo:before-render`: its `detail` is built at `turbo/src/core/view.js:72` as `{ newBody, resume, render, renderMethod }`. There is **no `layout`** key (`layout` has zero occurrences in `src/`). `resume` is the interception promise you call after `preventDefault()`; `render` lets you replace the DOM-swapping function itself, which is the hook view transitions need.
+
+</details>
+
+## 十二、Stimulus 的生命周期：`connect()` 不是第一个
+
+这是全篇最容易写错的顺序。`Context.connect()` 的顺序是这样的：
+
+```ts
+// stimulus/src/core/context.ts:40-52
+connect() {
+  this.bindingObserver.start()
+  this.valueObserver.start()
+  this.targetObserver.start()
+  this.outletObserver.start()
+
+  try {
+    this.controller.connect()
+  }
+}
+```
+
+四个 observer 先启动，**然后**才调 `controller.connect()`。所以对"页面加载时就存在"的控制器，实际顺序是：
+
+```text
+initialize → xxxValueChanged → xxxTargetConnected → xxxOutletConnected → connect
+```
+
+拆卸是反过来的（`stimulus/src/core/context.ts:58-70`）：
+
+```text
+disconnect → xxxOutletDisconnected → xxxTargetDisconnected →（value/binding 停止，不再有 xxxValueChanged）
+```
+
+三个直接可用的推论：
+
+- **`initialize` 里读不到 target**。`targetObserver` 还没启动，`this.fooTarget` 会抛 "missing target element"。要读 target 就放 `connect()` 或 `fooTargetConnected()`。
+- **`xxxValueChanged` 跑在 `connect` 之前**。如果你的 `connect()` 又按"初始状态"覆盖了一遍，就白丢了一次变化通知；正确写法是把"值变了要做什么"只写在 `xxxValueChanged` 里，`connect` 只做与值无关的装配。
+- **清理要在 `disconnect`，而不是 `xxxTargetDisconnected`**。后者在 `disconnect` 之后才跑，那时你已经把定时器/订阅拆了，再用它去访问依赖这些资源的东西就会拿到半死状态。反过来，如果某个 DOM 标记是挂在 target 上的，用 `xxxTargetDisconnected` 清最准——它保证 target 已经不在 scope 里了。
+
+属性命名也有三个必须记全的后缀，少一个就静默失效：
+
+| 声明 | 写法 | 少写了会怎样 |
+| --- | --- | --- |
+| target | `data-<identifier>-target="name"` | 当成普通 data 属性，`this.nameTarget` 抛错 |
+| value | `data-<identifier>-<name>-value="1"` | 值为默认（`0`/`false`），`xxxValueChanged` 不触发 |
+| outlet | `data-<controller>-<outlet>-outlet="selector"` | `this.xxxOutlet` 为 `undefined` |
+
+还有一个版本相关的细节：`target` 的观察在 v3.2.2 里是**硬编码**的字符串拼接（`stimulus/src/core/target_observer.ts:76` 直接拼 `` `data-${identifier}-target` ``），并没有走 schema 的 `targetAttributeForScope`。所以自定义 schema 能改 value/outlet 的属性名，改不动 target——踩过一次就知道这不是文档里那张对称的表。
+
+<details markdown="1">
+<summary>English · Stimulus lifecycle: `connect()` is not first</summary>
+
+`Context.connect()` starts the binding, value, target and outlet observers *before* calling `controller.connect()` (`stimulus/src/core/context.ts:40-52`), so for a controller present at load the real order is `initialize → xxxValueChanged → xxxTargetConnected → xxxOutletConnected → connect`. Teardown is inverted (`:58-70`): `disconnect` runs first, then `xxxOutletDisconnected`, then `xxxTargetDisconnected`; no `xxxValueChanged` fires while tearing down.
+
+Consequences: targets are unreadable in `initialize`; `xxxValueChanged` runs before `connect`, so re-initialising state in `connect` discards the first change; and cleanup that needs a live target belongs in `disconnect`, while DOM markers tied to a target belong in `xxxTargetDisconnected`.
+
+The three attribute suffixes (`-target`, `-value`, `-outlet`) all fail silently if omitted. And in v3.2.2 target observation hardcodes `data-${identifier}-target` (`stimulus/src/core/target_observer.ts:76`) instead of going through the schema, so a custom schema cannot rename targets — unlike values and outlets.
+
+</details>
+
+## 十三、四个"以为开了、其实没开"的开关
+
+**1. `loading="lazy"` 的 frame 没有可调的提前量。** Frame 的懒加载走 `AppearanceObserver`（`turbo/src/core/frames/frame_controller.js:42`、`:54`），而它是**裸的** `new IntersectionObserver(this.intersect)`（`turbo/src/observers/appearance_observer.js:7`）——没有 `rootMargin`、没有 `threshold` 参数。也就是说"出现在视口里（哪怕 1px）"就开始加载，想提前 200px 预取没有开关；能做的只有换 `loading="eager"`（`:82`）或自己写 observer。另外 `loadingStyle` 读的是元素自己的 `loading` 属性（`:539-540`），挂在父容器上不生效。
+
+**2. 链接预取是默认开，不是默认关。** 很多文章写"加 `data-turbo-prefetch` 开启预取"，在 v8.0.23 里恰好相反：唯一的判断是"meta `turbo-prefetch` 是不是 `false`"（`turbo/src/observers/link_prefetch_observer.js:61`），关闭才需要显式写 `data-turbo-prefetch="false"` 或那条 meta。触发是 `mouseenter` 之后等 `PREFETCH_DELAY = 100` 毫秒（`turbo/src/core/drive/prefetch_cache.js:4`），缓存 `cacheTtl = 10 * 1000`（`:49`）。它不用 `IntersectionObserver`，也不用 `requestIdleCallback`——所以"页面里有一百个链接"不会因为可见性而自动预取一百个，只有鼠标划过的那一个。
+
+**3. 自定义 stream action 必须写进那个对象。** `Turbo.StreamActions` 不是类，是 `src/core/streams/stream_actions.js` 里导出的普通对象；`src/index.js:8` 把它挂到 `window.Turbo` 上，`StreamElement#performAction` 再用 `StreamActions[this.action]` 查表（`turbo/src/elements/stream_element.js:98-107`）。所以注册就是赋值，函数里的 `this` 是那个 `<turbo-stream>` 元素（能读 `this.targetElements`、`this.templateContent`）。名字拼错不会有编译期错误，只会在运行时抛 `unknown action`。
+
+**4. 表单能不能收到 stream 响应，看 `Content-Type`，不看 422。** `requestAcceptsTurboStreamResponse` 的条件只有两条（`turbo/src/core/drive/form_submission.js:210-212`）：**非 GET**，或者表单/提交按钮上带 `data-turbo-stream`。满足时 `Accept` 里会追加 `text/vnd.turbo-stream.html`（`:117-119`、`turbo/src/http/fetch_request.js:179-181`）。而 `422` 在 `src/` 里**一次都没出现**——Turbo 只判断 `fetchResponse.succeeded`（`:157-160`），一个 422 的响应体如果 `Content-Type: text/vnd.turbo-stream.html`，照样会被当作 stream 渲染；如果是 `text/html`，它就是一个"失败的页面"。**状态码决定语义的是你的 Rails 控制器，不是 Turbo**。
+
+<details markdown="1">
+<summary>English · Four switches you think you flipped</summary>
+
+1. **`loading="lazy"` has no early trigger distance.** Frame laziness uses a bare `new IntersectionObserver(this.intersect)` (`turbo/src/observers/appearance_observer.js:7`, wired at `turbo/src/core/frames/frame_controller.js:42`/`:54`) — no `rootMargin`, no `threshold`. One visible pixel starts the fetch; the only alternative is `loading="eager"` (`:82`). `loadingStyle` reads the element's own `loading` attribute (`:539-540`), so putting it on a wrapper does nothing.
+2. **Link prefetch is opt-out.** The only gate is `<meta name="turbo-prefetch" content="false">` or `data-turbo-prefetch="false"` (`turbo/src/observers/link_prefetch_observer.js:61`). It fires 100 ms after `mouseenter` (`turbo/src/core/drive/prefetch_cache.js:4`) and caches for 10 s (`:49`); no `IntersectionObserver`, no `requestIdleCallback`.
+3. **Custom stream actions register by assignment.** `Turbo.StreamActions` is a plain exported object (`src/core/streams/stream_actions.js`, exposed at `src/index.js:8`); `performAction` looks up `StreamActions[this.action]` (`turbo/src/elements/stream_element.js:98-107`) with `this` bound to the `<turbo-stream>` element. A typo fails at runtime as `unknown action`.
+4. **Stream responses are decided by `Content-Type`, not by 422.** `requestAcceptsTurboStreamResponse` is `!request.isSafe || data-turbo-stream` (`turbo/src/core/drive/form_submission.js:210-212`), which appends `text/vnd.turbo-stream.html` to `Accept` (`:117-119`, `turbo/src/http/fetch_request.js:179-181`). `422` appears nowhere in `src/`; only `fetchResponse.succeeded` is checked (`:157-160`), so a 422 with a turbo-stream body renders as streams, and a 422 with HTML is a failed page. The status code is your controller's decision, not Turbo's.
+
+</details>
+
+## 十四、易错点速查
+
+前面十一节铺完，把"看起来该那样、实际不那样"的点收成一张表。每行都能点回源码。
+
+| # | 易错点 | 实际行为 | 正确做法 | 源码 |
+| --- | --- | --- | --- | --- |
+| 1 | 在自定义元素构造函数里查 DOM | 元素还没插入文档，查不到子节点 | 初始化全放 `connectedCallback` | `turbo/src/elements/frame_element.js:31-34` |
+| 2 | 忘了 `observedAttributes` | `attributeChangedCallback` 不触发，且不报错 | 把要监听的属性列全 | `turbo/src/elements/frame_element.js:28-30` |
+| 3 | 以为 `turbo:*` 都发在 `document` 上 | 有目标元素时发在元素上，脱离文档时发在 `documentElement` | 监听取 `document`（冒泡可达）或确认元素还连着 | `turbo/src/util.js:37-41` |
+| 4 | 给库发的事件没写 `composed` | Shadow DOM 内外的监听器收不到 | `new CustomEvent(n, { bubbles: true, composed: true })` | `turbo/src/util.js:29-35` |
+| 5 | 在 `turbo:before-render` 里读 `detail.layout` | 没有这个键 | 用 `detail.resume` / `detail.render` / `detail.renderMethod` | `turbo/src/core/view.js:72` |
+| 6 | 在 `turbo:load` 里绑事件 | 首次加载和每次渲染都会触发，重复绑定 | 用 `{ once: true }`、先移除再添加，或绑在 controller 生命周期上 | `turbo/src/core/session.js:416`、`:420` |
+| 7 | 缓存快照前不清理第三方组件 | 返回上一页时图表/编辑器状态"复活"或叠加 | 在 `turbo:before-cache` 里销毁，或给节点加 `data-turbo-temporary` | `turbo/src/core/session.js:402-404`、`turbo/src/observers/cache_observer.js:20-21` |
+| 8 | 以为 `data-turbo-refresh-method` 生效 | v8.0.23 只读 `<meta name="turbo-refresh-method">` 与 frame 的 `refresh="morph"` | 写到 `<head>` 的 meta 上 | `turbo/src/core/drive/page_snapshot.js:86-87`、`turbo/src/core/drive/page_view.js:19` |
+| 9 | 以为 lazy frame 能调提前量 | 裸 `IntersectionObserver`，无 `threshold`/`rootMargin` | 想控制距离自己写 observer，或改 `eager` | `turbo/src/observers/appearance_observer.js:7` |
+| 10 | 把 `loading` 写在 frame 的父容器上 | `loadingStyle` 只读 frame 元素自身属性 | 写在 `<turbo-frame>` 上 | `turbo/src/core/frames/frame_controller.js:539-540` |
+| 11 | 以为预取要先开启 | 默认开，只有显式 `false` 才关 | 要关写 `data-turbo-prefetch="false"` 或 meta | `turbo/src/observers/link_prefetch_observer.js:61` |
+| 12 | 自定义 stream action 写错名字 | 运行时抛 `unknown action` | 赋值给 `Turbo.StreamActions.xxx`，与 `action=` 完全一致 | `turbo/src/elements/stream_element.js:98-107` |
+| 13 | GET 表单期待 stream 响应 | GET 默认不带 `text/vnd.turbo-stream.html` | 加 `data-turbo-stream` | `turbo/src/core/drive/form_submission.js:210-212` |
+| 14 | 期待 Turbo 对 422 特殊处理 | `src/` 里没有 422 分支，只看 `succeeded` | 由控制器决定状态码与 `Content-Type` | `turbo/src/http/fetch_request.js:157-160` |
+| 15 | 在 `initialize` 里读 `this.xxxTarget` | target observer 尚未启动，直接抛错 | 放 `connect()` 或 `xxxTargetConnected()` | `stimulus/src/core/context.ts:40-52` |
+| 16 | 在 `connect()` 里重置 `xxxValue` 相关状态 | `xxxValueChanged` 先于 `connect` 跑，重置会丢掉第一次通知 | 状态初始化写在 `xxxValueChanged` | `stimulus/src/core/context.ts:42` |
+| 17 | 在 `disconnect()` 之后还想用 target | `xxxTargetDisconnected` 在 `disconnect` **之后**才跑 | 依赖资源清理放 `disconnect`，DOM 标记清理放 target 回调 | `stimulus/src/core/context.ts:58-70` |
+| 18 | value 属性少写 `-value` 后缀 | 静默取默认值，`xxxValueChanged` 不触发 | `data-<id>-<name>-value="..."` | `stimulus/src/core/value_properties.ts:204` |
+| 19 | 以为自定义 schema 能改 target 属性名 | target 观察硬编码 `data-<id>-target` | 只有 value/outlet 走 schema | `stimulus/src/core/target_observer.ts:76` |
+| 20 | 以为 `once`/`capture`/`passive` 和 `prevent` 一样是过滤器 | 前三个是 `addEventListener` 选项，`prevent`/`stop`/`self` 才是过滤器 | 自定义过滤器用 `Application#registerActionOption` 注册 | `stimulus/src/core/action_descriptor.ts:13-33`、`:76-81` |
+| 21 | `MutationObserver` 回调里改 DOM | 触发自身，形成自激循环 | 用 `pause(callback)` 包住改动 | `stimulus/src/mutation-observers/element_observer.ts:36-48` |
+| 22 | 后台标签页里用 `requestAnimationFrame` 等一帧 | rAF 被节流到几乎不执行，逻辑挂死 | 先看 `document.visibilityState` | `turbo/src/util.js:51-65` |
+| 23 | 以为 `innerHTML` 里的 `<script>` 会执行 | 不会，必须重建节点 | 用 Turbo 的 `activateScriptElement` 那套做法 | `turbo/src/util.js:1-15` |
+| 24 | 直接把 `DOMParser` 的结果插进当前文档 | 属于另一个 document | `document.adoptNode()` 后再插 | `turbo/src/core/drive/page_renderer.js:174-178` |
+
+数一下，二十四个坑里只有 3 个（#1、#2、#21）是"不知道就没法治"，其余 21 个都是**知道但记岔了**——这正是把源码当成教材的理由：这些规则在文档里是分散的句子，在代码里是同一条 `dispatch()`、同一个 observer 的启动顺序。
+
+<details markdown="1">
+<summary>English · Pitfall cheat sheet</summary>
+
+Twenty-four failure modes, each resolving to a line of source. The interesting split is that only three of them (#1, #2, #21) are "you couldn't have known"; the other 21 are "you knew but misremembered" — a whitelist you forgot to declare, an event that fires on the element rather than `document`, a `detail` key that doesn't exist, a `loading` attribute read from the element rather than its parent, a `-value` suffix you dropped, a teardown order that is the reverse of setup.
+
+Three deserve highlighting because documentation usually states them the other way round: link prefetch is **on by default** (opt out with `data-turbo-prefetch="false"`); `data-turbo-refresh-method` on an element does nothing in v8.0.23 (only the `<meta>` is read); and Turbo has **no 422 branch at all**, so whether a failed form submission renders as streams depends purely on the response `Content-Type`.
+
+</details>
+
+## 十五、给 JS 学习的练习清单
 
 读完不动手，等于没读。按难度排：
 
@@ -309,44 +486,57 @@ static get shouldLoad() { return isStradaNativeApp }
 | 在 `head` 里放一个 `data-turbo-track="reload"` 的元素 | 你的 Rails 布局 | tracked signature 触发整页重载 |
 | 写一个自定义 stream action | `turbo/src/core/streams/stream_actions.js:4-39` | custom element + 事件替换渲染函数 |
 | 把 `blessing.ts` 的 `extend` 换成 `class extends` | `stimulus/src/core/blessing.ts:64-92` | `new.target` 与 `Reflect.construct` 的差别 |
+| 用 `turbo:before-render` 的 `detail.resume` 做一次淡出淡入 | 你的应用（配 `detail.render`） | 拦截渲染与"谁负责调 resume" |
+| 把 `AppearanceObserver` 换成带 `rootMargin: "200px"` 的版本 | `turbo/src/observers/appearance_observer.js:7` | 裸 IntersectionObserver 与可调提前量的差别 |
+| 注册一个 `morph` 风格的 stream action | `Turbo.StreamActions` + `stream_element.js:98-107` | 查表调用、`this` 绑定到元素 |
 
 最后一个建议：**别从 `frame_controller.js`（613 行）开始**。它是全仓库耦合最重的文件，把 Drive 的 FormSubmission、Frames 的 renderer、morph 都串在一起；先读 Drive，再读 Frames，顺序反过来会劝退。
 
 <!-- source-index:begin -->
-
 ## 源码索引
 
 对照版本：[`hotwired/turbo@13fc0db0d017d7313ed0cb4729ce9729c2686cef`](https://github.com/hotwired/turbo/tree/13fc0db0d017d7313ed0cb4729ce9729c2686cef) · [`hotwired/stimulus@8cbca6db3b1b2ddb384deb3dd98397d3609d25a0`](https://github.com/hotwired/stimulus/tree/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0) · [`hotwired/strada-web@df1c2b40234286dad55815aaf78b31f8691693e9`](https://github.com/hotwired/strada-web/tree/df1c2b40234286dad55815aaf78b31f8691693e9)。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
 
 | 仓库 | 文件 | 引用位置 | 源码 |
 | --- | --- | --- | --- |
-| hotwired/turbo | `src/elements/frame_element.js` | L22-L56、L31-L34 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/elements/frame_element.js#L22-L56) |
-| hotwired/turbo | `src/elements/index.js` | L6、L13-L21 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/elements/index.js#L6) |
-| hotwired/stimulus | `src/core/event_listener.ts` | L3-L44、L50-L56、L59-L72 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/event_listener.ts#L3-L44) |
-| hotwired/stimulus | `src/mutation-observers/element_observer.ts` | L36-L48、L50-L56、L76-L91 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/mutation-observers/element_observer.ts#L36-L48) |
-| hotwired/stimulus | `src/core/target_observer.ts` | L51-L56 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/target_observer.ts#L51-L56) |
-| hotwired/stimulus | `src/core/binding.ts` | L70-L72 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/binding.ts#L70-L72) |
-| hotwired/turbo | `src/util.js` | L1-L15、L23-L27、L29-L44、L51-L65、L71-L73、L150-L158 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/util.js#L1-L15) |
-| hotwired/stimulus | `src/core/scope_observer.ts` | L17-L18、L60-L76 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/scope_observer.ts#L17-L18) |
-| hotwired/stimulus | `src/core/module.ts` | L10-L17 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/module.ts#L10-L17) |
-| hotwired/stimulus | `src/mutation-observers/value_list_observer.ts` | L17-L25 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/mutation-observers/value_list_observer.ts#L17-L25) |
-| hotwired/turbo | `src/observers/stream_observer.js` | L5 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/observers/stream_observer.js#L5) |
-| hotwired/stimulus | `src/core/dispatcher.ts` | L8 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/dispatcher.ts#L8) |
-| hotwired/turbo | `src/core/drive/visit.js` | L392-L400 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/core/drive/visit.js#L392-L400) |
-| hotwired/turbo | `src/core/drive/page_snapshot.js` | L6-L9 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/core/drive/page_snapshot.js#L6-L9) |
-| hotwired/turbo | `src/elements/stream_element.js` | L43-L52 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/elements/stream_element.js#L43-L52) |
-| hotwired/turbo | `src/core/drive/page_renderer.js` | L174-L178 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/core/drive/page_renderer.js#L174-L178) |
-| hotwired/stimulus | `src/core/action_descriptor.ts` | L13-L33、L44-L45、L76-L80 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/action_descriptor.ts#L13-L33) |
-| hotwired/stimulus | `src/core/action.ts` | L78-L90 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/action.ts#L78-L90) |
-| hotwired/stimulus | `src/core/value_properties.ts` | L33-L58、L235-L283 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/value_properties.ts#L33-L58) |
+| hotwired/turbo | `src/core/drive/form_submission.js` | L117-L119、L210-L212 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/core/drive/form_submission.js#L117-L119) |
 | hotwired/turbo | `src/core/drive/history.js` | L38-L45 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/core/drive/history.js#L38-L45) |
-| hotwired/stimulus | `src/core/blessing.ts` | L10-L19、L43-L54、L64-L92、L65-L76、L78-L92 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/blessing.ts#L10-L19) |
-| hotwired/strada-web | `src/bridge.js` | L30-L47、L49-L58、L75-L97、L78-L88 | [查看](https://github.com/hotwired/strada-web/blob/df1c2b40234286dad55815aaf78b31f8691693e9/src/bridge.js#L30-L47) |
-| hotwired/strada-web | `src/bridge_component.js` | L8-L10 | [查看](https://github.com/hotwired/strada-web/blob/df1c2b40234286dad55815aaf78b31f8691693e9/src/bridge_component.js#L8-L10) |
-| hotwired/stimulus | `src/core/application.ts` | L56-L65 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/application.ts#L56-L65) |
-| hotwired/strada-web | `src/helpers/user_agent.js` | L1-L3 | [查看](https://github.com/hotwired/strada-web/blob/df1c2b40234286dad55815aaf78b31f8691693e9/src/helpers/user_agent.js#L1-L3) |
-| hotwired/strada-web | `src/bridge_element.js` | L8-L15、L52-L61 | [查看](https://github.com/hotwired/strada-web/blob/df1c2b40234286dad55815aaf78b31f8691693e9/src/bridge_element.js#L8-L15) |
-| hotwired/turbo | `src/core/drive/page_view.js` | L10 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/core/drive/page_view.js#L10) |
+| hotwired/turbo | `src/core/drive/page_renderer.js` | L174-L178 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/core/drive/page_renderer.js#L174-L178) |
+| hotwired/turbo | `src/core/drive/page_snapshot.js` | L6-L9、L86-L87 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/core/drive/page_snapshot.js#L6-L9) |
+| hotwired/turbo | `src/core/drive/page_view.js` | L10、L19 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/core/drive/page_view.js#L10) |
+| hotwired/turbo | `src/core/drive/prefetch_cache.js` | L4、L49-L50 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/core/drive/prefetch_cache.js#L4) |
+| hotwired/turbo | `src/core/drive/visit.js` | L392-L400 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/core/drive/visit.js#L392-L400) |
+| hotwired/turbo | `src/core/frames/frame_controller.js` | L42、L54、L82、L419、L539-L540 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/core/frames/frame_controller.js#L42) |
+| hotwired/turbo | `src/core/session.js` | L385-L389、L390-L394、L397-L400、L402-L404、L406-L410、L416、L420 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/core/session.js#L385-L389) |
 | hotwired/turbo | `src/core/streams/stream_actions.js` | L4-L39 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/core/streams/stream_actions.js#L4-L39) |
+| hotwired/turbo | `src/core/view.js` | L72 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/core/view.js#L72) |
+| hotwired/turbo | `src/elements/frame_element.js` | L22-L56 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/elements/frame_element.js#L22-L56) |
+| hotwired/turbo | `src/elements/index.js` | L6、L13-L21 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/elements/index.js#L6) |
+| hotwired/turbo | `src/elements/stream_element.js` | L43-L52、L98-L107 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/elements/stream_element.js#L43-L52) |
+| hotwired/turbo | `src/http/fetch_request.js` | L157-L160、L179-L181、L184-L197、L200-L205 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/http/fetch_request.js#L157-L160) |
+| hotwired/turbo | `src/index.js` | L8 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/index.js#L8) |
+| hotwired/turbo | `src/observers/appearance_observer.js` | L7 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/observers/appearance_observer.js#L7) |
+| hotwired/turbo | `src/observers/cache_observer.js` | L20-L21 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/observers/cache_observer.js#L20-L21) |
+| hotwired/turbo | `src/observers/link_prefetch_observer.js` | L61 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/observers/link_prefetch_observer.js#L61) |
+| hotwired/turbo | `src/observers/stream_observer.js` | L5 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/observers/stream_observer.js#L5) |
+| hotwired/turbo | `src/util.js` | L1-L15、L23-L27、L29-L44、L51-L65、L71-L73、L150-L158 | [查看](https://github.com/hotwired/turbo/blob/13fc0db0d017d7313ed0cb4729ce9729c2686cef/src/util.js#L1-L15) |
+| hotwired/stimulus | `src/core/action.ts` | L78-L90 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/action.ts#L78-L90) |
+| hotwired/stimulus | `src/core/action_descriptor.ts` | L13-L33、L44-L45、L76-L81 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/action_descriptor.ts#L13-L33) |
+| hotwired/stimulus | `src/core/application.ts` | L52-L54、L56-L65 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/application.ts#L52-L54) |
+| hotwired/stimulus | `src/core/binding.ts` | L70-L72 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/binding.ts#L70-L72) |
+| hotwired/stimulus | `src/core/blessing.ts` | L10-L19、L43-L54、L64-L92 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/blessing.ts#L10-L19) |
+| hotwired/stimulus | `src/core/context.ts` | L40-L52、L58-L70 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/context.ts#L40-L52) |
+| hotwired/stimulus | `src/core/dispatcher.ts` | L8 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/dispatcher.ts#L8) |
+| hotwired/stimulus | `src/core/event_listener.ts` | L3-L44、L50-L56、L59-L72 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/event_listener.ts#L3-L44) |
+| hotwired/stimulus | `src/core/module.ts` | L10-L17 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/module.ts#L10-L17) |
+| hotwired/stimulus | `src/core/scope_observer.ts` | L17-L18、L60-L76 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/scope_observer.ts#L17-L18) |
+| hotwired/stimulus | `src/core/target_observer.ts` | L51-L56、L76 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/target_observer.ts#L51-L56) |
+| hotwired/stimulus | `src/core/value_properties.ts` | L33-L58、L204、L235-L283 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/core/value_properties.ts#L33-L58) |
+| hotwired/stimulus | `src/mutation-observers/element_observer.ts` | L36-L48、L50-L56、L76-L91 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/mutation-observers/element_observer.ts#L36-L48) |
+| hotwired/stimulus | `src/mutation-observers/value_list_observer.ts` | L17-L25 | [查看](https://github.com/hotwired/stimulus/blob/8cbca6db3b1b2ddb384deb3dd98397d3609d25a0/src/mutation-observers/value_list_observer.ts#L17-L25) |
+| hotwired/strada-web | `src/bridge.js` | L30-L47、L49-L58、L75-L97 | [查看](https://github.com/hotwired/strada-web/blob/df1c2b40234286dad55815aaf78b31f8691693e9/src/bridge.js#L30-L47) |
+| hotwired/strada-web | `src/bridge_component.js` | L8-L10 | [查看](https://github.com/hotwired/strada-web/blob/df1c2b40234286dad55815aaf78b31f8691693e9/src/bridge_component.js#L8-L10) |
+| hotwired/strada-web | `src/bridge_element.js` | L8-L15、L52-L61 | [查看](https://github.com/hotwired/strada-web/blob/df1c2b40234286dad55815aaf78b31f8691693e9/src/bridge_element.js#L8-L15) |
+| hotwired/strada-web | `src/helpers/user_agent.js` | L1-L3 | [查看](https://github.com/hotwired/strada-web/blob/df1c2b40234286dad55815aaf78b31f8691693e9/src/helpers/user_agent.js#L1-L3) |
 
 <!-- source-index:end -->
