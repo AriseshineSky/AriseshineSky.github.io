@@ -111,7 +111,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    `TableDefinition` 重新打印成 `create_table` 语句（`header`/`tables`/`trailer` 都是纯字符串拼接），
    或者 adapter 的 `structure_dump` 直接调 `pg_dump`/`sqlite3 .schema`。选哪个写进 database.yml 的 `schema_format`：
    `:ruby` 得到 `schema.rb`（可比对、可 review、丢失部分数据库特性），`:sql` 得到 `structure.sql`
-   （完整但 diff 噪声大），`schema_dump_path` 就是把 `format` 翻成文件名的那个函数。(待写)
+   （完整但 diff 噪声大），`schema_dump_path` 就是把 `format` 翻成文件名的那个函数。（[已发布：迁移与 schema](/posts/activerecord-migrations-schema/)）
    - `activerecord/lib/active_record/migration.rb:570` — `class Migration`：`method_missing` 委托给 connection，所以 `create_table` 能直接调
    - `activerecord/lib/active_record/migration.rb:1453` — `Migrator#run`：advisory lock 包住 `run_without_lock`
    - `activerecord/lib/active_record/schema_dumper.rb:60` — `dump(stream)`：header → schemas → extensions → types → tables → trailer
