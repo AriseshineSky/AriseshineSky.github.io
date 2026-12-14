@@ -14,6 +14,55 @@ description: >-
 
 先给结论，再给理由：**在 Rails 这类"长寿命 + 多线程 + 大对象多 + 多进程 fork"的进程里，jemalloc 的主要收益不是更快，而是让 RSS 更接近"你真正在用的内存"。** 本机实测这个差距是 10–14%；在 glibc 上，多线程场景的差距通常更大，因为 glibc 的 arena 机制会把"曾经的峰值"留在 RSS 里——这一条只能由你在目标机器上验证（第七节给了脚本）。
 
+**先把"大对象"钉死尺寸，否则上面这句话没法证伪。** CRuby 里"大"是三个不相干的门槛，混着说会得出互相矛盾的结论：
+
+| 门槛 | 数值（64 位） | 越过它意味着什么 |
+| --- | --- | --- |
+| GC 对象槽上限（VWA） | **640 B**——`RVARGC_MAX_ALLOCATE_SIZE`，即五档 slot 里最大的那档（40/80/160/320/640，`HEAP_COUNT=5`、`BASE_SLOT_SIZE=40`） | 数据还能不能内联进 GC 的 64 KB 页。内联 → 归 `ObjectSpace.memsize_of_all` 管，分配器碰不到；否则整个对象走 malloc，记进 `GC.stat[:malloc_increase_bytes]` 这本账 |
+| 内核页 | **4 KiB** | fork 的 CoW 粒度：比它小的内存和几百个邻居共享一页，脏一个等于脏整页 |
+| 分配器的"大块" | glibc **128 KiB** 起（`mp_.mmap_threshold`，可动态涨到 32 MB）；jemalloc **16 KiB** 起（large 段起点，`SC_LARGE_MINCLASS = 1 << (LG_PAGE + SC_LG_NGROUP)`） | 越过它就不再走 tcache/slab：glibc 改走 mmap（`free` 能还内核），jemalloc 改走独立 extent（还不还看 `dirty_decay_ms`） |
+
+三档管三件事。本文说"大对象多"，指的是**后两档**：压在 malloc 上、且尺寸跨过 4 KiB / 16 KiB 的那些分配——视图渲染出的整页 HTML、`JSON.generate` 的字符串、`mysql2`/`pg` 的结果集缓冲、`vips` 的像素缓冲。
+
+单个 Ruby 对象的内联边界长这样（本机 ruby 3.3.8，与第四节实测同版本）：
+
+| 类型 | 内联上限 | 超过之后 |
+| --- | --- | --- |
+| `String` | 正文 ≈ **615 B** | 正文整块落 malloc，只剩 40 B 头在 slot 里 |
+| `Array` | ≈ **78 个元素** | 元素缓冲落 malloc，扩容时整块搬家 |
+| `Hash` | 表头在 slot 内 | 键值数组（`ar_table`/`st_table`）一直是 malloc，扩容翻倍 |
+| `Time` / `Struct` / `RUBY_TYPED_EMBEDDABLE` | 小结构内联 | 超出就 `xcalloc` 一块 |
+
+两条推论，本文后面都要用到：
+
+1. **对 fork 的 CoW，方向是反的。** 4 KiB 以下的对象和几百个邻居挤在同一页，改一个就脏整页；4 KiB 以上独占页、边界干净。所以吃亏的不是"大对象多"，而是"大小混页 + 长寿"——这正是 6.2 节 `preload_app!` 的机制。
+2. **jemalloc 能帮到的是中间那段。** 640 B 以下它只能改"每档 slot 的隐性浪费"（4.2 节 `boot` 的 7.6 MB 有一部分来自这里）；4 KiB–128 KiB 才是它的主场；16 KiB 以上的大块，`dirty_decay_ms` 比换不换分配器更值钱（第五节）。
+
+自检两行就够：
+
+```ruby
+require "objspace"
+ObjectSpace.memsize_of("x" * 615)   # => 640：整块在 slot 里
+ObjectSpace.memsize_of("x" * 616)   # => 657：40 B 头留在 slot，正文外挂到 malloc
+```
+
+<details markdown="1">
+<summary>English · How big is a "large object"</summary>
+
+"Large" is three unrelated thresholds in CRuby, and mixing them produces contradictions:
+
+**640 B — the largest GC slot.** `RVARGC_MAX_ALLOCATE_SIZE` is the top of five variable-width slots (40/80/160/320/640 B, `HEAP_COUNT=5`, `BASE_SLOT_SIZE=40`). Data that fits stays inline in a 64 KB GC page and is invisible to the allocator; data that does not makes the whole object a malloc allocation, counted in `GC.stat[:malloc_increase_bytes]`.
+
+**4 KiB — the kernel page.** Below it an object shares a page with hundreds of neighbours, so touching one dirties the whole page for every forked process; above it the object owns its pages and CoW is cheaper, not costlier.
+
+**128 KiB (glibc `mp_.mmap_threshold`, dynamic up to 32 MB) / 16 KiB (jemalloc large classes).** Past these a request leaves tcache and slabs: glibc switches to mmap and can return memory to the kernel on `free`; jemalloc switches to a dedicated extent, which comes back only on decay.
+
+Inline limits measured on ruby 3.3.8: strings hold ~615 bytes of body, arrays ~78 elements, hashes keep their header inline while the pair arrays stay in malloc, and embeddable typed data (Time, Struct) is copied into the slot.
+
+Two consequences used later: for fork CoW the small objects are the liability, not the large ones, so "large objects" is the wrong suspect — "mixed page sizes that stay alive" is; and jemalloc's real territory is the 4 KiB–128 KiB band, where 640 B-class objects only contribute per-slot waste.
+
+</details>
+
 ## TL;DR
 
 - **两套账本**：Ruby 的对象住在 GC 自己管理的 64 KB 页里（不走 malloc），所以 jemalloc 管不到"Ruby 对象"；它管的是 `xmalloc` 的缓冲、字符串体、数组/哈希扩容、`JSON`、`mysql2`/`pg` 结果集、`vips` 图像缓冲——**恰好是 Rails 里体积最大的那部分**。
@@ -166,6 +215,7 @@ Three numbers to read together: the boot delta proves the win isn't load-depende
 - **基线不是 glibc**：macOS 的 libmalloc 与 glibc 的 arena/mmap 策略差别很大。本文的百分比只能当"方向与量级"，不能当"你在 Linux 上会得到 10%"。
 - **sqlite 不是 MySQL/PG**：真实生产里 `mysql2`/`pg` 的结果集缓冲更大，jemalloc 的收益更容易放大。
 - **合成负载**：`churn` 的尺寸分布是人为的；如果你线上的分配就是集中在 8–128 B，差距会比这里小。
+- **`churn` 的尺寸没有分档**：脚本从 32 B 到 64 KiB 一把抓，正好横跨上面三档门槛（640 B / 4 KiB / 16 KiB），所以 −14.1% 是三个区段混起来的和。若把纯小对象（32 B–1 KiB，走 tcache/slab）与纯大对象（16–64 KiB，走 extent）分开测，两段的差很可能符号都不同——这是留给下一次实验的预测，本文没有验证。
 - 单机、空载、16 GB 内存、无 cgroup：生产里 RSS 的目标由 limit 决定，而不是"越低越好"。
 
 ## 五、调优实验：脏页才是大头
@@ -328,5 +378,10 @@ LD_PRELOAD=/usr/lib/x86_64-linux-gnu/libjemalloc.so.2 ruby bench/work.rb threads
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
 | `gc.c` | L426-L451 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/gc.c#L426-L451) |
+| `gc.c` | L3327-L3373 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/gc.c#L3327-L3373) |
+| `gc/default/default.c` | L189-L190 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/gc/default/default.c#L189-L190) |
+| `gc/default/default.c` | L677 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/gc/default/default.c#L677) |
+| `gc/default/default.c` | L2217-L2238 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/gc/default/default.c#L2217-L2238) |
+| `gc/default/default.c` | L9561 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/gc/default/default.c#L9561) |
 
 <!-- source-index:end -->
