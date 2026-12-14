@@ -48,7 +48,7 @@ Notifications、CurrentAttributes、Cache、MessageVerifier、TimeZone 这些独
    而是一次 `notify` 组装 `{name, payload, tags, context, timestamp, source_location}` 交给 `emit`，
    订阅时可以带 filter 只收子集。
    入口 `activesupport/lib/active_support/notifications.rb:208`、`activesupport/lib/active_support/notifications.rb:244`、
-   `activesupport/lib/active_support/notifications/instrumenter.rb:54`、`activesupport/lib/active_support/event_reporter.rb:363` (待写)
+   `activesupport/lib/active_support/notifications/instrumenter.rb:54`、`activesupport/lib/active_support/event_reporter.rb:363` （[已发布：Notifications：没人订阅时几乎不花钱](/posts/activesupport-notifications/)）
 4. **`CurrentAttributes` 与 `IsolatedExecutionState`** —— 属性实例不直接挂 `Thread.current`，而是按类名放进
    `ExecutionContext` 的 `current_attributes_instances` Hash（`current_instances`），这个 record 又存在
    `IsolatedExecutionState[:active_support_execution_context]`。后者默认 `:thread` 隔离，存储是

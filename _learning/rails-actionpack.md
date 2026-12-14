@@ -34,7 +34,7 @@ Action Pack 这个名字盖了三个东西：`ActionDispatch` 是 rack 层（`Re
    | 74-84 | `Cookies` / session store / `Flash` | cookie jar、session 装载与返回时写回；`Flash` 在 8.1 已是 no-op，只占个位置 |
    | 89-91 | `Rack::Head` / `ConditionalGet` / `ETag` | HEAD 去 body；`If-None-Match` 命中变 304；给没有 ETag 的响应补一个（默认 `"no-cache"`） |
 
-   `Executor` 之后的一切都在 executor 的 state 里跑，`ShowExceptions` 在 `DebugExceptions` 外侧，`Cookies`/session 在 `DebugExceptions` 内侧——所以异常页写不了 cookie，这条顺序比任何文档都可靠。(待写)
+   `Executor` 之后的一切都在 executor 的 state 里跑，`ShowExceptions` 在 `DebugExceptions` 外侧，`Cookies`/session 在 `DebugExceptions` 内侧——所以异常页写不了 cookie，这条顺序比任何文档都可靠。（[已发布：一个请求穿过中间件栈](/posts/rails-request-through-middleware/)）
    源码入口：`railties/lib/rails/application/default_middleware_stack.rb:14`、`railties/lib/rails/application/default_middleware_stack.rb:49`、`railties/lib/rails/application/default_middleware_stack.rb:62`、`actionpack/lib/action_dispatch/middleware/flash.rb:312`
 
 3. **路由表构建** — `RouteSet#draw` 只有三步：`clear!`（重载时清空 `named_routes`/`set`/formatter，但保留 `prepend` 的 block）、`eval_block`（`Mapper.new(self)` 后 `instance_exec` 执行 `config/routes.rb` 的 block）、`finalize!`（把 engine 用 `append` 追加的 block 补跑一遍，且只跑一次）。DSL 侧 `match`/`get`/`resources` 最终都落到 `Mapper#add_route`：拼 path、`Journey::Parser.parse` 成 AST、`Mapping.build` 成 `Journey::Route`，再交给 `RouteSet#add_route` 校验名字合法且不重复、登记进 `named_routes`、追加到 `Journey::Routes`。`named_routes` 是 `NamedRouteCollection`，每个名字生成 `xxx_path`/`xxx_url` 两个方法，`url_helpers` 再懒建一个 `Module.new` 把它们包成可 include 的 helper 模块——`ActionView::Rendering#build_view_context_class` 就是把这个模块 include 进 view context 的，所以模板里的 `posts_path` 和 controller 里的 `posts_path` 是同一份生成代码。(待写)

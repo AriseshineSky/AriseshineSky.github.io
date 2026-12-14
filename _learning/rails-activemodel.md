@@ -41,7 +41,7 @@ Active Model 不是"没有数据库的 Active Record"。它更准确的定位是
 2. `AttributeSet` / `LazyAttributeSet`：一条写入路径，三个入口 —— `write_from_database`、
    `write_from_user`、`write_cast_value` 各自调 `Attribute` 的 `with_value_from_*`，区别只在
    `original_attribute` 记成谁；`LazyAttributeSet` 不预先实体化，`fetch_value` 命中 `values` 就直接
-   `type.deserialize`，只有遍历 `keys`/`each` 时才 `materialize` 成完整 hash（并顺手把 `@materialized` 置位）。(待写)
+   `type.deserialize`，只有遍历 `keys`/`each` 时才 `materialize` 成完整 hash（并顺手把 `@materialized` 置位）。（[已发布：AttributeSet 与脏检查](/posts/activemodel-attribute-set-dirty/)）
    - `activemodel/lib/active_model/attribute_set.rb:58` — `write_from_user`，唯一会 `raise FrozenError` 的入口
    - `activemodel/lib/active_model/attribute_set.rb:54` — `write_from_database`，脏检查的"原值"由它重置
    - `activemodel/lib/active_model/attribute_set/builder.rb:22` — `LazyAttributeSet#initialize` 持有 values / types / default_attributes
