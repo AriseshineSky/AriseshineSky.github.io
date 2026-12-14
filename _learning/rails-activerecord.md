@@ -61,7 +61,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    `build_arel` 是一次纯粹的函数式拼装：`SelectManager.new(table)` 之后依次 `build_joins`、`where`、`having`、
    `take`/`skip`、`group`、`order`、`with`、`select`，每一步都读一个 `*_values` 数组，不读数据库。
    `merge` 的语义是"右边覆盖左边"（同名属性先被 `except_predicates` 摘掉），`or` 先做结构兼容检查再把两边差集
-   包成 `Arel::Nodes::Or` + `Grouping`，`none` 更简单：`where!("1=0")` 加一个 `@none` 标记，`spawn` 出去仍然是空关系。(待写)
+   包成 `Arel::Nodes::Or` + `Grouping`，`none` 更简单：`where!("1=0")` 加一个 `@none` 标记，`spawn` 出去仍然是空关系。（[已发布：Relation 与 Arel](/posts/activerecord-relation-arel/)）
    - `activerecord/lib/active_record/relation/query_methods.rb:1033` — `where`：空参给 `WhereChain`、blank 直接返回 `self`、其余 `spawn.where!`
    - `activerecord/lib/active_record/relation/predicate_builder.rb:57` — `build(attribute, value, operator)`，handler 表按 value 类型选
    - `activerecord/lib/active_record/relation/where_clause.rb:36` — `WhereClause#or`：差集 + `Arel::Nodes::Grouping`
