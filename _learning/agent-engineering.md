@@ -47,6 +47,20 @@ Only primary sources are registered; commentary channels are skipped because the
 
 </details>
 
+## 待整理（素材表之外）
+
+素材表登记的是她本人的录像；下面这些是顺着机制往外找的材料——她自己的长文与 prompt、
+同一场会议的邻居 talk、以及 agent 产品与安全边界这两侧。还没写成文章的都在这里排队。
+
+{% assign ae = site.data["agent-engineering"] %}
+{% assign todo = ae.sources | where: "status", "todo" %}
+{% for s in todo limit: 8 %}
+- {% if s.url != nil and s.url != "" %}[{{ s.title }}]({{ s.url }}){% else %}{{ s.title }}{% endif %} · {{ s.speaker }}，{{ s.published }} —— {{ s.note }}
+{% endfor %}
+
+共 {{ todo.size }} 条未成文，全部登记在 `_data/agent-engineering.yml`；写一篇就改
+`status: done` + `post:`，本页的「分章」与这一节都会自动更新。
+
 ## 素材是怎么找的
 
 YouTube 没有公开的"某人全部 talk"列表，所以是搜出来的，过程记在这里方便下次复现：

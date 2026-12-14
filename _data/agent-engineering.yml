@@ -1,0 +1,369 @@
+# Agent 工程 —— 补充素材登记表
+#
+# 专栏首页（/learning/agent-engineering/）的「素材表」只收她本人出场的原始录像，人工维护、带时长与结论；
+# 这个文件登记**素材表之外**的东西：她自己的文字材料与 X 长文、同一场会议的邻居 talk，
+# 以及"做 agent 产品"与"安全边界"这些相邻视角。页面上的「待整理」一节由它渲染。
+#
+#   kind    talk | essay | blog | prompt | repo | pattern
+#   status  done（已写成文章，填 post）| todo（待整理）| ref（读过，只作背景）| skip（价值不大）
+#   layer   对应四层环境（见 /posts/lauren-tan-slop-into-gold/）：
+#           L1 代码/架构 · L2 静态检查 · L3 验证 · L4 散文。不属于这个视角的写 []。
+#
+# 新增一篇的流程：
+#   1. 在这里把那条的 status 改成 done，并填 post: /posts/<slug>/
+#   2. 照 docs/bilingual-post-template.md 写文章，categories 用 [agent-engineering, <topic>]
+#      （topic 见 _data/columns.yml 的 agent-engineering 段：workflow / verification / runtime）
+#   3. bundle exec jekyll b 验证；专栏首页的「分章」与「待整理」自动更新
+#
+# 收录标准：只收「有判断、有可执行动作」的一手材料——作者自己在大规模用 agent 写生产代码，
+# 并且给出了具体机制（护栏、验证、合并判据）。二手总结、课件式“AI 使用技巧”不收。
+#
+# 时间一律用发布日期（YYYY-MM-DD）。没标日期的页面留年份并注明，不猜。
+
+tracks:
+  - slug: poteto
+    title: poteto 补充材料
+    order: 1
+    blurb: 她本人的录音已在专栏首页的素材表里；这里只登记素材表之外的：X 长文、field manual、prompt 与 skill 的实现体。
+  - slug: harness
+    title: Harness 的形式化
+    order: 2
+    blurb: 把“给 agent 一个环境”写成控制系统：guides 前馈 / sensors 反馈，computational 与 inferential 两种执行方式。含 OpenAI、Stripe 的一手实践。
+  - slug: code2026
+    title: AI Engineer CODE 2026 邻居
+    order: 3
+    blurb: 同一场会议的其它 50 个 talk 里，和“自动合并之前该检查什么”直接相关的几条。
+  - slug: appagents
+    title: 做 agent 产品（相邻视角）
+    order: 4
+    blurb: 面向“用 LLM 写软件产品”而不是“用 agent 写代码”：上下文工程、错误压缩、为什么不要多 agent。
+  - slug: safety
+    title: 边界与人的位置
+    order: 5
+    blurb: 自动合并之前必须先划掉的安全面（注入三要素），以及人该留在哪里。
+
+sources:
+  # ── poteto ────────────────────────────────────────────────────────────────
+  - id: poteto-loops
+    track: poteto
+    kind: essay
+    title: "Loops You Can Trust"
+    speaker: Lauren Tan
+    org: SpaceXSI
+    url: https://x.com/poteto/article/2069824386283319343
+    published: 2026-06-24
+    layer: [L3]
+    status: done
+    post: /posts/agent-trust-ladder/
+    note: 用 Andy Grove 的三分钟煮蛋工厂解释可靠循环：限制步骤数、在最低价值阶段检查。录像版 2026-10-07。
+
+  - id: poteto-field-manual
+    track: poteto
+    kind: essay
+    title: "Agent Engineering & Prompt Field Manual"
+    speaker: Lauren Tan
+    org: poteto.fyi
+    url: https://poteto.fyi/en/
+    published: 2026-12-06
+    layer: [L1, L2, L3, L4]
+    status: ref
+    note: 一手材料汇编（快照）：5 层信任阶梯、39 条可复制 prompt、公开数字的口径与出处。四层之后最该读的一页。
+
+  - id: poteto-prose-audit
+    track: poteto
+    kind: prompt
+    title: "审计 agent-facing 文本，把能替换的换成可执行检查"
+    speaker: Lauren Tan
+    org: X
+    url: https://x.com/poteto/status/2128595523787431957
+    published: 2026-12
+    layer: [L2, L4]
+    status: ref
+    note: 一句话版方法论：审计 AGENTS.md / skills / cursor rules / spec，替换成代码、类型、lint、测试，再实证哪些文本值钱。
+
+  - id: poteto-pstack
+    track: poteto
+    kind: repo
+    title: "pstack（/correct、/no-comments、/statechart）"
+    speaker: Lauren Tan
+    org: X
+    url: https://poteto.fyi/en/articles/the-complete-guide-to-pstack-pt-2/
+    published: 2026
+    layer: [L2, L3, L4]
+    status: ref
+    note: 把四层做成可安装的 skill；/correct 就是“把纠正移动到环境里”的命令形态。
+
+  - id: poteto-matt-pocock
+    track: poteto
+    kind: podcast
+    title: "Matt Pocock Q&A：从 1 个 agent 到每月数千 PR"
+    speaker: Lauren Tan
+    org: Matt Pocock
+    url: ""
+    published: 2026-10-03
+    layer: [L1, L2, L3, L4]
+    status: todo
+    note: 信任阶梯的出处之一，“start with nothing”。链接待补。
+
+  # ── harness ───────────────────────────────────────────────────────────────
+  - id: fowler-harness-engineering
+    track: harness
+    kind: blog
+    title: "Harness engineering for coding agent users"
+    speaker: Birgitta Böckeler
+    org: martinfowler.com
+    url: https://martinfowler.com/articles/harness-engineering.html
+    published: 2026-04-02
+    layer: [L1, L2, L3, L4]
+    status: done
+    post: /posts/agent-harness-guides-sensors/
+    note: 把“环境”写成 guides/sensors × computational/inferential 四象限；lint 错误信息 = 正向 prompt injection 的正式说法。
+
+  - id: fowler-sensors
+    track: harness
+    kind: blog
+    title: "Maintainability sensors for coding agents"
+    speaker: Birgitta Böckeler
+    org: martinfowler.com
+    url: https://martinfowler.com/articles/sensors-for-coding-agents.html
+    published: 2026-05-27
+    layer: [L3]
+    status: done
+    post: /posts/agent-harness-guides-sensors/
+    note: L3 的实验记录：会话中 / 流水线 / 定期 / 生产四个位置各放什么传感器；腐化最早的信号是“小改动要动的文件数在涨”。
+
+  - id: addy-harness
+    track: harness
+    kind: blog
+    title: "Agent Harness Engineering"
+    speaker: Addy Osmani
+    org: addyosmani.com
+    url: https://addyosmani.com/blog/agent-harness-engineering/
+    published: 2026-04-19
+    layer: [L1, L2, L3]
+    status: todo
+    note: 同一命题的工程清单口径，可当检查表用。
+
+  - id: openai-harness
+    track: harness
+    kind: blog
+    title: "Harness engineering: leveraging Codex in an agent-first world"
+    speaker: OpenAI
+    org: OpenAI
+    url: https://openai.com/index/harness-engineering/
+    published: 2026-02-12
+    layer: [L1, L2, L3]
+    status: ref
+    note: 零手写代码做出百万行产品：约 1500 PR、3→7 人、agent-to-agent review、“legibility”与周期性 garbage collection。
+
+  - id: stripe-minions-1
+    track: harness
+    kind: blog
+    title: "Minions: Stripe's one-shot, end-to-end coding agents"
+    speaker: Stripe
+    org: stripe.dev
+    url: https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents
+    published: 2026-02-09
+    layer: [L1, L2, L3]
+    status: ref
+    note: 每周 1000+ PR 由 minion 产出；Ruby + Sorbet 的自研栈；“如果它对人类有用，那它对 LLM 也有用”。
+
+  - id: stripe-minions-2
+    track: harness
+    kind: blog
+    title: "Minions—Part 2: 实现"
+    speaker: Stripe
+    org: stripe.dev
+    url: https://stripe.dev/blog/minions-stripes-one-shot-end-to-end-coding-agents-part-2
+    published: 2026-02-19
+    layer: [L2, L3]
+    status: ref
+    note: harness 内部实现：按启发式只跑相关 linter 的 pre-push hook、blueprints、“shift feedback left”。
+
+  - id: approved-fixtures
+    track: harness
+    kind: pattern
+    title: "Approved fixtures"
+    speaker: Llewellyn Falco 等
+    org: augmented-coding-patterns
+    url: https://lexler.github.io/augmented-coding-patterns/patterns/approved-fixtures/
+    published: 2025
+    layer: [L3]
+    status: todo
+    note: 行为层验证的一个可行解：把“可接受的输出”固化成 fixture，而不是让 AI 写断言再自己判绿。
+
+  # ── AI Engineer CODE 2026 ─────────────────────────────────────────────────
+  - id: schmid-delete-harness
+    track: code2026
+    kind: talk
+    title: "I deleted 90% of my harness (And It Got Better)"
+    speaker: Philipp Schmid
+    org: Google DeepMind
+    url: https://ai.engineer/code/2026/talks/philipp-schmid
+    published: 2026-11-11
+    layer: [L1, L2, L3, L4]
+    status: done
+    post: /posts/agent-merge-gates/
+    note: 反面校准：准确率表看不出成本差异；要比的是同一个任务的 turns / tokens / dollars。harness 的减法。
+
+  - id: finch-software-factory
+    track: code2026
+    kind: talk
+    title: "Building a Safe Software Factory"
+    speaker: Andrew Finch
+    org: Sonar
+    url: https://ai.engineer/code/2026/talks/andrew-finch
+    published: 2026-11-11
+    layer: [L3]
+    status: done
+    post: /posts/agent-merge-gates/
+    note: “PR 能生成”和“该不该合”是两件事：合入判据、部署后行为、下周才出现的漏洞。
+
+  - id: harvey-harness-finish
+    track: code2026
+    kind: talk
+    title: "The harness has to finish the job"
+    speaker: Joey Wang
+    org: Harvey
+    url: https://ai.engineer/code/2026/talks/online-harvey-agent-platform
+    published: 2026-11-11
+    layer: [L1, L3]
+    status: todo
+    note: 规模端：内部平台平均每分钟 >1 个 agent 启动、数千个 agent 写的 PR。
+
+  - id: tanmay-recovery
+    track: code2026
+    kind: talk
+    title: "An Agent's Change Is Not Safe Until Its Recovery Has Been Tested"
+    speaker: Tanmay Sah
+    org: 独立
+    url: https://ai.engineer/code/2026/talks/online-undo-button
+    published: 2026-11-11
+    layer: [L3]
+    status: done
+    post: /posts/agent-merge-gates/
+    note: 验证的一个缺口：回滚本身没被验证过；仓库只是 agent 改过的系统的一部分。
+
+  - id: aws-specs-bugs
+    track: code2026
+    kind: talk
+    title: "Specs have bugs too"
+    speaker: Rajath Kotyal
+    org: AWS
+    url: https://ai.engineer/code/2026/talks/online-aws-specification-analyzer
+    published: 2026-11-11
+    layer: [L4]
+    status: done
+    post: /posts/agent-merge-gates/
+    note: L4 的极端案例：spec 自身互相矛盾（订单既该进 backorder 又不该进），散文层的检查要先检查散文。
+
+  - id: cline-improvement-loop
+    track: code2026
+    kind: talk
+    title: "The Improvement Loop Is the Product"
+    speaker: Ara Khan
+    org: Cline
+    url: https://ai.engineer/code/2026/talks/online-cline-rsi
+    published: 2026-11-11
+    layer: [L2, L3]
+    status: todo
+    note: 让 agent 去改进“让 agent 更好”的那套系统，以及一个更近的问题：新模型一夜之间抹平你的副项目时，工程师该做什么。
+
+  # ── 做 agent 产品 ─────────────────────────────────────────────────────────
+  - id: humanlayer-12-factor
+    track: appagents
+    kind: blog
+    title: "12-Factor Agents"
+    speaker: Dex Horthy
+    org: HumanLayer
+    url: https://www.humanlayer.dev/blog/12-factor-agents
+    published: 2025-04-03
+    layer: [L2]
+    status: todo
+    note: 十二条约定的源头：own your prompts / context window / control flow；把错误压缩进上下文。AI Engineer 2025 演讲版另算。
+
+  - id: cognition-multi-agents
+    track: appagents
+    kind: blog
+    title: "Don't Build Multi-Agents"
+    speaker: Cognition
+    org: cognition.com
+    url: https://cognition.com/blog/dont-build-multi-agents
+    published: 2025-09
+    layer: [L1]
+    status: todo
+    note: 两条上下文原则（共享上下文、动作隐含决策）；解释为什么并行不是免费的。
+
+  - id: anthropic-context-engineering
+    track: appagents
+    kind: blog
+    title: "Effective context engineering for AI agents"
+    speaker: Anthropic
+    org: anthropic.com
+    url: https://www.anthropic.com/research/effective-context-engineering-for-ai-agents
+    published: 2025-09-29
+    layer: [L1, L4]
+    status: todo
+    note: 上下文是有限预算：压缩、结构化笔记、子 agent 隔离。配“building effective agents”一起读。
+
+  - id: anthropic-building-effective-agents
+    track: appagents
+    kind: blog
+    title: "Building effective agents"
+    speaker: Anthropic
+    org: anthropic.com
+    url: https://www.anthropic.com/news/building-effective-agents
+    published: 2024-12-19
+    layer: [L1]
+    status: ref
+    note: workflow 与 agent 的分界：能用确定性流程就别上自主循环。
+
+  - id: anthropic-cc-best-practices
+    track: appagents
+    kind: blog
+    title: "Best practices for Claude Code"
+    speaker: Anthropic
+    org: anthropic.com
+    url: https://www.anthropic.com/engineering/claude-code-best-practices
+    published: 2025-04-18
+    layer: [L1, L4]
+    status: todo
+    note: 官方口径、持续更新；适合当“工具默认值”的对照，不宜当原则。
+
+  # ── 边界与人的位置 ───────────────────────────────────────────────────────
+  - id: willison-lethal-trifecta
+    track: safety
+    kind: blog
+    title: "The lethal trifecta for AI agents"
+    speaker: Simon Willison
+    org: simonwillison.net
+    url: https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/
+    published: 2025-06-16
+    layer: [L1, L3]
+    status: done
+    post: /posts/agent-merge-gates/
+    note: 私密数据 + 不可信内容 + 对外通信三者同现，就是注入面；自动合并前必须先把这条划掉。
+
+  - id: kent-beck-augmented-coding
+    track: safety
+    kind: essay
+    title: "Augmented Coding: Beyond the Vibes"
+    speaker: Kent Beck
+    org: newsletter.kentbeck.com
+    url: https://newsletter.kentbeck.com/p/augmented-coding-beyond-the-vibes
+    published: 2025-12-04
+    layer: []
+    status: todo
+    note: 人的一侧：什么工作该留给人，怎么衡量“更好”。
+
+  - id: github-spec-kit
+    track: safety
+    kind: blog
+    title: "Spec-driven development with AI: the open source toolkit"
+    speaker: GitHub
+    org: github.blog
+    url: https://github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/
+    published: 2025-09-02
+    layer: [L4]
+    status: todo
+    note: 把 spec 当成前馈 guide 的工程化尝试；读之前先读 aws-specs-bugs，知道 spec 自己也会出错。
