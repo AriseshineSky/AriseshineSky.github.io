@@ -99,6 +99,19 @@
     - { slug: models, title: 模型层与领域划分 }
     - { slug: api, title: API 与前后端契约 }
 
+# 2.65：前端构建工具的换代，正好是"工具链统一"这条线最完整的案例
+- slug: vite
+  title: Vite 从入门到精通
+  icon: fas fa-bolt
+  order: 2.65
+  blurb: 按"会用 → 知道为什么快 → 能写插件 → 能调生产构建"四级推进：dev server 的 ESM 按需与依赖预构建、插件系统（Rolldown hooks 与 Vite 专有 hooks）、生产构建与 chunk 策略、SSR/环境 API，最后落到 Rails 项目里的集成。每篇都能回查官方文档对应段落。
+  topics:
+    - { slug: basics, title: 原理与入门 }
+    - { slug: plugins, title: 插件与扩展 }
+    - { slug: build, title: 生产构建与产物 }
+    - { slug: ssr, title: SSR 与环境 API }
+    - { slug: integration, title: 框架集成与迁移 }
+
 - slug: ai-foundations
   title: AI 与深度学习
   icon: fas fa-brain

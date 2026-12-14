@@ -1,0 +1,42 @@
+# Vite 从入门到精通 —— 版本、章节与素材登记表
+#
+# 这个文件是「Vite 从入门到精通」专栏（/learning/vite/）的唯一数据源：
+#   versions  每个 major 的发布日期与主题（日期取自 npm registry 的 time 字段）
+#   chapters  八章的学习路径，status 决定它出现在"已写成"还是"待整理"
+#   sources   官方文档与关键页面（每章引用时给 URL + 访问日期）
+#
+# 新增一章：chapters 里把 status 改 done、填 post，然后按 docs/bilingual-post-template.md
+# 写 _posts/YYYY-MM-DD-<slug>.md，categories 用 [vite, <columns.yml 里的 topic>]。
+#
+# 口径：版本号与日期来自 npm registry（vite 包）；文档段落引用一律给
+# https://vite.dev/... + 访问日期，因为文档随版本改，行号不可靠。
+
+versions:
+  - { tag: v2.0.0, date: 2021-02-16, headline: "确立 dev/prod 双管线：dev 用 esbuild 编译，build 用 Rollup" }
+  - { tag: v3.0.0, date: 2022-07-13, headline: "稳定的 SSR 与构建能力，框架生态开始围绕它建设" }
+  - { tag: v4.0.0, date: 2022-12-09, headline: "更快的 dev 与更稳的构建，插件生态爆发" }
+  - { tag: v5.0.0, date: 2023-11-16, headline: "Vite 5：现代浏览器基线、性能继续提升" }
+  - { tag: v6.0.0, date: 2024-11-26, headline: "实验性 Environment API：把 dev/build 两侧抽象成环境，面向框架作者" }
+  - { tag: v7.0.0, date: 2025-06-24, headline: "Rolldown 作为 rolldown-vite 增量试用；Vite DevTools 立项" }
+  - { tag: v8.0.0, date: 2026-03-12, headline: "Rolldown 成为唯一打包器（Rust + Oxc），双管线合并成一条；构建快 10–30×" }
+
+latest: "8.4.3（2026-12-14）"
+
+chapters:
+  - { order: 1, slug: vite-why-fast, title: "为什么 Vite 快：依赖预构建 + 按需 ESM", topic: basics, status: done, post: /posts/vite-why-fast/, goal: "能解释冷启动、首次请求、HMR 三处延迟分别由什么造成" }
+  - { order: 2, slug: vite-plugin-system, title: "插件系统：一套插件同时跑 dev 和 build", topic: plugins, status: done, post: /posts/vite-plugin-system/, goal: "能写一个 transform + 虚拟模块插件，并说清它在 dev 与 build 里各被调用几次" }
+  - { order: 3, slug: vite-production-build, title: "生产构建：target、chunk 与库模式", topic: build, status: done, post: /posts/vite-production-build/, goal: "能给一个真实项目定 target、切 chunk、出库" }
+  - { order: 4, slug: vite-dep-optimization, title: "依赖预构建的细节：optimizeDeps 与 monorepo", topic: basics, status: todo, post: null, goal: "能诊断缓存失效、linked dep、CJS 只导出默认值这三类问题" }
+  - { order: 5, slug: vite-ssr-environment-api, title: "SSR 与 Environment API", topic: ssr, status: todo, post: null, goal: "能说清 SSR 的两套模块图，以及环境 API 解决了什么" }
+  - { order: 6, slug: vite-library-and-testing, title: "库模式与 Vitest：把 Vite 用在工具链上", topic: build, status: todo, post: null, goal: "能发一个双格式（ESM/CJS）的库并用 Vitest 跑测试" }
+  - { order: 7, slug: vite-rails-integration, title: "在 Rails 里用 Vite：vite_ruby 的两条路线", topic: integration, status: todo, post: null, goal: "能判断一个 Rails 项目该用 vite_ruby 的哪种模式，以及和生产构建怎么对齐" }
+  - { order: 8, slug: vite-migration-and-tuning, title: "从 Webpack 迁移与性能调优实战", topic: integration, status: todo, post: null, goal: "能列出一份迁移清单：loader→plugin、环境变量、公共路径、缓存与 CI 时间" }
+
+sources:
+  - { title: "Why Vite", url: https://vite.dev/guide/why, note: "起源、ESM dev server、双管线合并成 Rolldown 的动机" }
+  - { title: "Dependency Pre-Bundling", url: https://vite.dev/guide/dep-pre-bundling, note: "两个目的（CJS/UMD 兼容、减少请求数）、自动发现、monorepo linked deps" }
+  - { title: "Plugin API", url: https://vite.dev/guide/api-plugin, note: "Rolldown hooks、Vite 专有 hooks、enforce 顺序、兼容性判据" }
+  - { title: "Building for Production", url: https://vite.dev/guide/build, note: "默认 baseline target、rolldownOptions、codeSplitting、库模式" }
+  - { title: "Announcing Vite 8", url: https://vite.dev/blog/announcing-vite8, note: "Rolldown 成为唯一打包器、Oxc、10–30× 构建、插件兼容" }
+  - { title: "Announcing Vite 7", url: https://vite.dev/blog/announcing-vite7, note: "rolldown-vite 增量试用、Vite DevTools" }
+  - { title: "Announcing Vite 6", url: https://vite.dev/blog/announcing-vite6, note: "实验性 Environment API 的定位（面向框架作者）" }
