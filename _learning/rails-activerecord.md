@@ -86,7 +86,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    预加载有两条互斥的路：`preload_associations` 把 `preload_values` 加上（非 eager 时的）`includes_values`，
    交给 `Preloader` 每个关联发一条 `IN (...)` 再在内存里 `associate_records_to_owner`；一旦 `eager_loading?` 为真
    （显式 `eager_load`，或 `includes` 与 `references`/`joins` 撞上），改走 `apply_join_dependency`，
-   一条带 JOIN 的 SQL 查完，靠列别名区分同名列。(待写)
+   一条带 JOIN 的 SQL 查完，靠列别名区分同名列。（[已发布：关联与预加载](/posts/activerecord-associations-preloading/)）
    - `activerecord/lib/active_record/reflection.rb:388` — `AssociationReflection#initialize`：元数据在这里落地
    - `activerecord/lib/active_record/associations/collection_association.rb:272` — `load_target`：`loaded?` 与 `find_target` 的分界
    - `activerecord/lib/active_record/relation.rb:1341` — `preload_associations`：`preload_values + includes_values unless eager_loading?`

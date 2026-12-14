@@ -65,7 +65,7 @@ Notifications、CurrentAttributes、Cache、MessageVerifier、TimeZone 这些独
    Monitor），值用 `DupCoder` 处理：字符串直接 dup、其余 `Marshal.dump`（Numeric 与 `true` 原样留在 Entry 里），
    读回时靠 `"\x04\x08"` 魔数判断是不是 Marshal 流。
    入口 `activesupport/lib/active_support/cache.rb:452`、`activesupport/lib/active_support/cache.rb:1095`、
-   `activesupport/lib/active_support/cache/memory_store.rb:34`、`activesupport/lib/active_support/cache/memory_store.rb:216` (待写)
+   `activesupport/lib/active_support/cache/memory_store.rb:34`、`activesupport/lib/active_support/cache/memory_store.rb:216` （[已发布：Cache 的 fetch 与 race_condition_ttl](/posts/activesupport-cache-fetch/)）
 6. **签名与加密** —— `KeyGenerator#generate_key` 就是 PBKDF2-HMAC 的派生函数（默认 `2**16` 轮、64 字节）；
    8.1.3 里没有名为 `derive_key` 的方法，key 派生统一走这个入口。`MessageVerifier#generate`
    走 `create_message`：先 `serialize_with_metadata`（有 purpose/expires 时套 metadata envelope，否则原样序列化）
