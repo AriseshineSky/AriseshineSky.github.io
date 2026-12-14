@@ -98,7 +98,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    `initialize_type_map` 用正则注册 `%r(int)i => Type::Integer` 这类默认项，sqlite3/mysql 适配器再补自己的；
    所以同名类型在不同数据库上可以是不同的 `Type` 实例。`serialize`/`enum` 都不改列，只是在类型外面再包一层。
    脏检查的真相在 `mutations_from_database`：它记的是"当前值 vs 数据库值"的 `AttributeMutationTracker`，
-   `changed?` 是两个值的比较，保存后由 `_update_record` 里的 `changes_applied` 把原值改写掉。(待写)
+   `changed?` 是两个值的比较，保存后由 `_update_record` 里的 `changes_applied` 把原值改写掉。（[已发布：属性、类型与脏检查](/posts/activerecord-attribute-types/)）
    - `activerecord/lib/active_record/attributes.rb:249` — `define_attribute` 里 `attribute_types[name] = cast_type`
    - `activerecord/lib/active_record/connection_adapters/abstract_adapter.rb:957` — `initialize_type_map`：默认类型表（sqlite3 在 `activerecord/lib/active_record/connection_adapters/sqlite3_adapter.rb:527` 追加）
    - `activerecord/lib/active_record/attribute_methods/serialization.rb:193` — `serialize`：只包 coder 与 type，不改 schema

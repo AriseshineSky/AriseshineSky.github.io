@@ -73,7 +73,7 @@ Notifications、CurrentAttributes、Cache、MessageVerifier、TimeZone 这些独
    把格式与内容错误吞成 `nil`。`MessageEncryptor#encrypt_and_sign` 在非 AEAD 模式下还会用 `MessageVerifier`
    对密文再签一次以防 padding oracle，purpose 的比对发生在解包阶段。
    入口 `activesupport/lib/active_support/key_generator.rb:41`、`activesupport/lib/active_support/message_verifier.rb:310`、
-   `activesupport/lib/active_support/messages/metadata.rb:30`、`activesupport/lib/active_support/message_encryptor.rb:220` (待写)
+   `activesupport/lib/active_support/messages/metadata.rb:30`、`activesupport/lib/active_support/message_encryptor.rb:220` （[已发布：MessageVerifier](/posts/activesupport-message-verifier/)）
 7. **时间** —— `Time.zone` 根本不是 Ruby 的时区：getter 只是 `IsolatedExecutionState[:time_zone] || zone_default`，
    setter 把字符串或偏移经 `find_zone!` 解析成 `ActiveSupport::TimeZone` 存进同一个 execution state。
    `TimeZone` 只是 name、可选 utc_offset 加 tzinfo 句柄（`initialize` 里 `find_tzinfo`），换算交给 tzinfo 的
