@@ -1,0 +1,49 @@
+# Rails 源码剖析 —— 组件登记表
+#
+# 这个文件是「Rails 源码地图」专栏（/learning/rails-source-map/）的数据源，
+# 也是 12 个组件页的进度汇总。每个组件页自己维护"分章"细节（章节要点 + 源码行号），
+# 这里只登记汇总数字，避免同一个数字在两个地方各写一遍。
+#
+#   loc / files   本机 gem 的 lib/**/*.rb 统计（find + wc -l），版本 8.1.3
+#   chapters      该组件页里"分章"的条目数
+#   done          已写成文章（有 post）的章节数
+#   posts         已发布文章（slug，用于交叉链接）
+#
+# 加一章的流程：
+#   1. 在组件页的分章里把那一节从 (待写) 改成文章链接；
+#   2. 这里把 done 加一、posts 里加 slug；
+#   3. 文章按 docs/bilingual-post-template.md 写，文末用
+#      `python3 tools/source_index.py --repo rails/rails --ref v8.1.3 --write _posts/xxx.md` 钉住行号。
+#
+# 版本契约：所有行号以 rails 8.1.3（v8.1.3）为准；升级 Rails 时必须重跑 source_index 并核对。
+
+version: "8.1.3"
+version_ref: v8.1.3
+gem_root: "~/.rbenv/versions/3.3.8/lib/ruby/gems/3.3.0/gems"
+
+components:
+  - { order: 6,  slug: rails-railties, gem: railties, loc: 15325, files: 155, chapters: 8, done: 1, posts: [rails-boot-initializers],
+      question: "谁按什么顺序创建并配置这些东西，最后怎么挂到 Rack 上" }
+  - { order: 7,  slug: rails-activesupport, gem: activesupport, loc: 31467, files: 289, chapters: 8, done: 0, posts: [],
+      question: "Rails 的语言扩展层：Concern、Notifications、Inflector、缓存、时间与并发原语" }
+  - { order: 8,  slug: rails-activemodel, gem: activemodel, loc: 8655, files: 73, chapters: 7, done: 0, posts: [],
+      question: "不碰数据库的模型层：属性、校验、回调、脏检查、序列化" }
+  - { order: 9,  slug: rails-activerecord, gem: activerecord, loc: 67692, files: 397, chapters: 8, done: 2,
+      posts: [activerecord-sql-round-trip, activerecord-connection-pool],
+      question: "一条 SQL 从模型方法到连接池、再到结果集与对象的完整往返" }
+  - { order: 10, slug: rails-actionpack, gem: actionpack, loc: 28132, files: 156, chapters: 8, done: 0, posts: [],
+      question: "HTTP 进来的那一侧：路由、中间件、控制器、请求/响应与参数" }
+  - { order: 11, slug: rails-actionview, gem: actionview, loc: 19780, files: 122, chapters: 7, done: 0, posts: [],
+      question: "模板怎么变成 HTML：ERB 编译、模板查找、helper、partial 与缓存" }
+  - { order: 12, slug: rails-activejob, gem: activejob, loc: 4797, files: 54, chapters: 8, done: 0, posts: [],
+      question: "作业的抽象与适配器：序列化、重试、队列前缀，以及它把什么留给了后端" }
+  - { order: 13, slug: rails-actionmailer, gem: actionmailer, loc: 2689, files: 23, chapters: 7, done: 0, posts: [],
+      question: "邮件作为控制器：模板、布局、附件、拦截器与投递" }
+  - { order: 14, slug: rails-actioncable, gem: actioncable, loc: 4204, files: 45, chapters: 7, done: 0, posts: [],
+      question: "长连接的连接对象、频道、广播与订阅适配器" }
+  - { order: 15, slug: rails-activestorage, gem: activestorage, loc: 3752, files: 48, chapters: 7, done: 0, posts: [],
+      question: "附件从上传到服务：blob/attachment/variant、直传与代理" }
+  - { order: 16, slug: rails-actiontext, gem: actiontext, loc: 1746, files: 27, chapters: 7, done: 0, posts: [],
+      question: "富文本：Trix 内容、blob 挂载、渲染与附件处理" }
+  - { order: 17, slug: rails-actionmailbox, gem: actionmailbox, loc: 734, files: 22, chapters: 7, done: 0, posts: [],
+      question: "入站邮件：路由、转发到控制器、Active Storage 落盘与处理" }

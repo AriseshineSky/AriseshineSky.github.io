@@ -48,7 +48,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    抛 `ConnectionTimeoutError`。`Reaper` 每个 pool 一个实例，但线程与 pool 列表是类级共享的：按 `reaping_frequency` 一个线程、
    弱引用持有所有 pool，负责回收死线程的租约、按 `idle_timeout`/`max_age`/`keepalive` 维护空闲连接。8.x 的坑在 `ActiveRecord::Base.connection`：
    `permanent_lease?`（`sticky` 为 nil，即从未被 `lease_connection`/`with_connection` 碰过）为真时按
-   `ActiveRecord.permanent_connection_checkout` 打 warning 或直接抛 `ActiveRecordError`。(待写)
+   `ActiveRecord.permanent_connection_checkout` 打 warning 或直接抛 `ActiveRecordError`。（[已发布：连接池](/posts/activerecord-connection-pool/)）
    - `activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb:355` — `lease_connection`：取 Lease、`||= checkout`、置 `sticky`
    - `activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb:450` — `with_connection`：两条分支与 `release_connection(lease) unless lease.sticky`
    - `activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb:1156` — `acquire_connection`：poll → 后台建连 → reap 重试 → poll(timeout)
