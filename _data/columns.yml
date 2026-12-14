@@ -165,6 +165,17 @@
     - { slug: celery, title: 任务队列 }
     - { slug: database, title: 数据库连接 }
 
+- slug: lisp
+  title: Lisp 与 Scheme
+  icon: fas fa-code-branch
+  order: 6.5
+  blurb: 读 Lisp 家族的两门课：SICP 的五章（过程抽象、数据抽象、状态、元循环求值器、寄存器机器）与 Berkeley CS 61A 的 Scheme 部分。重点是环境模型、求值器与尾调用，不是括号。
+  topics:
+    - { slug: basics, title: 语法、求值与环境模型 }
+    - { slug: sicp, title: SICP 与程序设计 }
+    - { slug: interpreters, title: 求值器与元循环 }
+    - { slug: macros, title: 宏与同像性 }
+
 - slug: gitlab
   title: GitLab 架构剖析
   icon: fas fa-code-branch

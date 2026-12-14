@@ -1,0 +1,59 @@
+# Lisp 与 Scheme —— 课程与讲义登记表
+#
+# 这个文件是 /learning/lisp/ 的唯一数据源。
+#
+#   courses[]  课程/教材的基本事实（页头的「课程事实」表）
+#   lessons[]  章节或单元；`course` 指向 courses 里的 slug，页内按课程分表渲染
+#   status     done（已写成文章，填 post）| todo（待整理）| skip（看过，不打算写）
+#
+# 新增一篇的流程：
+#   1. 这里把对应条目的 status 改成 done，填 post: /posts/<slug>/
+#   2. 照 docs/bilingual-post-template.md 写文章，categories: [lisp, <topics 里的一个>]
+#   3. gem install 不需要；bundle exec jekyll b 验证，专栏首页会自动更新
+#
+# 事实来源（2026-12-14 逐条 HTTP 200 验证）：
+#   - MIT 官方全文（第 2 版排版，按章分文件）：所引 book-Z-H-*.html 均可直接打开
+#   - MIT OCW 6.001 Spring 2005 课程页（录像/作业/考试都在上面）
+#   - cs61a.org（现行课程站）与 inst.eecs.berkeley.edu/~cs61a/fa25/（存档目录页）
+#   - 61A 的作业/项目页在存档站上要过 CalNet 登录（302），所以正文只链到课程站与存档目录，
+#     不深链到需要登录的作业页
+#
+# 为什么只收这两门：SICP 是 Lisp 的"教材母本"，61A 是唯一一门把"写一个 Scheme 解释器"
+# 当作业的公开课。PLAI / EOPL / The Little Schemer 先记在页面末尾的候选里，等真的有笔记再登记。
+
+courses:
+  - slug: sicp
+    title: "Structure and Interpretation of Computer Programs"
+    title_zh: 计算机程序的构造和解释（SICP）
+    instructor: Harold Abelson、Gerald Jay Sussman（Julie Sussman 参与写作）
+    year: 1985（第 1 版）/ 1996（第 2 版）
+    site: https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/6515/sicp.zip/full-text/book/book-Z-H-4.html
+    site_label: MIT 官方全文（第 2 版，按章分文件）
+    video: https://ocw.mit.edu/courses/6-001-structure-and-interpretation-of-computer-programs-spring-2005/
+    video_label: MIT OCW 6.001（2005 春，录像与作业）
+    logistics: 5 章 + 大量练习；MIT 6.001 的教材，OCW 上留的是 2005 春的录像与作业
+    prereq: 只需要会写程序；不需要先学 Lisp，书里从零讲起
+
+  - slug: cs61a
+    title: "CS 61A: Structure and Interpretation of Computer Programs"
+    title_zh: Berkeley CS 61A（Scheme 部分）
+    instructor: UC Berkeley EECS 课程组（2011 秋起主线是 Python，此前是 Brian Harvey 的 Scheme 版）
+    year: 现行学期 + fa20/fa25 等存档
+    site: https://cs61a.org/
+    site_label: cs61a.org（现行课程站）
+    video: https://inst.eecs.berkeley.edu/~cs61a/fa25/
+    video_label: 课程存档目录（fa25）
+    logistics: Python 为主线，课程后半段讲 Scheme 与 SQL，配套项目是“用 Python 写一个 Scheme 解释器”
+    prereq: 无；但 Scheme 只占后半段，别把它当独立的 Scheme 课
+
+lessons:
+  - { course: sicp, num: 1, title: Building Abstractions with Procedures, zh: 过程抽象, url: "https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/6515/sicp.zip/full-text/book/book-Z-H-9.html", focus: "替换模型、递归与迭代、高阶函数、lambda；用牛顿法一路推到不动点", task: "把 1.1–1.3 的练习写一遍，尤其是 1.8/1.30/1.41 这类“改写结构”的题", hours: 8, status: todo }
+  - { course: sicp, num: 2, title: Building Abstractions with Data, zh: 数据抽象, url: "https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/6515/sicp.zip/full-text/book/book-Z-H-13.html", focus: "cons 之上的抽象屏障、闭包性质、通用型操作与数据导向编程、并发与流", task: "写一遍 2.2 的图片语言与 2.4 的通用型算术包", hours: 10, status: todo }
+  - { course: sicp, num: 3, title: "Modularity, Objects, and State", zh: 模块化、对象与状态, url: "https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/6515/sicp.zip/full-text/book/book-Z-H-19.html", focus: "赋值引入时间、环境模型下的局部状态、并发、流作为“没有时间的状态”", task: "对照 Ruby 的 Thread/Fiber/持久化对象，复述 3.1 与 3.4 的核心论证", hours: 10, status: todo }
+  - { course: sicp, num: 4, title: Metalinguistic Abstraction, zh: 元语言抽象, url: "https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/6515/sicp.zip/full-text/book/book-Z-H-25.html", focus: "元循环求值器（read-eval-apply）、懒求值、非确定性求值、逻辑式语言", task: "把 4.1 的求值器敲一遍，再改写成“打印每步环境的版本”", hours: 14, status: todo }
+  - { course: sicp, num: 5, title: Computing with Register Machines, zh: 寄存器机器, url: "https://mitp-content-server.mit.edu/books/content/sectbyfn/books_pres_0/6515/sicp.zip/full-text/book/book-Z-H-30.html", focus: "寄存器机器语言、显式控制求值器、编译、内存分配与垃圾回收", task: "对照 CRuby 的 vm_stack 与 cont.c，写一页“显式控制求值器 vs YARV”的对照", hours: 12, status: todo }
+
+  - { course: cs61a, num: 1, title: Scheme 基础：表达式、define 与 lambda, zh: 语法与求值, url: "https://cs61a.org/", focus: "前缀表达式、quote、if/cond、过程定义；与 Python 的求值顺序逐条对照", task: "把 61A 的 Scheme 练习在本地 R7RS 实现上跑通", hours: 4, status: todo }
+  - { course: cs61a, num: 2, title: Scheme 进阶：对子、列表与递归, zh: 数据与递归, url: "https://cs61a.org/", focus: "cons/car/cdr、列表作为递归结构、尾调用与 accumulate", task: "手写 map/filter/fold 的 Scheme 版本，再与 Ruby 的 Enumerable 对照", hours: 5, status: todo }
+  - { course: cs61a, num: 3, title: Scheme 进阶：特殊形式与求值器骨架, zh: 求值器结构, url: "https://cs61a.org/", focus: "read/eval/apply 三件套，特殊形式用数据分派而不是硬编码", task: "用 Python 写一个只支持 define/lambda/if/调用 的 200 行求值器", hours: 8, status: todo }
+  - { course: cs61a, num: 4, title: 项目：用 Python 写一个 Scheme 解释器, zh: 项目, url: "https://cs61a.org/", focus: "读入、尾调用优化、错误处理；项目规格要过 CalNet 登录才能看", task: "做完项目后，把求值器移植成 Ruby 版，对照 CRuby 的 vm_exec", hours: 12, status: todo }

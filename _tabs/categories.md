@@ -12,7 +12,7 @@ order: 1
 共 **{{ total }}** 篇，{% for col in cols %}{% assign c = 0 %}{% for p in site.posts %}{% if p.categories contains col.slug %}{% assign c = c | plus: 1 %}{% endif %}{% endfor %}{{ col.title }} {{ c }}{% unless forloop.last %} · {% endunless %}{% endfor %}。
 
 {% for col in cols %}
-## <i class="fa-fw {{ col.icon }}"></i> <a href="/categories/{{ col.slug }}/">{{ col.title }}</a>
+{% if site.categories[col.slug] %}## <i class="fa-fw {{ col.icon }}"></i> <a href="/categories/{{ col.slug }}/">{{ col.title }}</a>{% else %}## <i class="fa-fw {{ col.icon }}"></i> {{ col.title }} <span class="text-muted">（栏目已建，暂无文章）</span>{% endif %}
 
 {{ col.blurb }}
 
