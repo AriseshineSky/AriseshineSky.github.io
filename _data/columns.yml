@@ -88,6 +88,17 @@
     - { slug: runtime, title: 运行时与调度 }
     - { slug: compiler, title: 编译器与静态分析 }
 
+# 2.6：Spree 是 Rails 生态里最大的电商引擎，它的 5.x/6.x 是"前后端分离 + core 重写"的完整样本
+- slug: spree
+  title: Spree 升级观察
+  icon: fas fa-cart-shopping
+  order: 2.6
+  blurb: 跟着 Spree Commerce 的发布读一个 Rails 电商引擎的十年：4.x 维护、5.x 把前后端拆开并补后台能力、6.0 直接重写 core（marketplace、B2B、库存、售后），API 从 v2 双线走到 v3 单线。只看模型层、API 与升级路径，不看营销稿。
+  topics:
+    - { slug: upgrades, title: 版本与升级路径 }
+    - { slug: models, title: 模型层与领域划分 }
+    - { slug: api, title: API 与前后端契约 }
+
 - slug: ai-foundations
   title: AI 与深度学习
   icon: fas fa-brain

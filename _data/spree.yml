@@ -1,0 +1,173 @@
+# Spree 升级观察 —— 版本、模型层与 API 的登记表
+#
+# 这个文件是「Spree 升级观察」专栏（/learning/spree/）的唯一数据源，三张表：
+#   versions   每个 tag 的发布日期与一句话主题（日期取自 git tag 的 committer date）
+#   model_map  4.10 → 6.x 的模型层对照（rename / split / new / dropped / kept）
+#   api        API 版本的路径、认证与现状
+#
+# 新增一篇：posts 里加文章，columns.yml 的 spree 段已有 topics（upgrades/models/api），
+# categories 写 [spree, <topic>]，本页的分章会自动收进来。
+#
+# 口径：模型数量与文件名以 git ls-tree 为准（路径匹配 `/models/spree/*.rb`，只数顶层文件）；
+# 引用源码时正文写 `path:line`，文末源码索引钉住 tag——升到下一个版本时行号会漂。
+
+versions:
+  - { tag: v4.0.0,  date: 2019-10-06, era: 4.x, headline: "Rails 5.2/6.0 时代的起点，API 只剩 v2 两条线" }
+  - { tag: v4.1.0,  date: 2020-03-02, era: 4.x, headline: "维护期：Rails 6、Ruby 2.5+" }
+  - { tag: v4.2.0,  date: 2021-02-25, era: 4.x, headline: "维护期，开始清旧的 spree_frontend 定制" }
+  - { tag: v4.3.0,  date: 2021-09-14, era: 4.x, headline: "维护期：Rails 6.1" }
+  - { tag: v4.4.0,  date: 2022-01-26, era: 4.x, headline: "维护期" }
+  - { tag: v4.5.0,  date: 2022-12-01, era: 4.x, headline: "维护期：Rails 7.0" }
+  - { tag: v4.6.0,  date: 2023-05-31, era: 4.x, headline: "维护期" }
+  - { tag: v4.7.0,  date: 2023-11-09, era: 4.x, headline: "维护期" }
+  - { tag: v4.8.0,  date: 2024-05-23, era: 4.x, headline: "维护期" }
+  - { tag: v4.9.0,  date: 2024-08-14, era: 4.x, headline: "维护期" }
+  - { tag: v4.10.0, date: 2024-09-06, era: 4.x, headline: "4.x 的最后一个 minor，5.0 升级指南的起点" }
+  - { tag: v5.0.0,  date: 2025-04-03, era: 5.x, headline: "拆前端：旧 storefront/backend gem 移除，新 Admin Dashboard，Rails 7.2 / Ruby 3.2，弃 spree_auth_devise" }
+  - { tag: v5.1.0,  date: 2025-07-03, era: 5.x, headline: "原生礼品卡、后台员工管理与邀请" }
+  - { tag: v5.2.0,  date: 2025-11-27, era: 5.x, headline: "Metafields、CSV 导入、店铺政策、Newsletter" }
+  - { tag: v5.3.0,  date: 2026-01-26, era: 5.x, headline: "Pricing Engine（价目表）、Events & Subscribers、Webhooks、Customer Groups" }
+  - { tag: v5.4.0,  date: 2026-04-08, era: 5.x, headline: "API v3 与 Next.js Storefront：前端正式变成一个独立仓库" }
+  - { tag: v5.5.0,  date: 2026-06-18, era: 5.x, headline: "5.x 中段的稳定性与后台能力" }
+  - { tag: v5.6.0,  date: 2026-07-23, era: 5.x, headline: "B2B gated storefront、Admin 50+ 语言与 RTL、预购；去掉 Redis 与独立 worker 的硬依赖" }
+  - { tag: v6.0.0,  date: 2026-10-27, era: 6.x, headline: "重写 core：marketplace、B2B、库存与采购、配送与发货、退货/换货/索赔、报表、数据隐私、Agent Skills + Admin MCP" }
+  - { tag: v6.1.0,  date: 2026-12-12, era: 6.x, headline: "发票/收据/贷项通知、已下订单可编辑 + timeline、礼品卡当商品卖、Custom Fields 开放给顾客填写" }
+
+model_map:
+  - old: Spree::Order（未完成 + 已完成同一张表）
+    new: Spree::Cart + Spree::Order
+    kind: split
+    note: >-
+      6.0 把「购物与结账」和「已完成的订单」拆开：Cart 用 completed_at 作为唯一生命周期标记，
+      结账时把内容复制成不可变的 Order，Cart 自己保留下来。
+
+  - old: Spree::Adjustment
+    new: Spree::Discount / Spree::Fee / Spree::TaxLine
+    kind: split
+    note: >-
+      折扣（金额被约束为非正）、附加费（非负、可计税）、税行（只由税服务写）三件事分开；
+      order 级折扣在应用时按最大余数法摊到行项目，不存在挂在 order 上的调整行。
+
+  - old: Spree::Shipment
+    new: Spree::Fulfillment
+    kind: rename
+    note: 常量别名保留到 6.3，加载时发出弃用警告；配套新增 FulfillmentItem / FulfillmentGroup。
+
+  - old: Spree::ShippingMethod
+    new: Spree::DeliveryMethod
+    kind: rename
+    note: 配送改成 provider 驱动的 delivery 体系（DeliveryProfile / DeliveryZone / DeliveryRate）。
+
+  - old: Spree::StockItem
+    new: Spree::StockLevel
+    kind: rename
+    note: >-
+      别名保留到 6.3；同时新增 StockReservation / StockReceipt，
+      库存从「一个数量」变成「有账可查的流水」。
+
+  - old: Spree::Asset / Spree::Image / TaxonImage / StoreLogo
+    new: Spree::Media
+    kind: rename
+    note: 媒体库；新增 VariantMedia、ExternalVideo、MediaUsageReference。
+
+  - old: Spree::Taxon
+    new: Spree::Category
+    kind: rename
+    note: 分类改成 store-owned（带 store_id），无父节点就是顶层；别名保留到 6.3。
+
+  - old: Spree::Taxonomy
+    new: （降级为数据）
+    kind: dropped
+    note: >-
+      6.0 起运行时不再读写，只留给 5.6→6.0 的 spree:migrate_categories_and_collections
+      回填 category 的 store_id，表在 6.3 删除。
+
+  - old: Spree::Property / Spree::ProductProperty
+    new: Spree::CustomField（+ Definition）与 Spree::Metafield
+    kind: split
+    note: 自定义字段有了类型、校验、可翻译，6.1 起还能让顾客在 Store API 里自己填。
+
+  - old: Spree::User
+    new: Spree::Customer + Spree::AdminUser + Spree::UserIdentity
+    kind: split
+    note: Customer 落在 spree_customers、自带 has_secure_password；后台账号与身份绑定拆成独立模型。
+
+  - old: Spree::ReturnAuthorization → CustomerReturn → Reimbursement
+    new: Spree::Return（+ ReturnLineItem）与 Spree::Claim
+    kind: split
+    note: >-
+      一条记录承担授权、收货与退款；状态转移改成 workflow（Spree::Returns::Receive.call），
+      不是 model 上的 bang 方法。Claim 是 6.0 新增：发货后出问题、不一定要把货收回来。
+
+  - old: Spree::StateChange
+    new: Spree::Activity（订单 timeline）
+    kind: rename
+    note: 状态流水升级成通用活动流，记录是谁做的（员工还是某个 API key）。
+
+  - old: Spree::Preference / CmsPage / Menu / Prototype
+    new: （移除）
+    kind: dropped
+    note: 偏好让位给 store preferences 与配置对象；CMS 与菜单搬出 core。
+
+  - old: —
+    new: Spree::Seller / CommissionRate / CommissionLine / SellerPayout / SellerBalance
+    kind: new
+    note: marketplace：卖家生命周期、佣金规则、结算台账、Stripe Connect。
+
+  - old: —
+    new: Spree::Company / CompanyMembership / Catalog* / PurchaseOrder
+    kind: new
+    note: B2B：组织与采购员、客户专属目录与价目、采购单号与最低起订量。
+
+  - old: —
+    new: Spree::Market / Channel / ProductType / Collection / PriceList / PriceRule
+    kind: new
+    note: 市场与渠道、商品类型、规则驱动的集合、可叠加的价目表（5.3 起）。
+
+  - old: —
+    new: Spree::Event / WebhookEndpoint / WebhookDelivery
+    kind: new
+    note: 5.3 引入的事件与 webhook，6.0 变成基础设施。
+
+  - old: —
+    new: Spree::GiftCard / GiftCardBatch / StoreCredit
+    kind: new
+    note: 5.1 起原生礼品卡与店铺信用，6.1 起能当商品卖。
+
+  - old: —
+    new: Spree::PaymentSession / PaymentSetupSession / PaymentSplit
+    kind: new
+    note: 支付按会话与拆单建模，支撑「一单多卖家、一次付款」。
+
+  - old: —
+    new: Spree::ApiKey / Oauth* / RefreshToken
+    kind: new
+    note: API 认证从「一把 key 走天下」变成 pk_ / sk_ / JWT / 刷新令牌。
+
+api:
+  - version: v1
+    paths: /api/v1
+    era: Spree 2–3
+    auth: spree_api_key
+    status: 4.x 起已不在 core，6.0 起请求返回 410。
+
+  - version: v2
+    paths: /api/v2/platform、/api/v2/storefront
+    era: 4.x–5.x
+    auth: platform 用 API key（后台写），storefront 用订单令牌 + 用户令牌
+    status: 5.4 起被 v3 取代，6.0 起只回 410。
+
+  - version: v3
+    paths: /api/v3/{store,admin,seller,platform}（另有 oauth、webhooks、discovery）
+    era: 5.4 起，6.x 唯一版本
+    auth: >-
+      Store 用 X-Spree-Api-Key（pk_）+ 可选 JWT + 游客订单令牌；
+      Admin 用 sk_ 或 Admin JWT，并带 X-Spree-Store-Id；
+      Platform 用 Admin JWT、不带 store 头。
+    status: 当前唯一版本；/api/v3 与 openapi.yaml 自描述。
+
+  - version: "410"
+    paths: /api/v1/*、/api/v2/*
+    era: 6.x
+    auth: 不需要（旧客户端没有 v3 能接受的凭证）
+    status: RemovedVersionsController 返回 410 Gone，并说明替代版本。
