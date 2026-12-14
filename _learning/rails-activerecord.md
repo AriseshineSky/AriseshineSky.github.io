@@ -123,7 +123,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    `comments_count` 的维护压成一条 `UPDATE ... COALESCE(count, 0) + 1`，绕开回调与乐观锁；
    乐观锁在 UPDATE 的 WHERE 里加 `lock_version = ?` 并在 0 行受影响时抛 `StaleObjectError`，悲观锁则是
    `lock!` 重新 `SELECT ... FOR UPDATE`；`Encryption` 又回到类型层——`EncryptedAttributeType#serialize`
-   在把值交给列类型之前先过一遍 `Encryptor`，所以密文在 SQL 参数里就已经是密文。(待写)
+   在把值交给列类型之前先过一遍 `Encryptor`，所以密文在 SQL 参数里就已经是密文。（[已发布：QueryCache 与锁](/posts/activerecord-query-cache-locks/)）
    - `activerecord/lib/active_record/connection_adapters/abstract/query_cache.rb:263` — `select_all`：`query_cache_enabled && !arel.locked` 才走缓存
    - `activerecord/lib/active_record/statement_cache.rb:30` — `class StatementCache`：`create` 存 Relation、`execute` 时 dup
    - `activerecord/lib/active_record/locking/optimistic.rb:59` — `locking_enabled?`（`lock_version` 条件的开关）

@@ -39,7 +39,7 @@ Notifications、CurrentAttributes、Cache、MessageVerifier、TimeZone 这些独
    `CallbackSequence`——源码注释明说这是为了避免把所有回调套成嵌套 lambda；`set_callback` 先对 self 与
    descendants 各 dup 一份链再 append，`skip_callback` 靠 `duplicates?` 匹配后删除。
    入口 `activesupport/lib/active_support/callbacks.rb:903`、`activesupport/lib/active_support/callbacks.rb:97`、
-   `activesupport/lib/active_support/callbacks.rb:615`、`activesupport/lib/active_support/callbacks.rb:739` (待写)
+   `activesupport/lib/active_support/callbacks.rb:615`、`activesupport/lib/active_support/callbacks.rb:739` （[已发布：Callbacks 的五方法](/posts/activesupport-callbacks/)）
 3. **`Notifications` 与 `Rails.event`** —— `Notifications.instrument` 先查 `notifier.listening?`，没人订阅就
    直接 yield，连 instrumenter 都不创建；`subscribe` 把 String 与 Regexp 分表存放，字符串走精确查表，
    其余靠 `matches?`，`Fanout` 对多个订阅者逐条 rescue 后聚合成 `InstrumentationSubscriberError`。
