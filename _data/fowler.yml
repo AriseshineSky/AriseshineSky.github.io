@@ -1,0 +1,461 @@
+# Martin Fowler 语料登记表
+#
+# 这个文件是「Fowler 概念索引」专栏（/learning/fowler/）的唯一数据源。
+#
+#   kind     catalog（PoEAA 目录页）| bliki（短判断）| article（长论证）| book
+#   verdict  core（直接改变决策，先读）| read（做某个决策时读一遍）| skip（只有词汇/考古价值）
+#   post     本站已经写过、以它为主要素材的文章
+#
+# 收录标准：只收"能落到某个文件或某个决策"的条目。PoEAA 的目录页每条只有一百多字，
+# 它的用法不是通读，而是**给已经在做的事命名，然后看见代价**——所以 verdict 里 core 只留了 19 条，其余是 read 与 skip。
+#
+# 站点结构提醒：martinfowler.com 上 2024 年之后的 AI 辅助工程系列主要是 Birgitta Böckeler 写的，
+# 那批材料登记在 _data/agent-engineering.yml，不要混进这张表。
+
+entries:
+  # ── PoEAA 目录：持久化与分层（core = 会改变你的取舍） ─────────────────────
+  - id: poeaa-active-record
+    kind: catalog
+    title: "Active Record"
+    url: https://martinfowler.com/eaaCatalog/activeRecord.html
+    published: 2003
+    verdict: core
+    post: /posts/rails-active-record-missing-patterns/
+    note: 行对象自带持久化。Rails / Django 选了它，代价写在 missing-patterns 那篇里。
+  - id: poeaa-data-mapper
+    kind: catalog
+    title: "Data Mapper"
+    url: https://martinfowler.com/eaaCatalog/dataMapper.html
+    published: 2003
+    verdict: core
+    post: /posts/rails-active-record-missing-patterns/
+    note: 对象与库互不知道。SQLAlchemy 是它的现代样本，读它才知道 AR 缺了什么。
+  - id: poeaa-unit-of-work
+    kind: catalog
+    title: "Unit of Work"
+    url: https://martinfowler.com/eaaCatalog/unitOfWork.html
+    published: 2003
+    verdict: core
+    post: /posts/rails-active-record-missing-patterns/
+    note: 业务事务级的写库与冲突处理。Rails 降级成"每个 save 一个事务"。
+  - id: poeaa-identity-map
+    kind: catalog
+    title: "Identity Map"
+    url: https://martinfowler.com/eaaCatalog/identityMap.html
+    published: 2003
+    verdict: core
+    post: /posts/rails-active-record-missing-patterns/
+    note: 同一行一个对象。Rails 没有；这一条解释"相等但不相同"。
+  - id: poeaa-optimistic-offline-lock
+    kind: catalog
+    title: "Optimistic Offline Lock"
+    url: https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html
+    published: 2003
+    verdict: core
+    post: /posts/rails-offline-locking/
+    note: 不锁，写时检查版本。Rails 的 lock_version 就是它。
+  - id: poeaa-pessimistic-offline-lock
+    kind: catalog
+    title: "Pessimistic Offline Lock"
+    url: https://martinfowler.com/eaaCatalog/pessimisticOfflineLock.html
+    published: 2003
+    verdict: core
+    post: /posts/rails-offline-locking/
+    note: 先锁再读。with_lock / SELECT FOR UPDATE 的出处。
+  - id: poeaa-implicit-lock
+    kind: catalog
+    title: "Implicit Lock"
+    url: https://martinfowler.com/eaaCatalog/implicitLock.html
+    published: 2003
+    verdict: read
+    post: /posts/rails-offline-locking/
+    note: 锁该由框架或聚合边界负责，而不是每个调用点记得加。Rails 两样都不给。
+  - id: poeaa-lazy-load
+    kind: catalog
+    title: "Lazy Load"
+    url: https://martinfowler.com/eaaCatalog/lazyLoad.html
+    published: 2003
+    verdict: core
+    post: /posts/rails-active-record-missing-patterns/
+    note: N+1 的理论来源；includes / strict_loading 是在给它收口。
+  - id: poeaa-repository
+    kind: catalog
+    title: "Repository"
+    url: https://martinfowler.com/eaaCatalog/repository.html
+    published: 2003
+    verdict: read
+    post: /posts/rails-active-record-missing-patterns/
+    note: 集合式访问接口。Rails 的 scope 覆盖一半，剩下的一半要判断值不值得。
+  - id: poeaa-service-layer
+    kind: catalog
+    title: "Service Layer"
+    url: https://martinfowler.com/eaaCatalog/serviceLayer.html
+    published: 2003
+    verdict: read
+    note: 应用边界与用例编排。判定"service object 是不是又长成 Transaction Script"。
+  - id: poeaa-transaction-script
+    kind: catalog
+    title: "Transaction Script"
+    url: https://martinfowler.com/eaaCatalog/transactionScript.html
+    published: 2003
+    verdict: read
+    note: 一个请求一个过程。它本身不错，错的是它悄悄长成半个领域模型。
+  - id: poeaa-domain-model
+    kind: catalog
+    title: "Domain Model"
+    url: https://martinfowler.com/eaaCatalog/domainModel.html
+    published: 2003
+    verdict: read
+    note: 数据与行为合一的模型。Rails 的"胖模型"争论其实是在问要不要它。
+  - id: poeaa-value-object
+    kind: catalog
+    title: "Value Object"
+    url: https://martinfowler.com/eaaCatalog/valueObject.html
+    published: 2003
+    verdict: core
+    note: 相等性不基于身份。Ruby Data.define、Python frozen dataclass 的直接依据。
+  - id: poeaa-money
+    kind: catalog
+    title: "Money"
+    url: https://martinfowler.com/eaaCatalog/money.html
+    published: 2003
+    verdict: core
+    note: 金额用整数最小单位 + 币种。2003 年的判据今天仍然一条没变。
+  - id: poeaa-special-case
+    kind: catalog
+    title: "Special Case"
+    url: https://martinfowler.com/eaaCatalog/specialCase.html
+    published: 2003
+    verdict: read
+    note: Null Object 的通用形式：把"没有"变成能响应消息的对象。
+  - id: poeaa-single-table-inheritance
+    kind: catalog
+    title: "Single Table Inheritance"
+    url: https://martinfowler.com/eaaCatalog/singleTableInheritance.html
+    published: 2003
+    verdict: read
+    note: Rails STI 的出处；同时给了它失效的场景（稀疏列、type 列失控）。
+  - id: poeaa-class-table-inheritance
+    kind: catalog
+    title: "Class Table Inheritance"
+    url: https://martinfowler.com/eaaCatalog/classTableInheritance.html
+    published: 2003
+    verdict: read
+    note: 每类一张表 + join。STI 撑不住时的下一档，代价是查询变复杂。
+  - id: poeaa-serialized-lob
+    kind: catalog
+    title: "Serialized LOB"
+    url: https://martinfowler.com/eaaCatalog/serializedLOB.html
+    published: 2003
+    verdict: read
+    note: 把对象图塞进一列（jsonb）。判据是"这份数据不需要被查询"。
+  - id: poeaa-gateway
+    kind: catalog
+    title: "Gateway"
+    url: https://martinfowler.com/eaaCatalog/gateway.html
+    published: 2003
+    verdict: read
+    note: 外部系统访问的封装；HTTP client 包装类与 VCR/WebMock 的理论位置。
+  - id: poeaa-layer-supertype
+    kind: catalog
+    title: "Layer Supertype"
+    url: https://martinfowler.com/eaaCatalog/layerSupertype.html
+    published: 2003
+    verdict: read
+    note: ApplicationRecord / ApplicationController 的名字。
+  - id: poeaa-coarse-grained-lock
+    kind: catalog
+    title: "Coarse-Grained Lock"
+    url: https://martinfowler.com/eaaCatalog/coarseGrainedLock.html
+    published: 2003
+    verdict: read
+    post: /posts/rails-offline-locking/
+    note: 锁聚合根而不是逐行锁——跨行不变量的标准解法。
+  - id: poeaa-query-object
+    kind: catalog
+    title: "Query Object"
+    url: https://martinfowler.com/eaaCatalog/queryObject.html
+    published: 2003
+    verdict: skip
+    note: 把查询变成对象。现代 ORM 的链式查询已经吃掉大半，读它只为考古。
+  - id: poeaa-table-data-gateway
+    kind: catalog
+    title: "Table Data Gateway"
+    url: https://martinfowler.com/eaaCatalog/tableDataGateway.html
+    published: 2003
+    verdict: skip
+    note: 一表一个网关对象。已被 ORM 内部吸收。
+  - id: poeaa-data-transfer-object
+    kind: catalog
+    title: "Data Transfer Object"
+    url: https://martinfowler.com/eaaCatalog/dataTransferObject.html
+    published: 2003
+    verdict: skip
+    note: 跨进程粗粒度数据包。除非你在做 gRPC / 远程边界，否则不需要。
+  - id: poeaa-transform-view
+    kind: catalog
+    title: "Transform View"
+    url: https://martinfowler.com/eaaCatalog/transformView.html
+    published: 2003
+    verdict: skip
+    note: 逐元素把领域数据转成 HTML。写模板引擎时才需要。
+
+  # ── bliki：判断与迁移 ─────────────────────────────────────────────────────
+  - id: bliki-anemic-domain-model
+    kind: bliki
+    title: "Anemic Domain Model"
+    url: https://martinfowler.com/bliki/AnemicDomainModel.html
+    published: 2003-11-25
+    verdict: core
+    post: /posts/rails-active-record-missing-patterns/
+    note: 判定"瘦模型"是不是反模式的那一篇；也是 Rails 社区吵了二十年的原始文本。
+  - id: bliki-parallel-change
+    kind: bliki
+    title: "Parallel Change（expand / contract）"
+    url: https://martinfowler.com/bliki/ParallelChange.html
+    published: 2014-05-13
+    verdict: core
+    post: /posts/rails-expand-contract-migrations/
+    note: 任何被多方引用的接口都能用：加新 → 双跑 → 删旧。迁移、API、方法改名同一套。
+  - id: bliki-strangler-fig
+    kind: bliki
+    title: "Strangler Fig Application"
+    url: https://martinfowler.com/bliki/StranglerFigApplication.html
+    published: 2024-08-22
+    verdict: core
+    note: 用外圈逐步接管，而不是停机重写。2024 年做过一次更新，比旧版更可操作。
+  - id: bliki-branch-by-abstraction
+    kind: bliki
+    title: "Branch by Abstraction"
+    url: https://martinfowler.com/bliki/BranchByAbstraction.html
+    published: 2014-01-07
+    verdict: read
+    post: /posts/rails-expand-contract-migrations/
+    note: 先造 seam 再换实现。长分支的替代方案，也是 expand 阶段的做法。
+  - id: bliki-monolith-first
+    kind: bliki
+    title: "Monolith First"
+    url: https://martinfowler.com/bliki/MonolithFirst.html
+    published: 2015-06-03
+    verdict: core
+    note: 几乎没有系统应该从分布式开始。和 microservice premium 一起读才是完整论证。
+  - id: bliki-microservice-premium
+    kind: bliki
+    title: "Microservice Premium"
+    url: https://martinfowler.com/bliki/MicroservicePremium.html
+    published: 2015-05-13
+    verdict: core
+    note: 微服务要预付一笔复杂度税；团队规模与演进速度决定这笔税值不值。
+  - id: bliki-microservice-prerequisites
+    kind: bliki
+    title: "Microservice Prerequisites"
+    url: https://martinfowler.com/bliki/MicroservicePrerequisites.html
+    published: 2014-08-28
+    verdict: read
+    note: 快速供给、快速部署、监控、DevOps 文化。缺一条就别拆。
+  - id: bliki-technical-debt-quadrant
+    kind: bliki
+    title: "Technical Debt Quadrant"
+    url: https://martinfowler.com/bliki/TechnicalDebtQuadrant.html
+    published: 2009-10-14
+    verdict: core
+    note: 故意/疏忽 × 审慎/鲁莽。把"我们选的"和"我们没发现"分开，才谈得上还债。
+  - id: bliki-design-stamina-hypothesis
+    kind: bliki
+    title: "Design Stamina Hypothesis"
+    url: https://martinfowler.com/bliki/DesignStaminaHypothesis.html
+    published: 2007-06-20
+    verdict: read
+    note: 前期设计的收益曲线；回答"要不要先设计"时最省口水的一张图。
+  - id: bliki-sacrificial-architecture
+    kind: bliki
+    title: "Sacrificial Architecture"
+    url: https://martinfowler.com/bliki/SacrificialArchitecture.html
+    published: 2014-10-20
+    verdict: read
+    note: 允许自己写一套准备扔掉的东西——爬虫、原型、一次性数据管道都适用。
+  - id: bliki-yagni
+    kind: bliki
+    title: "Yagni"
+    url: https://martinfowler.com/bliki/Yagni.html
+    published: 2015-05-26
+    verdict: read
+    note: 不是"不要设计"，是"不要为想象中的需求付费"。
+  - id: bliki-bounded-context
+    kind: bliki
+    title: "Bounded Context"
+    url: https://martinfowler.com/bliki/BoundedContext.html
+    published: 2014-01-15
+    verdict: read
+    note: 同一个词在不同上下文里意思不同；一个统一词表通常是错的。
+  - id: bliki-conways-law
+    kind: bliki
+    title: "Conway's Law"
+    url: https://martinfowler.com/bliki/ConwaysLaw.html
+    published: 2022-10-20
+    verdict: read
+    note: 系统形状跟着组织形状走；拆服务前先看团队边界。
+  - id: bliki-test-pyramid
+    kind: bliki
+    title: "Test Pyramid"
+    url: https://martinfowler.com/bliki/TestPyramid.html
+    published: 2012-05-01
+    verdict: read
+    note: 原则（快、稳、便宜的测试要多），不是比例。作者自己后来也松了口。
+  - id: bliki-self-testing-code
+    kind: bliki
+    title: "Self-Testing Code"
+    url: https://martinfowler.com/bliki/SelfTestingCode.html
+    published: 2014-05-01
+    verdict: read
+    note: 让"敢改"成为代码库的属性，而不是人的勇气的属性。
+  - id: bliki-opportunistic-refactoring
+    kind: bliki
+    title: "Opportunistic Refactoring"
+    url: https://martinfowler.com/bliki/OpportunisticRefactoring.html
+    published: 2011-11-01
+    verdict: read
+    note: 重构是改动的一部分，不是一个阶段；顺带解释为什么"重构 sprint"总是失败。
+  - id: bliki-feature-flag
+    kind: bliki
+    title: "Feature Flag（Feature Toggle）"
+    url: https://martinfowler.com/bliki/FeatureToggle.html
+    published: 2010-10-29
+    verdict: read
+    note: release / experiment / ops / permission 四类 flag 的生命周期完全不同，混用就会烂。
+  - id: bliki-blue-green
+    kind: bliki
+    title: "Blue-Green Deployment"
+    url: https://martinfowler.com/bliki/BlueGreenDeployment.html
+    published: 2010-03-01
+    verdict: read
+    note: 两套环境切换；回答"回滚要不要重新部署"。
+  - id: bliki-canary-release
+    kind: bliki
+    title: "Canary Release"
+    url: https://martinfowler.com/bliki/CanaryRelease.html
+    published: 2014-06-25
+    verdict: read
+    note: 小流量先上；和蓝绿的区别是"暴露给真实用户"。
+  - id: bliki-immutable-server
+    kind: bliki
+    title: "Immutable Server"
+    url: https://martinfowler.com/bliki/ImmutableServer.html
+    published: 2013-06-13
+    verdict: read
+    note: 不修补、只重建——容器化之后这条变成了默认值。
+  - id: bliki-phoenix-server
+    kind: bliki
+    title: "Phoenix Server"
+    url: https://martinfowler.com/bliki/PhoenixServer.html
+    published: 2012-07-10
+    verdict: read
+    note: 定期烧掉重建，验证"真的能从零起"。
+  - id: bliki-infrastructure-as-code
+    kind: bliki
+    title: "Infrastructure as Code"
+    url: https://martinfowler.com/bliki/InfrastructureAsCode.html
+    published: 2016-03-01
+    verdict: read
+    note: 环境定义进版本库；immutable server 的前提。
+  - id: bliki-presentation-domain-data-layering
+    kind: bliki
+    title: "Presentation Domain Data Layering"
+    url: https://martinfowler.com/bliki/PresentationDomainDataLayering.html
+    published: 2015-08-26
+    verdict: read
+    note: 最省事的分层：别让表现层直接讲 SQL，也别让领域层知道 HTTP。
+  - id: bliki-paracelsus-maxim
+    kind: bliki
+    title: "Paracelsus Maxim（剂量决定毒性）"
+    url: https://martinfowler.com/bliki/ParacelsusMaxim.html
+    published: 2026-09-02
+    verdict: read
+    note: 全局变量、缓存、抽象都遵循它；讨论"好坏"之前先问"多少"。
+  - id: bliki-sensible-default
+    kind: bliki
+    title: "Sensible Default"
+    url: https://martinfowler.com/bliki/SensibleDefault.html
+    published: 2026-09-29
+    verdict: read
+    note: 用"合理默认值"替代"最佳实践"：可覆盖、要解释、定期复核。
+  - id: bliki-generated-glossary
+    kind: bliki
+    title: "Generated Glossary"
+    url: https://martinfowler.com/bliki/GeneratedGlossary.html
+    published: 2026-11-12
+    verdict: read
+    note: 用 bounded context 给 LLM 建分域词表——DDD 与 agent 工程唯一真正交汇的一篇。
+
+  # ── articles：做决策时读一遍 ─────────────────────────────────────────────
+  - id: article-microservices
+    kind: article
+    title: "Microservices"
+    url: https://martinfowler.com/articles/microservices.html
+    published: 2014-03-25
+    verdict: read
+    note: 定义文，不是倡导文；读它之后必须读 trade-offs 才平衡。
+  - id: article-microservice-trade-offs
+    kind: article
+    title: "Microservice Trade-Offs"
+    url: https://martinfowler.com/articles/microservice-trade-offs.html
+    published: 2015-07-01
+    verdict: core
+    note: 独立部署 vs 分布式成本。同一个作者对同一件事的减法版本，最有用的那篇。
+  - id: article-legacy-displacement
+    kind: article
+    title: "Patterns of Legacy Displacement"
+    url: https://martinfowler.com/articles/patterns-legacy-displacement/
+    published: 2024-03-05
+    verdict: core
+    note: 替换遗留系统的成套模式；比"重写"多出来的那部分是业务连续性。
+  - id: article-evodb
+    kind: article
+    title: "Evolutionary Database Design"
+    url: https://martinfowler.com/articles/evodb.html
+    published: 2003
+    verdict: core
+    post: /posts/rails-expand-contract-migrations/
+    note: 迁移就是重构；二十年后仍是零停机改 schema 的共同底稿。
+  - id: article-mocks-arent-stubs
+    kind: article
+    title: "Mocks Aren't Stubs"
+    url: https://martinfowler.com/articles/mocksArentStubs.html
+    published: 2007-01-02
+    verdict: core
+    note: classicist vs mockist。解释为什么很多 RSpec 套件一重构就红。
+  - id: article-test-shapes
+    kind: article
+    title: "On the Diverse And Fantastical Shapes of Testing"
+    url: https://martinfowler.com/articles/2021-test-shapes.html
+    published: 2021-06-02
+    verdict: read
+    note: 金字塔不是唯一形状；作者自己给测试比例松绑的那次。
+  - id: article-design-dead
+    kind: article
+    title: "Is Design Dead?"
+    url: https://martinfowler.com/articles/designDead.html
+    published: 2000
+    verdict: read
+    note: YAGNI 与架构的张力，历史价值大于实操价值。
+  - id: article-branching-patterns
+    kind: article
+    title: "Patterns for Managing Source Code Branches"
+    url: https://martinfowler.com/articles/branching-patterns.html
+    published: 2020-05-28
+    verdict: read
+    note: trunk / feature branch / release branch 的取舍表；判定团队分支策略是否自相矛盾。
+  - id: article-cdc
+    kind: article
+    title: "Consumer-Driven Contracts"
+    url: https://martinfowler.com/articles/consumerDrivenContracts.html
+    published: 2006-06-12
+    verdict: read
+    note: 用消费方期望驱动契约测试；微服务之间"集成靠祈祷"的解药。
+  - id: eaaDev-event-sourcing
+    kind: article
+    title: "Event Sourcing"
+    url: https://martinfowler.com/eaaDev/EventSourcing.html
+    published: 2005-12-12
+    verdict: skip
+    note: 除非有审计/重放刚需，否则先读它列出的四条代价再决定。
