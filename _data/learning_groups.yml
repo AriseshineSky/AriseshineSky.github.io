@@ -35,3 +35,9 @@
   icon: fas fa-terminal
   order: 6
   blurb: pi agent 的配置、工作流与扩展——把工具变成系统。
+
+- key: reading
+  title: 读书与生活
+  icon: fas fa-book-open
+  order: 7
+  blurb: 把视频当书读：把「樊登读书」794 条 YouTube 视频按主题重排，配上卡片与索引；技术书之外的那一半。
