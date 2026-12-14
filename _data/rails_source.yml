@@ -35,7 +35,7 @@ components:
       question: "HTTP 进来的那一侧：路由、中间件、控制器、请求/响应与参数" }
   - { order: 11, slug: rails-actionview, gem: actionview, loc: 19780, files: 122, chapters: 7, done: 3, posts: [actionview-template-compilation, actionview-template-lookup, actionview-view-context],
       question: "模板怎么变成 HTML：ERB 编译、模板查找、helper、partial 与缓存" }
-  - { order: 12, slug: rails-activejob, gem: activejob, loc: 4797, files: 54, chapters: 8, done: 0, posts: [],
+  - { order: 12, slug: rails-activejob, gem: activejob, loc: 4797, files: 54, chapters: 8, done: 1, posts: [activejob-perform-later],
       question: "作业的抽象与适配器：序列化、重试、队列前缀，以及它把什么留给了后端" }
   - { order: 13, slug: rails-actionmailer, gem: actionmailer, loc: 2689, files: 23, chapters: 7, done: 1, posts: [actionmailer-delivery-pipeline],
       question: "邮件作为控制器：模板、布局、附件、拦截器与投递" }
@@ -43,7 +43,7 @@ components:
       question: "长连接的连接对象、频道、广播与订阅适配器" }
   - { order: 15, slug: rails-activestorage, gem: activestorage, loc: 3752, files: 48, chapters: 7, done: 1, posts: [activestorage-blob-attachment-variant],
       question: "附件从上传到服务：blob/attachment/variant、直传与代理" }
-  - { order: 16, slug: rails-actiontext, gem: actiontext, loc: 1746, files: 27, chapters: 7, done: 0, posts: [],
+  - { order: 16, slug: rails-actiontext, gem: actiontext, loc: 1746, files: 27, chapters: 7, done: 1, posts: [actiontext-rich-text],
       question: "富文本：Trix 内容、blob 挂载、渲染与附件处理" }
-  - { order: 17, slug: rails-actionmailbox, gem: actionmailbox, loc: 734, files: 22, chapters: 7, done: 0, posts: [],
+  - { order: 17, slug: rails-actionmailbox, gem: actionmailbox, loc: 734, files: 22, chapters: 7, done: 1, posts: [actionmailbox-inbound-email],
       question: "入站邮件：路由、转发到控制器、Active Storage 落盘与处理" }

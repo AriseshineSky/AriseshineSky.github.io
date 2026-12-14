@@ -54,7 +54,7 @@ Router 也**没有** `route_to_mailbox` / `route_to` 这种双终点 API（只�
    `envelope["to"]` 逐个补成 `X-Original-To`；Mandrill 读 `mandrill_events` 这个 JSON 数组，一封请求可入库多封信，
    还要为 webhook 注册额外提供一个 GET 的 `health_check`。方向反过来时用的是 `ActionMailbox::Relayer`：
    `Content-Type` 固定 `message/rfc822`、`Authorization` 是 Basic，返回值被翻译成 SMTP 四位状态码字符串
-   （`2.0.0` / `4.7.0` / `4.4.2`），这就是 Postfix/Exim 那类 pipe 入口的对偶面。(待写)
+   （`2.0.0` / `4.7.0` / `4.4.2`），这就是 Postfix/Exim 那类 pipe 入口的对偶面。（[已发布：一封入站邮件怎么走到 process](/posts/actionmailbox-inbound-email/)）
    - `actionmailbox/config/routes.rb:4` — `scope "/rails/action_mailbox", module: "action_mailbox/ingresses"`，五条 POST 全在这个 scope 下
    - `actionmailbox/app/controllers/action_mailbox/base_controller.rb:12` — `unless ActionMailbox.ingress == ingress_name` 就 `head :not_found`
    - `actionmailbox/app/controllers/action_mailbox/ingresses/mailgun/inbound_emails_controller.rb:55` — `params.require("body-mime")`，缺 `recipient` 时还要 `prepend("X-Original-To: ", ...)`

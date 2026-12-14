@@ -36,7 +36,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    `wait`/`queue`/`priority` 摊到实例字段，把 `successfully_enqueued` 置假，然后进 `raw_enqueue` 的 `:enqueue`
    回调环，`_raw_enqueue` 按 `scheduled_at` 二选一调 `queue_adapter.enqueue_at` 或 `queue_adapter.enqueue`，
    适配器正常返回后才把标志置真。`EnqueueError` 在这里被吞成 `enqueue_error` 字段，所以"入队失败"默认只是一个
-   `false` 返回值而不是异常——从这一行起，可靠性就已经不在 Active Job 手里了。(待写)
+   `false` 返回值而不是异常——从这一行起，可靠性就已经不在 Active Job 手里了。（[已发布：perform_later 之后](/posts/activejob-perform-later/)）
    - `activejob/lib/active_job/enqueuing.rb:81` — `perform_later(...)`：`job_or_instantiate` + `job.enqueue`，`yield job` 只在给了块时发生
    - `activejob/lib/active_job/enqueuing.rb:112` — `enqueue(options = {})`：先 `set`，再 `raw_enqueue`，最后按 `successfully_enqueued?` 返回 `self` 或 `false`
    - `activejob/lib/active_job/enqueuing.rb:126` — `raw_enqueue`：`run_callbacks :enqueue` 包住 `_raw_enqueue`，回调 halt 就不会进适配器

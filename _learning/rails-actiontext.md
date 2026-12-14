@@ -45,7 +45,7 @@ Ruby 3.3.8）。与 Active Record 不同，它的模型（`RichText`、`Encrypte
    也就是说"正文里有哪些附件"不是另存的字段，而是每次校验前从 HTML 重新解析出来的。表只有三列实质内容：
    `name`、`body`、多态的 `record`，加一条 `[record_type, record_id, name]` 唯一索引，所以一个记录的同一个属性
    永远只有一行。`RichText` 与 `EncryptedRichText` 都继承自抽象的 `ActionText::Record`，而这张表没有 `type` 列，
-   两个类查的是同一张表，区别只在模型类上有没有 `encrypts`。(待写)
+   两个类查的是同一张表，区别只在模型类上有没有 `encrypts`。（[已发布：富文本与 sgid](/posts/actiontext-rich-text/)）
    - `actiontext/lib/action_text/attribute.rb:53` — `has_rich_text(name, encrypted:, strict_loading:, store_if_blank:)` 的入参表
    - `actiontext/lib/action_text/attribute.rb:86` — `has_one :"rich_text_#{name}", -> { where(name: name) }, ... as: :record, autosave: true`
    - `actiontext/app/models/action_text/rich_text.rb:39` — `serialize :body, coder: ActionText::Content`
