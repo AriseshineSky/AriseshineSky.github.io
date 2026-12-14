@@ -32,7 +32,7 @@ Active Model 不是"没有数据库的 Active Record"。它更准确的定位是
 1. `Attributes` 与 `attribute`：声明 —— `attribute` 只往 `pending_attribute_modifications` 里塞一个
    `PendingType`/`PendingDefault`，真正的类型对象要到 `_default_attributes` 或 `attribute_types`
    第一次被调用时才生成；`ActiveModel::Attributes` 在此之上补一句 `define_attribute_method`，
-   getter/setter 才被生成进 `generated_attribute_methods`。（[已发布：ActiveModel 的类型系统](/posts/activemodel-type-system/)）
+   getter/setter 才被生成进 `generated_attribute_methods`。（[已发布：attribute 只是先记账](/posts/activemodel-attribute-declaration/)）
    - `activemodel/lib/active_model/attribute_registration.rb:12` — `attribute(name, type, default:, **options)` 的入参形态
    - `activemodel/lib/active_model/attribute_registration.rb:37` — `attribute_types` 就是 `_default_attributes.cast_types`，default 兜底为 `Type.default_value`
    - `activemodel/lib/active_model/attributes.rb:59` — `Attributes` 的 `attribute` 覆写：`super` 之后 `define_attribute_method`
@@ -49,7 +49,7 @@ Active Model 不是"没有数据库的 Active Record"。它更准确的定位是
 
 3. `Type` 系统：`cast` 只做一件事 —— 非 `nil` 时调 `cast_value`，其余交给子类；`serialize` 默认原样返回，
    所以"写入字符串、读出来整数、落库又是字符串"是三层不同的方法。类型注册表按 symbol 存一个 block，
-   adapter 想覆盖同名类型就在注册时多带一个 `adapter:`，由 `AdapterSpecificRegistry` 在 `lookup` 时按优先级匹配。(待写)
+   adapter 想覆盖同名类型就在注册时多带一个 `adapter:`，由 `AdapterSpecificRegistry` 在 `lookup` 时按优先级匹配。（[已发布：ActiveModel 的类型系统](/posts/activemodel-type-system/)）
    - `activemodel/lib/active_model/type/value.rb:57` — `cast`：`cast_value(value) unless value.nil?`
    - `activemodel/lib/active_model/type/value.rb:65` — `serialize` 的默认实现直接返回入参
    - `activemodel/lib/active_model/type/registry.rb:23` — `lookup` 取出 block 并 `call(symbol, ...)`，未注册则 `ArgumentError`
