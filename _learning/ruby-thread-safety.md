@@ -1,13 +1,13 @@
 ---
 title: Ruby / Rails 线程安全 · 高级课堂
 icon: fas fa-lock
-blurb: 八讲培训课：GVL 到底保证什么、四类竞态的解剖、同步原语与数据结构、Rails 的线程/连接池/执行器边界、缓存击穿、任务与 Ractor 选型，最后落到 20 项审查清单与三道实操题。
+blurb: 八讲培训课 + 一页速查表：GVL 到底保证什么、四类竞态的解剖、同步原语与数据结构、Rails 的线程/连接池/执行器边界、缓存击穿、任务与 Ractor 选型，最后落到 20 项审查清单与三道实操题。
 order: 4
 group: ruby
 ---
 
-这是一门**培训课**，不是速查表：目标是把"并发"从"知道有锁"训练成"能在陌生代码里定位共享状态、
-给出可验证修法"的能力。每讲都有可跑的实验与自测，结论都有本机实测或源码/文档依据。
+这是一门**培训课**：目标是把"并发"从"知道有锁"训练成"能在陌生代码里定位共享状态、
+给出可验证修法"的能力。查表请直接跳到最后那页附录——但它不能替代推导。每讲都有可跑的实验与自测，结论都有本机实测或源码/文档依据。
 
 - 对照版本：**CRuby 3.3.8 / 3.4.11**、**Rails 8.1.3**、**concurrent-ruby 1.3.6**
 - 主线：心智模型 → 竞态解剖 → 原语 → 数据结构 → Rails 运行时 → 缓存 → 其它载体 → 考核
@@ -25,6 +25,7 @@ group: ruby
 6. [缓存与记忆化：`||=` 的三种命运](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-thread-safety-notes/06-cache-memoization.md) — 类级记忆化的两级后果、缓存击穿与单飞（双重检查）、`race_condition_ttl`、后端 `increment` 原子性
 7. [后台任务、Fiber 与 Ractor：什么时候不该用线程](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-thread-safety-notes/07-jobs-fiber-ractor.md) — 四种载体选择表、`Thread.new` 的五个必须、Fiber 只解决 IO 等待、Ractor 的 shareable 约束
 8. [考核：审查清单、三道实操题与评分标准](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-thread-safety-notes/08-assessment.md) — 20 项 checklist、修丢更新/有界队列/事故诊断、评分维度与实验报告模板
+9. [附录：线程安全速查表](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/ruby-thread-safety-notes/09-cheatsheet.md) — 语言层/容器/原语/IO/Rails 五张对照表、"安全 / 条件安全 / 不安全"三分法、六个"看起来安全"的陷阱、八组本机实测数字
 
 ## 推荐学习路径
 
@@ -33,6 +34,7 @@ group: ruby
 3. **05**：Rails 的边界（连接池/执行器/隔离级别）——线上事故 80% 落在这里
 4. **06–07**：缓存击穿与"该不该开线程"，这两个决定影响架构
 5. **08**：用清单去审自己的代码，用三道题验收
+6. **09**：需要"这东西到底能不能共享"时来查表，别从第一讲讲起
 
 ## 相关专栏
 
