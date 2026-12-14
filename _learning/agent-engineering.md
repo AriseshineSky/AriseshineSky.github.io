@@ -15,7 +15,7 @@ group: tools
 三条线，按"离你的日常由近到远"排：
 
 1. **验证与质量**（[把 slop 变成金子](/posts/lauren-tan-slop-into-gold/)）——四层 agent 环境、把每个补丁变成确定性检查、验证工件取代读 diff。落地物是 RuboCop cop、属性测试、TLA+ 建模。
-2. **运行时架构**（[Grok Bot 的运行时](/posts/grok-bot-runtime/)）——一个 bot = 身份 + 自己的 Linux 机器 + skill 文件 + cron/webhook，权限从用户继承。落地物是 Solid Queue recurring、按 agent 隔离的容器与审计。
+2. **运行时架构**（[Grok Bot 的运行时](/posts/grok-bot-runtime/)）——一个 bot = 身份 + 自己的 Linux 机器 + skill 文件 + cron/webhook，权限从用户继承。落地物是 Solid Queue recurring、按 agent 隔离的容器与审计。**想直接上手就跳到那篇的第零节**：装客户端 → 登录 → 第一个 bot → 交任务 → 存 skill → 变 routine，每步有验收标准，依据官方文档核对。
 3. **编译器视角**（[React Compiler 的《Forget About Memo》](/posts/react-compiler-forget-about-memo/)）——依赖分析、按属性粒度的记忆化、违反规则时安全放弃。"规则必须是可执行的"这条结论在这里第一次出现，后来被她带到 agent 工程里。
 
 ## 素材表

@@ -4,7 +4,8 @@ date: 2026-12-10 11:00:00 -0600
 categories: [agent-engineering, runtime]
 tags: [agent-engineering, agents, runtime, scheduling, permissions, solid-queue]
 description: >-
-  把 Grok Bot 当产品看没什么信息量，当运行时看就全是可供对照的实现选择：
+  新手可以直接看第零节：装客户端、登录、第一个 bot、交任务、存 skill、变 routine 的完整流程
+  （依据官方文档核对，每步有验收标准，末尾七个常见坑）。想看机制则从第一节开始：
   一个 bot = 身份 + 自己的 Linux 虚拟机 + 一组 Markdown skill + cycles（cron 叠 webhook），
   外加"按 Slack channel 继承用户权限"这种没做完的鉴权层。每条都给回看时间戳。
 ---
@@ -14,7 +15,9 @@ description: >-
 
 上一篇文章讲的是"怎么让 agent 写对代码"，这一篇讲**这些 agent 跑在什么东西上**。Grok Bot 的宣传语是"AI 同事"：有名字、有身份、有电话号码、有信用卡（YC 场 `0:04`–`0:08`）。把那句营销话剥掉，剩下的是一组相当具体的运行时选择，而且每一条都能在一个 Rails 应用里找到对应物——或者找到"为什么 Rails 默认没有它"。
 
-下面只写从录像里能确认的机制，不补产品文档。字幕由语音识别生成，产品名常被写成 "Graph Bot / Graff Bot / Rockbot"，统一按 Grok Bot 记。
+原文只写从录像里能确认的机制。但只讲机制对一个想上手的人不够——所以加了**第零节：新手配置流程**，那一节取自官方文档（`docs.grok.com/grok-bot/*`，核对日 2026-12-14），并在每处标了出处；后面几节仍然只写录像里的东西，两边的依据不混。
+
+字幕由语音识别生成，产品名常被写成 "Graph Bot / Graff Bot / Rockbot"，统一按 Grok Bot 记。
 
 ## TL;DR
 
@@ -24,6 +27,7 @@ description: >-
 - **云代理各自一台虚拟机**：Cursor cloud agent 有自己的 VM，因此可以在"自己那台机器"上跑 Grok Bot 程序（`23:43`–`23:49`）。
 - **鉴权是没做完的一块**：identification / permission / authentication / authorization 她明确说"还有很多要做"（`16:07`–`16:19`）；目前的实现是**按 Slack channel 的权限继承用户权限**（`17:12`–`17:19`）。
 - **外层循环负责规模化**：每次发版，Grok Bot 自动开一个 Cursor project 去 fuzz 构建、按 bug 开 PR、自动合并（`16:06`–`16:52`，AI Engineer 场）。
+- **想先跑起来**：第零节是完整配置流程（装客户端 → 登录 → 第一个 bot → 交任务 → 存 skill → 变 routine），10 个环节各有验收标准，最后一张表列了新手最常踩的 7 个坑。
 
 <details markdown="1">
 <summary>English · TL;DR</summary>
@@ -34,6 +38,126 @@ description: >-
 - **Cloud agents get their own VM**, so the Grok Bot program can run on that machine (`23:43`–`23:49`).
 - **Auth is unfinished.** Identification, permission, authentication and authorization are named as open problems (`16:07`–`16:19`); what exists is per-Slack-channel permissions inherited from the user (`17:12`–`17:19`).
 - **The outer loop does the scaling:** each release spins up a Cursor project that fuzzes the build, opens a PR per bug and auto-merges (`16:06`–`16:52`, AI Engineer talk).
+- **If you just want to run one:** section 0 is the full setup path (install → sign in → first bot → first task → save a skill → make it a routine), with an acceptance check per step and a table of the seven pitfalls beginners hit. It is sourced from the official docs, not the talk.
+
+</details>
+
+## 零、新手配置：从零到"第一个 routine 跑起来"
+
+> 本节依据官方文档 `docs.grok.com/grok-bot/`（核对日 2026-12-14），链接都给了具体页面。产品 UI 与套餐会变，**以文档为准**；本节的价值是把散在十几页里的顺序串成一条可执行的路径。
+
+### 0.1 先确认三件事
+
+| 检查项 | 怎么确认 | 不满足会怎样 |
+| --- | --- | --- |
+| 套餐/席位 | Premium、Super、Ultra（The X Subscription）；或旧 Grok Build 付费个人/自助 Teams；或用 SuperGrok / SuperGrok Plus / Heavy / X Premium+ 关联；或用 Grok Business 席位 | 登录后没有 Grok Bot 入口，只能看套餐页 |
+| 隐私模式 | 团队在 **Team Settings** 里离开 **Privacy Mode (Legacy)** | 它**直接挡住整个 Grok Bot**——不是降级，是不可用 |
+| 客户端 | macOS（Apple silicon/Intel）、Windows（x64/Arm64）、Linux（x64/Arm64）；手机 iOS 18+ / Android 9+ | 装不上或登录后功能缺失 |
+
+团队用户从 dashboard 的 Grok Bot 页拿统一安装链接（**Download Grok Bot**），不要各自去官网下。
+
+### 0.2 六个步骤，每步都有验收标准
+
+**第 1 步：装客户端并登录。** 从 `x.ai/bot` 下载、打开、点 **Sign in** 在浏览器里完成。登录用的是 Grok Build 账号，没有独立密码；公司开了 SSO 就按 SSO 走。
+验收：应用里出现一个叫 **Grok Bot** 的会话。
+
+**第 2 步：认识"一个 bot 一个工作"。** 首次启动会自动建一个 bot。再建用侧栏顶部的 **+**（或 `Cmd/Ctrl+N`）；团队账号的 **+** 是菜单：**Create a Bot** 新建，**Browse Team Bots** 用同事共享的。
+验收：你能说出这个 bot 的**唯一职责**一句话。文档的判据很直接——"一个 bot 只干一件事，会比万能助手积累出更有用的上下文"。
+常见错：把所有杂事塞进第一个 bot，三周后它的 skill 与记忆互相冲突。
+
+**第 3 步：交第一个任务，并写清四件事。** 像对同事说话一样，但必须显式给出：
+
+1. **要什么回来**（格式、落点）；
+2. **用哪些源**（邮箱、日历、Slack、文档、某个仓库）；
+3. **边界**（不许发、不许改、不许花钱）；
+4. **什么时候先问你**（审批点）。
+
+要动手时它会弹一张 approval card 等你点；需要登录时按 **Vault → 密码管理器 → Secure Form** 的顺序取凭据；碰到 SSO/passkey 这种表单处理不了的情况，它会请你接管：**Open computer → Take control**，你做完再让它继续。
+验收：任务产出了一个你能直接用的结果，而且它**没有**擅自发送/发布。
+
+**第 4 步：把这次的流程固化成 skill。** 直接说"把刚才这套流程存成 skill，叫 XXX"，并点名六要素——这是文档给的 skill 规格：
+
+| 要素 | 写什么 |
+| --- | --- |
+| 何时用 | 触发场景，具体到来源与条件 |
+| 输入与权限 | 需要哪些账号、哪些数据 |
+| 步骤顺序 | 先做什么、再做什么 |
+| 怎么验证 | 结果对不对的判据 |
+| 返回什么 | 格式与落点 |
+| 什么需要审批 | 不可越过的线 |
+
+私有的 skill 是**所有 bot 共享的一个库**；找不到就检查 **Connect apps** 里当前 bot 是否启用了它。团队里可以 **Publish**，发布前必须写 description（同事和他们的 bot 靠它判断何时适用），之后还有 **Sync**（把后续修改同步到团队副本）和 **Unpublish**。
+验收：换一个 bot，用 `@` 能按名字调到这个 skill。
+
+**第 5 步：变成 routine。** 找"应该拥有这个日常工作的那个 bot"，说一句话就行，但要确认六项：**哪个 bot 拥有 / 计划与时区 / 输入源 / 期望结果 / 审批边界 / 源挂了怎么办**。
+时区取 **Settings → Bot → Timezone**；跨地区团队要显式选，别用 Auto-detect。
+验收：routine 详情里的 **When to run** 用自然语言复述出的计划，与你想要的一致。
+
+**第 6 步：先 Test，再打开。** **新建的 routine 不会立刻执行**，它等下一个时间点（8:05 建的"每天 8:00"要到明天 8:00）。要马上验证就点 **Test**（会显示 Running…）。
+验收：一次手动 run 的产物符合预期，且失败时会**报告失败**而不是拿旧数据糊过去（这一条要写进 routine 指令里）。
+
+### 0.3 触发方式：先选"什么时候"，再收窄
+
+不用从列表里挑类型——说清"什么事件应该启动它"，bot 自己选，然后你在 **When to run** 里核对。
+
+| 触发 | 什么时候启动 | 能怎么收窄 |
+| --- | --- | --- |
+| Schedule | 到点 | 不能收窄 |
+| Slack | 被 @、出现关键词、有人加 emoji、任意消息 | 频道、发送者、文本、emoji |
+| GitHub | PR 打开/更新/合并/关闭、review、评论、issue 指派、CI 通过或失败 | 仓库、单个 PR、指定用户、分支 |
+| Teams | 有消息 | 团队、频道、文本 |
+| Linear | issue 创建/状态变化、cycle 结束 | 团队、项目、标题、状态、cycle、负责人 |
+| Sentry / PagerDuty | issue / incident 状态变化 | 项目、服务、标题、状态 |
+| Bot 邮箱 / Gmail | 收到符合条件的新邮件 | 发件人（可整域）、主题、回复、附件、认证状态 |
+| Webhook | 外部服务向 routine 的 URL 发请求 | 请求 body 与 headers |
+| Watch an app | 巡检发现你关心的变化（新条目、值变化、状态变化） | 各项字段 |
+
+**硬限制**（超了会失败，不会重试）：
+
+| 限制 | 值 |
+| --- | --- |
+| 每个 bot 的 routine 数 | 50 |
+| 每个 routine 的 trigger 数 | 8 |
+| 两次计划执行的最小间隔 | 5 分钟 |
+| 全部 routine 合计每小时执行 | 300 |
+| 单个 routine 每小时执行 | 200 |
+| 每个 routine 保留的运行记录 | 20 |
+| 一个 routine 监控的 app/网页数 | 3 |
+
+### 0.4 团队管理员还要配三件（个人用户可跳过）
+
+1. **网络与登录**：TLS 检查型代理要放行并豁免 `*.cursor.sh`、`*.cursorvm.com`、`*.*.cursorvm.com`；强制 SSO；用 SCIM 预置成员（离职即失权，但数据删除是另一件事）。文档给的是**十步顺序**，第一步就是"任何人装应用之前先做网络与登录"。
+2. **bot 的电脑**：每个成员一台托管电脑，所有 bot 都在上面干活。管理员可以 **Recreate**（换新镜像、旧机保留到新机就绪、正在跑的回合会在安全点暂停再恢复）、**Terminate**（删当前机，下次消息在同一块持久盘上重建）、**Delete VMs and Data**（连持久盘一起删，不可撤销，单次最多 1000 人）。
+3. **安全基线**：审批与 auto-review 设为强制、限制 bot 能把数据发到哪、关掉不用的连接器、开监控、设数据保留期。文档明确说这些是"不依赖模型自觉"的那部分限制。
+
+### 0.5 新手最常踩的七个坑
+
+| 症状 | 原因 | 处理 |
+| --- | --- | --- |
+| 建完 routine 没动静 | 新 routine 等下一个计划点，不立即运行 | 用 **Test** 手动跑一次 |
+| 到点没跑，或早/晚 8 小时 | 时区不对 | **Settings → Bot → Timezone** 显式选，别依赖 Auto-detect |
+| Slack 触发从不生效 | Grok Build app 没被邀请进频道；或触发只认"新事件" | 把 app 邀进频道；历史消息不会补跑 |
+| Gmail / 监控类触发加不上 | 这类触发必须是该 routine 的**唯一**触发 | 拆成两个 routine |
+| 频繁 `Automation run rate limit exceeded` | 触发太宽（比如整个繁忙频道） | 收窄到频道+关键词；限流不重试，需要手动重跑 |
+| 登录后整个产品不可用 | 团队还在 **Privacy Mode (Legacy)** | 管理员在 Team Settings 切换 |
+| 全员装完连不上 | 代理没放行/没豁免 TLS 检查域名 | 先做网络放行，再发安装链接 |
+
+<details markdown="1">
+<summary>English · Setup path for a first-time user</summary>
+
+Section 0 is sourced from the official docs (`docs.grok.com/grok-bot/`, checked 2026-12-14), not from the talk. The order matters more than any single setting:
+
+1. **Prerequisites:** a plan that includes Grok Bot, a team that has left Privacy Mode (Legacy) — it blocks the product outright — and a supported client. Teams should install from the dashboard link, not the public site.
+2. **Install and sign in** with the Grok Build account (SSO applies).
+3. **One bot, one job.** The first bot is created automatically; new ones come from `+` / `Cmd/Ctrl+N`. A single-purpose bot accumulates better context than a catch-all.
+4. **Hand it a task with four things stated:** what you want back, which sources, the boundaries, and when to check with you. Actions raise an approval card; logins go through Vault → password manager → Secure Form; SSO/passkey steps hand you the computer (`Open computer` → `Take control`).
+5. **Save the process as a skill** with the documented six parts (when to use, inputs and access, sequence, validation, what to return, what needs approval). Private skills are one library shared by all your bots; team publishing requires a description and supports Sync/Unpublish.
+6. **Make it a routine** by naming the owning bot, schedule and timezone, input source, expected result, approval boundary, and what to do when a source is missing. New routines do **not** run at creation — use `Test`.
+7. **Triggers:** describe the event in words; the bot picks the trigger and you verify it under `When to run`. Limits: 50 routines per bot, 8 triggers per routine, 5 minutes between scheduled runs, 300/200 runs per hour, 20 run records, 3 watched apps.
+
+Team admins have three extra jobs: network/sign-in (proxy allowlist, SSO, SCIM) before anyone installs; managing bot computers (Recreate / Terminate / Delete VMs and Data); and a security baseline (mandatory approvals and auto-review, egress limits, monitoring, retention).
+
+The pitfall table covers the seven failures beginners hit most: routines that "don't run" (they wait for the next slot — use `Test`), timezone drift, Slack triggers without the app in the channel, Gmail/watch triggers mixed with others (they must be alone), rate limits from over-broad triggers, Legacy Privacy Mode, and proxies that were never allowlisted.
 
 </details>
 
@@ -193,3 +317,21 @@ The differences are dates and scopes, not contradictions. Cite one with its time
 3. **Talks and interviews use different scopes.** Quote with venue and timestamp; don't do arithmetic across them.
 
 </details>
+
+## 参考
+
+**官方文档**（本节配置流程的依据，核对日 2026-12-14）：
+
+- [Get started](https://docs.grok.com/grok-bot/get-started) — 安装、登录、第一个 bot、第一个任务、第一个 routine
+- [Skills and routines](https://docs.grok.com/grok-bot/skills-routines-and-automations) — skill 的六要素、routine 的六项确认、Test 与限额
+- [Routine triggers](https://docs.grok.com/grok-bot/routine-triggers) — 触发类型、收窄维度、硬限制
+- [Identity and access](https://docs.grok.com/grok-bot/identity-and-access) / [Recommended configuration](https://docs.grok.com/grok-bot/security/recommended-configuration) — 团队侧的 SSO、SCIM 与十步安全基线
+- [Manage Grok Bot computers](https://docs.grok.com/grok-bot/computers) — Recreate / Terminate / 删除数据
+- [Troubleshooting](https://docs.grok.com/grok-bot/troubleshooting) — 上面七个坑的官方版本
+
+**演讲**（机制部分的依据）：
+
+- [The Rise Of AI Coworkers](https://www.youtube.com/watch?v=y1-9yeYLJUo)，Y Combinator，2026-11-14，1:00:06
+- [All Code Is Slop (Except Mine)](https://www.youtube.com/watch?v=O_zcc6Xl12g)，AI Engineer，2026-11-14，17:31（[全文转写](https://ai.engineer/talks/O_zcc6Xl12g-all-code-is-slop-except-mine)）
+
+站内相关：[把 slop 变成金子](/posts/lauren-tan-slop-into-gold/)（验证优先的工程侧）、[Hotwire 里的模态框与轮询](/posts/hotwire-modal-and-image-polling/)（如果 bot 要操作你的后台，界面状态是另一侧要管的事）。
