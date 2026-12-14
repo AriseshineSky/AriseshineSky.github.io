@@ -25,7 +25,9 @@ group: systems
 3. C：调度器与 IO 协程化 —— epoll + run queue + timeout 堆，对照 libco 的 `co_hook_sys_call` 与 NtyCo
 4. Python：从生成器到 `async/await` —— 帧对象、`f_lasti`、`yield from` 委托、手写 200 行事件循环
 5. Python：asyncio 内核与生产化 —— Task/Future 生命周期、selector、背压、`run_in_executor` 的边界
-6. Ruby：Fiber 与 VM 栈 —— `resume/yield/transfer`、栈增长、与 continuation 的关系
+6. [Ruby Fiber 的 C 层解剖：cont.c 里的栈、状态机与线程边界](/posts/ruby-fiber-c-internals/) ——
+   `rb_fiber_t` 的字段、栈池与守卫页、`coroutine_transfer` 的四十行、resume 图的三个不变量；
+   与 Thread 的六项 C 层对照（创建 1.4 µs vs 28 µs、切换 95 ns vs 3.1 µs、12 KiB vs 20 KiB）
 7. Ruby：Scheduler 与 async/falcon —— 钩子覆盖面、`io_wait` 实现、C 扩展盲区
 8. 三语言对照与选型 —— 8 组基准 + 生产事故清单 + 决策树
 

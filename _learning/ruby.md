@@ -26,6 +26,9 @@ permalink 都以该 tag 为准，所以上游改动不会让链接指错位置�
 
 - [CRuby GC 源码研究](/learning/ruby-gc/) — RVALUE 与 size pool、GC 触发线、写屏障与分代
 - [CRuby 源码笔记](/learning/cruby/) — Ruby::Box 的进程内命名空间隔离
+- [协程实现研究](/learning/coroutine/) — 其中[Ruby Fiber 的 C 层解剖](/posts/ruby-fiber-c-internals/)
+  用 4.1.0dev（`e83592ba14`）拆 `cont.c`：栈池与守卫页、`coroutine_transfer`、resume 图的三条不变量，
+  以及 Fiber 与 Thread 的六项 C 层对照（创建 1.4 µs vs 28 µs、切换 95 ns vs 3.1 µs）
 
 ## 分章笔记（重写中）
 

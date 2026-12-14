@@ -386,7 +386,7 @@ $ strace -c -e trace=rt_sigprocmask ./c_switch     # 只为了看那一行 20000
 | 03 | C：调度器与 IO 协程化 | epoll + run queue + timeout 堆；对照 libco 的 `co_hook_sys_call` 与 NtyCo 的 200 行实现 |
 | 04 | Python：从生成器到 `async/await` | 帧对象、`f_lasti`、`yield from` 委托、手写一个 200 行事件循环 |
 | 05 | Python：asyncio 内核与生产化 | Task/Future 生命周期、selector、背压与 `run_in_executor` 的边界 |
-| 06 | Ruby：Fiber 与 VM 栈 | `resume/yield/transfer`、栈增长、与 continuation 的历史关系 |
+| 06 | [Ruby：Fiber 的 C 层解剖](/posts/ruby-fiber-c-internals/) | `cont.c` 的栈池/守卫页/状态机、`coroutine_transfer`、Fiber 与 Thread 的六项对照 |
 | 07 | Ruby：Scheduler 与 async/falcon | 钩子覆盖面、`io_wait` 的实现、C 扩展盲区 |
 | 08 | 三语言对照与选型 | 8 组基准 + 事故清单 + 决策树 |
 
