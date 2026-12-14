@@ -82,7 +82,7 @@ Notifications、CurrentAttributes、Cache、MessageVerifier、TimeZone 这些独
    加一个 period。`TravelHelpers#travel_to` 用 SimpleStubs 给 `Time.now`、`Time.new`、`Date.today`、
    `DateTime.now` 打补丁，并先把目标时间 `getlocal` 到系统时区再 stub。
    入口 `activesupport/lib/active_support/core_ext/time/zones.rb:14`、`activesupport/lib/active_support/values/time_zone.rb:310`、
-   `activesupport/lib/active_support/time_with_zone.rb:51`、`activesupport/lib/active_support/testing/time_helpers.rb:133` (待写)
+   `activesupport/lib/active_support/time_with_zone.rb:51`、`activesupport/lib/active_support/testing/time_helpers.rb:133` （[已发布：时间与时区](/posts/activesupport-time-zones/)）
 8. **core_ext 里最值得读的几个** —— `Module#delegate` 只是薄壳，真正生成代码的是
    `ActiveSupport::Delegation.generate`（`def delegate` 把 `caller_locations(1, 1).first` 传进去用于报错定位）；
    `Object#blank?` 就是 `respond_to?(:empty?) ? !!empty? : false`，再由 String/Numeric/NilClass/FalseClass
@@ -90,7 +90,7 @@ Notifications、CurrentAttributes、Cache、MessageVerifier、TimeZone 这些独
    `<<`、`add`、`debug` 这些 `LOGGER_METHODS` 由 `class_eval` 生成后走 `dispatch` 逐个转发，其余靠
    `method_missing`；`dispatch` 让 block 只在第一个 logger 上执行一次，后续 logger 复用返回值。
    入口 `activesupport/lib/active_support/core_ext/module/delegation.rb:160`、`activesupport/lib/active_support/core_ext/object/blank.rb:18`、
-   `activesupport/lib/active_support/inflector/methods.rb:33`、`activesupport/lib/active_support/broadcast_logger.rb:92` (待写)
+   `activesupport/lib/active_support/inflector/methods.rb:33`、`activesupport/lib/active_support/broadcast_logger.rb:92` （[已发布：core_ext 精选](/posts/activesupport-core-ext/)）
 
 标 (待写) 的章节是已规划、正文尚未发布的篇目，这里只给入口，不给文章链接。
 
