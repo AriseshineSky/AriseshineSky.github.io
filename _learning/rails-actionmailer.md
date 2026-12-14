@@ -87,7 +87,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    三个投递方法的差别小到只有一行：`deliver_now` 用 `message.deliver`，`deliver_now!` 用 `message.deliver!`
    （后者绕过 `perform_deliveries` 与 `raise_delivery_errors`），而 `deliver_later` 根本不投递，只把参数塞进 job。
    三者都包在 `processed_mailer.handle_exceptions` 与 `run_callbacks(:deliver)` 里，
-   所以 `before_deliver` 对同步投递生效，但**不会**在入队时跑——它在 job 真正执行时才跑。(待写)
+   所以 `before_deliver` 对同步投递生效，但**不会**在入队时跑——它在 job 真正执行时才跑。（[已发布：Action Mailer 的一条邮件](/posts/actionmailer-delivery-pipeline/)）
    - `actionmailer/lib/action_mailer/base.rb:624` — `method_missing`：`action_methods.include?` 就返回 `MessageDelivery`
    - `actionmailer/lib/action_mailer/message_delivery.rb:51` — `class MessageDelivery < Delegator`
    - `actionmailer/lib/action_mailer/message_delivery.rb:168` — `processed_mailer`：`new.tap { |m| m.process @action, *@args }`

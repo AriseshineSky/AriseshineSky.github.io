@@ -45,7 +45,7 @@ Ruby 3.3.8）。与 Active Record 不同，Active Storage 的模型与控制器�
    `VariantRecord` 只在 `ActiveStorage.track_variants` 打开时才有意义：它用 `variation_digest` 记住"这个 blob 的这组变换处理过了"，
    自己再 `has_one_attached :image`——变体的产物又是一个普通 blob，于是三张表自洽地闭合成一张图。
    `service_name` 的两级来源也在这里：`class_attribute :services` 是全局注册表（由 `Service::Registry` 填），
-   `after_initialize` 在没赋值时兜底成类级默认 service，per-attachment 的 `service:` 选项则经由反射写进 `service_name`。(待写)
+   `after_initialize` 在没赋值时兜底成类级默认 service，per-attachment 的 `service:` 选项则经由反射写进 `service_name`。（[已发布：Active Storage 的三张表与直传](/posts/activestorage-blob-attachment-variant/)）
    - `activestorage/app/models/active_storage/blob.rb:22` — `class ActiveStorage::Blob < ActiveStorage::Record`，`has_secure_token :key, length: 28`
    - `activestorage/app/models/active_storage/blob.rb:60` — `validates :service_name, presence: true`（`composed` 时豁免 checksum 校验）
    - `activestorage/app/models/active_storage/attachment.rb:25` — `belongs_to :record, polymorphic: true, touch: ActiveStorage.touch_attachment_records`

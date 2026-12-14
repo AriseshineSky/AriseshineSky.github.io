@@ -18,7 +18,7 @@ railties 是 Rails 自己的启动器。它不实现 ORM、不实现 HTTP，只�
 
 ## 分章
 
-1. **`bin/rails` 到 `config/application.rb`** — binstub 第一行把 `APP_PATH` 算成 `config/application`，`rails/cli.rb` 先试 `AppLoader.exec_app`（把自己 `exec` 成应用目录里真正的 binstub），转交不了才进 `Rails::Command` 按 `*_command.rb` 命名约定在 `$LOAD_PATH` 里 `require` 命令类，`find_by_namespace` 命中就 `perform`，命不中就整条命令落到 rake 上。这一段是所有命令的公共入口，也是唯一能解释"为什么在子目录里也能跑 `rails s`"的地方。(待写)
+1. **`bin/rails` 到 `config/application.rb`** — binstub 第一行把 `APP_PATH` 算成 `config/application`，`rails/cli.rb` 先试 `AppLoader.exec_app`（把自己 `exec` 成应用目录里真正的 binstub），转交不了才进 `Rails::Command` 按 `*_command.rb` 命名约定在 `$LOAD_PATH` 里 `require` 命令类，`find_by_namespace` 命中就 `perform`，命不中就整条命令落到 rake 上。这一段是所有命令的公共入口，也是唯一能解释"为什么在子目录里也能跑 `rails s`"的地方。（[已发布：bin/rails 做了什么](/posts/railties-bin-rails-command/)）
    源码入口：`railties/lib/rails/generators/rails/app/templates/bin/rails.tt:1`、`railties/lib/rails/cli.rb:7`、`railties/lib/rails/app_loader.rb:53`、`railties/lib/rails/command.rb:61`
 
 2. **`Rails::Application#initialize!` 与 initializer 系统** — `initialize!` 只做四件事：拒绝重复初始化、`run_initializers(group, self)`、置 `@initialized`、返回 self；而 initializer 全集是 `Bootstrap` + 每个 railtie 自己的 + `Finisher` 三段拼起来的，`run_initializers` 用 TSort 拓扑排序遍历，`before:` / `after:` 只是往 `Collection` 的边表里各加一条边。两个坑：`@ran` 让 initializer 在一个进程里只跑一次（第一次 `initialize!(:_)` 就定格，之后再 `initialize!` 只是把 `@initialized` 置真），`group: :all` 的 initializer 在任何 group 下都会命中。（[已发布：Rails 怎么启动](/posts/rails-boot-initializers/)）
