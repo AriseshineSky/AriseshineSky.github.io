@@ -74,7 +74,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    所以"改一个字段发一条 UPDATE"不是优化，是默认行为。事务侧，`within_new_transaction` 是唯一入口：
    `begin_transaction` → yield → `commit_transaction`，异常则 `rollback_transaction` + `after_failure_actions`；
    嵌套事务是 `SavepointTransaction`，而且**懒**——直到 `materialize!` 才真的 `create_savepoint`。
-   `after_commit` 不在 `save` 里跑，它挂在事务对象的 `commit_records` 上，由 `committed!` 调 `_run_commit_callbacks`。（事务与回调一节已完成：[事务与回调](/posts/activerecord-transactions-callbacks/)；`save` 链与 SQL 计数仍待写）
+   `after_commit` 不在 `save` 里跑，它挂在事务对象的 `commit_records` 上，由 `committed!` 调 `_run_commit_callbacks`。（[已发布：save 到底发了几条 SQL](/posts/activerecord-save-and-sql-count/)、[事务与回调](/posts/activerecord-transactions-callbacks/)）
    - `activerecord/lib/active_record/persistence.rb:390` — `Persistence#save`：只剩 `create_or_update` + `rescue RecordInvalid`（真正的分层在 `transactions.rb` / `validations.rb` 的 `save`）
    - `activerecord/lib/active_record/persistence.rb:922` — `create_or_update`：`new_record? ? _create_record : _update_record`
    - `activerecord/lib/active_record/connection_adapters/abstract/transaction.rb:643` — `within_new_transaction`：begin / yield / commit / rollback
