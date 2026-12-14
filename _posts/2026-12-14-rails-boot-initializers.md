@@ -6,7 +6,8 @@ tags: [rails, railties, boot, initializers, tsort, zeitwerk, middleware]
 description: >-
   bin/rails server 背后没有魔法，只有一条被 tsort 排过序的 initializer 链表：Bootstrap 一段、每个 railtie 一段、
   Finisher 一段。initialize! 只做四件事，@ran 让整条链在一个进程里只跑一次，group: :all 让它无视分组。
-  本文对着 railties 8.1.3 的行号拆开这套机制，并给出三条自检命令。
+  本文对着 railties 8.1.3 的行号拆开这套机制，说清 @initialized 到底防住哪一类重复启动
+  （多进程、fork、并发线程、半截 boot 都不在它管辖内），并给出四条自检命令。
 ---
 
 > 素材：`railties` 8.1.3（本机 gem），模型层那两篇在 [Active Record 省掉了什么](/posts/rails-active-record-missing-patterns/)。
@@ -24,6 +25,8 @@ description: >-
 - **`@ran` 让 initializer 在一个进程里只跑一次**：第一次 `initialize!` 之后，任何 group 都不会再执行；再调只是把 `@initialized` 置真。
 - `group: :all` 的 initializer 在**任何** group 下都会命中——`load_active_support`、`set_eager_load`、`bootstrap_hook` 都是这一类。
 - initializer 的名字是**跨 gem 的插槽**，不是本地顺序：`setup_once_autoloader` 就是 `after: :set_eager_load_paths, before: :bootstrap_hook`。
+- **`@initialized` 只防"同一个实例、同一个进程、第二次调用"**：多进程（cluster / Sidekiq / runner）、同进程第二个 Application 实例、并发线程、以及 `@ran` 置位前的半截 boot，它一个都挡不住。
+- **拼错的 `before:`/`after:` 不会报错**，那条边被静默丢弃——"顺序莫名其妙"通常就是这么来的。
 
 <details markdown="1">
 <summary>English</summary>
@@ -36,6 +39,8 @@ description: >-
 - **`@ran` makes initializers run once per process**; a later `initialize!` with any group does nothing but set `@initialized`.
 - `group: :all` matches **every** group — that's how `load_active_support`, `set_eager_load` and `bootstrap_hook` behave.
 - Initializer names are **cross-gem slots**, not local order: `setup_once_autoloader` is `after: :set_eager_load_paths, before: :bootstrap_hook`.
+- **`@initialized` only guards a second call on the same instance in the same process**: extra processes (cluster, Sidekiq, runner), a second Application instance, concurrent threads, and a half-finished boot before `@ran` is set are all outside its reach.
+- **A misspelled `before:`/`after:` does not raise** — the edge is dropped silently, which is where "the order makes no sense" usually comes from.
 
 </details>
 
@@ -113,10 +118,31 @@ def tsort_each_child(initializer, &block)
 
 源码：`railties/lib/rails/initializable.rb:63-68`。
 
+还有一条默认边，文档里几乎不提：**声明时不给 `before:`，DSL 会自动补一条 `after: <同一个 railtie 里上一条>`**。
+
+```ruby
+# railties/lib/rails/initializable.rb:130-136
+def initializer(name, opts = {}, &blk)
+  raise ArgumentError, "A block must be passed when defining an initializer" unless blk
+  opts[:after] ||= initializers.last&.name unless initializers.has?(opts[:before])
+  initializers << Initializer.new(
+    name, nil, before: opts[:before], after: opts[:after], group: opts[:group], &blk
+  )
+end
+```
+
+源码：`railties/lib/rails/initializable.rb:130-136`。
+
+所以"默认按声明顺序跑"是真的，只是它由一条边实现，而不是数组下标：
+
+- 默认边的另一端是**同一个 railtie 内**的上一条，不是全局上一条；跨段顺序来自拼接（`Bootstrap` → 各 railtie → `Finisher`）之后 tsort 的遍历起点；
+- 显式 `before:` / `after:` 只覆盖这一条默认边，别的边不受影响；
+- 因此"写在后面却先跑"只会发生在你显式给了边的时候。
+
 这就是为什么：
 
-- 顺序**不能**靠"我写在别人的后面"决定——写在后面但依赖倒置，tsort 照样把它排前面；
-- 引用了不存在的名字会得到 `TSort::Cyclic` 或找不到节点的错误，而不是静默跳过；
+- 顺序不能靠"我写在别人的后面"来**保证**——补一句 `before: :bootstrap_hook`，声明位置就不再决定位置；
+- 引用了不存在的名字**不会**报错：`@resolve` 是 `Hash.new { Set.new }`（`railties/lib/rails/initializable.rb:44-45`），查不到就是空集，边被静默丢弃；只有成环才抛 `TSort::Cyclic`。这是"顺序莫名其妙"最常见的来源，第六节第 4 条命令专门查它；
 - `group` 只过滤"跑不跑"，**不影响排序**——所有 initializer 都参与建图，只是执行时按 group 过滤。
 
 <details markdown="1">
@@ -124,7 +150,9 @@ def tsort_each_child(initializer, &block)
 
 `run_initializers` returns early when `@ran` is defined, then walks `initializers.tsort_each` and runs only those whose `belongs_to?(group)` is true. `Collection` includes Ruby's `TSort`, and `before:`/`after:` merely add an edge (`tsort_each_child` walks `@order[name]` and resolves each name).
 
-Consequences: declaring an initializer later in the file does **not** make it run later; a missing name produces a cyclic/missing-node error rather than silence; and `group` filters execution only — every initializer participates in the graph regardless of group.
+There is also an implicit edge nobody documents: `initializer` fills in `after: <previous name in the same railtie>` when no `before:` is given, so declaration order is a real edge rather than a convention.
+
+Consequences: explicit `before:`/`after:` override that default edge — that is the only way a later declaration can run earlier; a missing name is **dropped silently**, because `@resolve` is a `Hash.new { Set.new }`, so the edge resolves to nothing and only an actual cycle raises `TSort::Cyclic`; and `group` filters execution only — every initializer participates in the graph regardless of group.
 
 </details>
 
@@ -184,7 +212,7 @@ The clearest cross-gem slot is `setup_once_autoloader`, declared with both `afte
 
 </details>
 
-## 六、三条自检命令
+## 六、四条自检命令
 
 ```bash
 # 1. 整条链的名字（按执行顺序）
@@ -195,14 +223,81 @@ bin/rails runner 'Rails.application.initializers.tsort_each { |i| puts i.name if
 
 # 3. 谁依赖谁（某个名字的边）
 bin/rails runner 'i = Rails.application.initializers.find { |x| x.name == :setup_once_autoloader }; p i.before, i.after'
+
+# 4. 找悬挂边：拼错的 before/after 不报错，只会静默失效
+bin/rails runner 'c = Rails.application.initializers; c.tsort_each { |i| [i.before, i.after].compact.each { |d| puts "#{i.name} -> #{d} (missing)" unless c.has?(d) } }'
 ```
 
-第 1 条能跑通，说明你理解了 tsort；能解释第 1 条的输出里为什么 `:load_environment_hook` 排在很前面，说明你理解了 `group: :all` 与边的关系。
+第 1 条能跑通，说明你理解了 tsort；能解释第 1 条的输出里为什么 `:load_environment_hook` 排在很前面，说明你理解了 `group: :all` 与边的关系。第 4 条输出为空，说明没有拼错名字的边——`has?` 只查名字表（`railties/lib/rails/initializable.rb:95-97`），不会因为默认 proc 而误报。
 
 <details markdown="1">
 <summary>English</summary>
 
 Three checks: list the chain in execution order via `tsort_each`; filter by group with `belongs_to?`; and print a single initializer's `before`/`after` edges. If the first one runs, you understand the tsort; if you can explain why `:load_environment_hook` lands early, you understand how `group: :all` interacts with the edges.
+
+</details>
+
+## 七、@initialized 到底防住了哪一类"重复启动"
+
+答案很短：**同一个 Application 实例、同一个进程、第二次调用**。这三条边界代码里没有一行去强制，只能靠约定守住。
+
+```ruby
+# railties/lib/rails/application.rb:107-109
+def initialize(initial_variable_values = {}, &block)
+  super()
+  @initialized       = false
+```
+
+```ruby
+# railties/lib/rails/application.rb:131-134
+def initialized?
+  @initialized
+end
+```
+
+源码：`railties/lib/rails/application.rb:107-109`、`railties/lib/rails/application.rb:131-134`。`application.rb` 与 `initializable.rb` 里**没有一把锁**（`grep -c Mutex` 都是 0），所以并发也不在它的能力范围内；`Rails.application=` 只是一个 `attr_writer`（`railties/lib/rails.rb:42`），换个实例就换了一个 `@initialized`。
+
+| 重复启动的形态 | 挡住？ | 机制 | 正确做法 |
+| --- | --- | --- | --- |
+| 同进程第二次 `Rails.application.initialize!` | 是 | `railties/lib/rails/application.rb:441` 抛 `RuntimeError`（消息是字符串，没有专门的异常类） | 只留一个 boot 入口，例如 `config/environment.rb` |
+| 换 group 再调一次 | 是 | `@initialized` 与 group 无关 | 分组只在第一次调用时有意义 |
+| 先 `initialize!(:custom)` 再 `initialize!` | 是，但更糟 | 第一次就置了 `@ran` 与 `@initialized`，默认链**永远不会跑** | 不要用非默认 group 做"部分 boot" |
+| 同进程第二个 Application 实例 | 否 | `@initialized` 是实例变量（`:109`），新实例从 `false` 开始 | 一个进程一个 Application；要重来就换进程 |
+| 多进程：cluster 不开 preload、Sidekiq、`rails runner` 循环、并行测试 | 否 | 每个进程各有一份 `@initialized`，各跑一遍 | 把"每进程一次"当契约 |
+| Puma `preload_app!` + fork | 否（这是想要的） | 子进程继承 `@ran = true`，initializer 不重跑；连接/线程/文件句柄也不会重建 | `on_worker_boot` 里重建连接 |
+| Spring 之类的 preloader | 否 | 父进程 boot 一次，命令在 fork 里跑；改代码换的是 preloader 进程 | 同上：别把进程状态放在 fork 之前 |
+| 两个线程同时 `initialize!` | 否 | 检查与置位之间没有锁（TOCTOU） | 在起线程之前 boot |
+| initializer 中途抛异常后重试 | 否，而且会重复副作用 | `@ran = true` 在循环**之后**（`railties/lib/rails/initializable.rb:100-106`），`@initialized` 也在 `run_initializers` 返回之后（`railties/lib/rails/application.rb:443`） | initializer 要幂等；副作用挪到 `after_initialize` 之后 |
+| 同名 initializer 注册两次（gem 被两条 load path 各 require 一次） | 否 | 名字只用来连边：`@resolve[name]` 是可容纳多个对象的 Set（`railties/lib/rails/initializable.rb:73-79`），tsort 按对象遍历 | 名字加前缀；用第六节第 1 条命令数一遍 |
+| 绕过 `initialize!` 直接调 `run_initializers` | 部分 | 第一次会真跑并置 `@ran`；之后 `initialize!` 只把 `@initialized` 置真，什么也不跑 | 别直接调（`# :nodoc:`） |
+| 开发期 `reload!` | 无关 | 只重跑 `to_prepare` 回调（`railties/lib/rails/application/finisher.rb:72-74`），initializer 不重跑 | `to_prepare` 块必须幂等 |
+| `require` 同一个文件两次 | 无关 | Ruby 的 require 锁，与 `@initialized` 无关 | — |
+
+两个由代码位置决定的结论：
+
+1. **`@ran` 置位在循环之后**。跑到一半炸了不会被记住，下次从头再来，前面已经产生副作用的 initializer 会执行第二遍——这是唯一真正危险的重试路径，也是"initializer 要幂等"的硬理由。
+2. **`@initialized` 只拦"调用"，不拦"执行"**。第二次什么也没做，真正的原因是 `run_initializers` 第一行的 `@ran`（`railties/lib/rails/initializable.rb:100-106`）；`@initialized` 的作用只是把"静默无操作"升级成"直接报错"。
+
+顺带说清 `after_initialize` 的归属：它不是 initializer，而是 lazy load hook——`config.after_initialize` 注册到 `ActiveSupport.on_load(:after_initialize)`（`railties/lib/rails/railtie/configuration.rb:70-72`），由 `finisher_hook` 触发一次（`railties/lib/rails/application/finisher.rb:92-94`）。
+
+```ruby
+Rails.application.initialized?                          # => true
+Rails.application.instance_variable_get(:@ran)          # => true
+Rails.application.initialize!                           # RuntimeError: Application has been already initialized.
+```
+
+<details markdown="1">
+<summary>English · What the guard actually covers</summary>
+
+Its scope is one instance, one process, one call site. `@initialized` is a plain ivar set in `initialize` and read by `initialized?`; there is no mutex anywhere in `application.rb` or `initializable.rb`, and `Rails.application=` is just an `attr_writer`, so swapping the instance also swaps the flag.
+
+It raises (a bare string, hence `RuntimeError`) on a second `initialize!` on the same instance — including with a different group, and including the pathological case where the first call used a custom group, which permanently marks the app initialized and @ran while the default chain never ran.
+
+It cannot see: other processes (cluster without preload, Sidekiq, `rails runner`, parallel tests); forked children under `preload_app!` (they inherit `@ran`, so initializers do *not* re-run, but neither do connections or threads); a second Application instance; two threads racing the check; duplicate registrations of the same initializer name (names order the graph, they do not dedupe it); or a boot that fails halfway, because `@ran = true` runs *after* the loop and `@initialized` after that, so a retry replays every initializer that already produced side effects.
+
+Two consequences follow from those line positions: a half-finished boot is not remembered, which is the only genuinely dangerous retry path; and `@ran`, not `@initialized`, is what makes a second call a no-op — `@initialized` only turns silence into an exception.
+
+Also worth locating: `config.after_initialize` is not an initializer but a lazy load hook registered on `:after_initialize` and fired once by `finisher_hook`.
 
 </details>
 
@@ -215,6 +310,10 @@ Three checks: list the chain in execution order via `tsort_each`; filter by grou
 | 第二次 `initialize!` 没反应 | `@ran` 已设置 | 换进程；测试里别指望重跑 |
 | 想在所有 group 都跑 | 需要 `group: :all` | 注意它会跳过 group 过滤，容易在测试里意外执行 |
 | 升级 Rails 后行号全错 | 行号随版本漂 | 重跑 `tools/source_index.py --ref <新 tag>` |
+| 报错 `Application has been already initialized.` | 同进程第二次调用 `initialize!`（`environment.rb` 被 `load` 两次、test helper 又调一次） | 只留一个 boot 入口；测试里只 `require "rails_helper"` |
+| 启动失败后重试，副作用出现两次 | `@ran` 在循环之后才置位，半截 boot 不被记住 | initializer 写成幂等；副作用挪到 `after_initialize` 之后 |
+| cluster 下每个 worker 都跑一遍 initializer | `@initialized` 是进程内状态，看不到 fork 出来的子进程 | 把"每进程一次"当契约，连接/线程在 `on_worker_boot` 重建 |
+| 写了 `after: :拼错的名字`，顺序没变也不报错 | 未知名字的边被静默丢弃 | 用第六节第 4 条命令找悬挂边 |
 
 <details markdown="1">
 <summary>English</summary>
@@ -226,6 +325,10 @@ Three checks: list the chain in execution order via `tsort_each`; filter by grou
 | A second `initialize!` does nothing | `@ran` is already set | New process; don't expect re-runs in tests |
 | It must run for every group | Needs `group: :all` | Remember it bypasses group filtering, which can surprise tests |
 | Line numbers broke after a Rails upgrade | Line numbers drift | Re-run `tools/source_index.py --ref <new tag>` |
+| Raises `Application has been already initialized.` | A second `initialize!` in the same process (`environment.rb` loaded twice, a test helper calling it again) | Keep one boot entry point; tests just `require "rails_helper"` |
+| A failed boot retried twice runs side effects twice | `@ran` is set after the loop, so a half-finished boot is not remembered | Make initializers idempotent; move side effects after `after_initialize` |
+| Every cluster worker runs the initializers | `@initialized` is per-process state and cannot see forked children | Treat "once per process" as the contract; reconnect in `on_worker_boot` |
+| `after: :typo` changes nothing and raises nothing | Unknown names are dropped silently | Use self-check 4 to find dangling edges |
 
 </details>
 
@@ -239,15 +342,28 @@ Three checks: list the chain in execution order via `tsort_each`; filter by grou
 
 ## 源码索引
 
-对照版本：[`rails/rails@v8.1.3`](https://github.com/rails/rails/tree/v8.1.3)（rails 8.1.3）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+对照版本：[`rails/rails@v8.1.3`](https://github.com/rails/rails/tree/v8.1.3)。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
+| `railties/lib/rails/application.rb` | L107-L109 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/application.rb#L107-L109) |
+| `railties/lib/rails/application.rb` | L131-L134 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/application.rb#L131-L134) |
 | `railties/lib/rails/application.rb` | L440-L445 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/application.rb#L440-L445) |
+| `railties/lib/rails/application.rb` | L441 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/application.rb#L441) |
+| `railties/lib/rails/application.rb` | L443 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/application.rb#L443) |
 | `railties/lib/rails/application.rb` | L447-L451 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/application.rb#L447-L451) |
+| `railties/lib/rails/initializable.rb` | L44-L45 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/initializable.rb#L44-L45) |
 | `railties/lib/rails/initializable.rb` | L63-L68 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/initializable.rb#L63-L68) |
+| `railties/lib/rails/initializable.rb` | L73-L79 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/initializable.rb#L73-L79) |
+| `railties/lib/rails/initializable.rb` | L95-L97 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/initializable.rb#L95-L97) |
 | `railties/lib/rails/initializable.rb` | L100-L104 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/initializable.rb#L100-L104) |
+| `railties/lib/rails/initializable.rb` | L100-L106 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/initializable.rb#L100-L106) |
+| `railties/lib/rails/initializable.rb` | L130-L136 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/initializable.rb#L130-L136) |
 | `railties/lib/rails/application/bootstrap.rb` | L13-L19 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/application/bootstrap.rb#L13-L19) |
 | `railties/lib/rails/application/bootstrap.rb` | L95 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/application/bootstrap.rb#L95) |
+| `railties/lib/rails.rb` | L42 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails.rb#L42) |
+| `railties/lib/rails/application/finisher.rb` | L72-L74 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/application/finisher.rb#L72-L74) |
+| `railties/lib/rails/application/finisher.rb` | L92-L94 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/application/finisher.rb#L92-L94) |
+| `railties/lib/rails/railtie/configuration.rb` | L70-L72 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/railtie/configuration.rb#L70-L72) |
 
 <!-- source-index:end -->
