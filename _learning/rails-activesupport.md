@@ -57,7 +57,7 @@ Notifications、CurrentAttributes、Cache、MessageVerifier、TimeZone 这些独
    `set_callback :reset, :before`，`reset` 用 `run_callbacks :reset` 恢复默认值；真正的触发点是 executor：
    `to_run` 里 push，`to_complete` 里 `clear_all` 加 pop。
    入口 `activesupport/lib/active_support/current_attributes.rb:145`、`activesupport/lib/active_support/current_attributes.rb:169`、
-   `activesupport/lib/active_support/isolated_execution_state.rb:31`、`activesupport/lib/active_support/railtie.rb:61` (待写)
+   `activesupport/lib/active_support/isolated_execution_state.rb:31`、`activesupport/lib/active_support/railtie.rb:61` （[已发布：CurrentAttributes](/posts/activesupport-current-attributes/)）
 5. **`Cache`** —— `Store#fetch` 不持锁：先 `read_entry`，命中就返回（版本不匹配或反序列化失败按 miss 处理），
    未命中才执行 block 再写回，所以并发下同一 key 的多个进程会同时算。`race_condition_ttl` 不是锁：它把刚过期
    entry 的 `expires_at` 往后推 `race_ttl` 秒，并以 `expires_in: race_ttl * 2` 重新写回，让其他读者先拿旧值
