@@ -306,7 +306,7 @@ Also worth locating: `config.after_initialize` is not an initializer but a lazy 
 | 症状 | 原因 | 动作 |
 | --- | --- | --- |
 | 我的 initializer 不跑 | 写了但没进链（没在 Railtie/Engine/Application 里注册），或 group 不匹配 | 用自检命令 1 确认它是否在列表里 |
-| 顺序和我写的不一致 | 顺序由 `before:`/`after:` 的边决定，不是数组顺序 | 补 `before:`/`after:`，别靠位置 |
+| 顺序和我写的不一致 | 顺序由边决定：`initializer` 会隐式补一条 `after: <同组上一条>`（`railties/lib/rails/initializable.rb:130-136`），显式 `before:`/`after:` 可覆盖它 | 用显式边固定位置，别依赖「看起来相邻」 |
 | 第二次 `initialize!` 没反应 | `@ran` 已设置 | 换进程；测试里别指望重跑 |
 | 想在所有 group 都跑 | 需要 `group: :all` | 注意它会跳过 group 过滤，容易在测试里意外执行 |
 | 升级 Rails 后行号全错 | 行号随版本漂 | 重跑 `tools/source_index.py --ref <新 tag>` |
@@ -321,7 +321,7 @@ Also worth locating: `config.after_initialize` is not an initializer but a lazy 
 | Symptom | Cause | Action |
 | --- | --- | --- |
 | My initializer never runs | Not registered into the chain, or the group doesn't match | Use check 1 to see whether it's in the list |
-| Order differs from file order | Edges (`before:`/`after:`) decide, not array position | Add explicit edges; don't rely on placement |
+| Order differs from file order | Edges decide: `initializer` adds an implicit `after: <previous in the same railtie>`, which explicit edges override | Pin it with explicit edges |
 | A second `initialize!` does nothing | `@ran` is already set | New process; don't expect re-runs in tests |
 | It must run for every group | Needs `group: :all` | Remember it bypasses group filtering, which can surprise tests |
 | Line numbers broke after a Rails upgrade | Line numbers drift | Re-run `tools/source_index.py --ref <new tag>` |
@@ -342,7 +342,7 @@ Also worth locating: `config.after_initialize` is not an initializer but a lazy 
 
 ## 源码索引
 
-对照版本：[`rails/rails@v8.1.3`](https://github.com/rails/rails/tree/v8.1.3)。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+对照版本：[`rails/rails@v8.1.3`](https://github.com/rails/rails/tree/v8.1.3)（rails 8.1.3）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
