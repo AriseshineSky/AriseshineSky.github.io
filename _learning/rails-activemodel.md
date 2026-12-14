@@ -58,7 +58,7 @@ Active Model 不是"没有数据库的 Active Record"。它更准确的定位是
 4. Validations：`validates_with` 只是"每个参数 `new` 一个 validator，然后 `validate(self)`"；
    真正遍历属性的活在 `EachValidator#validate` 里——逐个 `read_attribute_for_validation`，先过
    `allow_nil`/`allow_blank` 两个短路，再进子类的 `validate_each`。`Validator#initialize` 只留
-   `options`（把 `:class` 摘掉），所以所有验证器都是无状态、可复用的。(待写)
+   `options`（把 `:class` 摘掉），所以所有验证器都是无状态、可复用的。（[已发布：ActiveModel 的验证](/posts/activemodel-validations/)）
    - `activemodel/lib/active_model/validations/with.rb:144` — 实例级 `validates_with` 的 `new` + `validate`
    - `activemodel/lib/active_model/validator.rb:150` — `EachValidator#validate` 的属性循环与两个 skip 条件
    - `activemodel/lib/active_model/validations.rb:363` — `valid?`：先 `errors.clear` 再 `run_validations!`，`validate` 是它的别名
