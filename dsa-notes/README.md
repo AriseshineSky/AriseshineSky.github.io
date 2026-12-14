@@ -18,10 +18,10 @@
 | [06](./06-binary-tree.md) | 二叉树 | 三序递归/迭代、层序、BST 验证、直径 | [`ch06_tree.c`](./examples/ch06_tree.c) | 94、102、98、543 |
 | [07](./07-heap.md) | 堆与优先队列 | 数组堆、O(n) 建堆、Top-K、双堆中位数、K 路归并 | [`ch07_heap.c`](./examples/ch07_heap.c) | 215、347、23、295 |
 | [08](./08-sort-and-binary-search.md) | 排序与二分查找 | 归并、三数取中快排、三路快排、二分三模板、答案二分 | [`ch08_sort_search.c`](./examples/ch08_sort_search.c) | 912、704、33、875 |
-| [09](./09-graph-and-union-find.md) | 图与并查集 | 邻接表/CSR、BFS/DFS、Kahn 拓扑、Dijkstra、DSU | [`ch09_graph_dsu.c`](./examples/ch09_graph_dsu.c) | 200、207、743、684 |
+| [09](./09-graph-and-union-find.md) | 图与并查集 | 邻接表/CSR、BFS/DFS、Kahn 拓扑、Dijkstra、A\*（`f = g + h`）、DSU | [`ch09_graph_dsu.c`](./examples/ch09_graph_dsu.c) | 200、207、743、1091、752、684 |
 | [10](./10-dynamic-programming.md) | 动态规划 | 四步法、0-1/完全背包、LIS 两种做法、编辑距离 | [`ch10_dp.c`](./examples/ch10_dp.c) | 322、416、300、72 |
 
-40 道题里简单 13、中等 23、困难 4。
+42 道题里简单 13、中等 25、困难 4。
 
 ## 每章的结构
 
@@ -51,7 +51,7 @@ make clean
 cc -std=c11 -O2 -Wall -Wextra ch07_heap.c -o heap && ./heap
 ```
 
-## 40 道 LeetCode 速查
+## 42 道 LeetCode 速查
 
 | 难度 | 题号 | 题目 | 章 |
 |------|------|------|----|
@@ -90,6 +90,8 @@ cc -std=c11 -O2 -Wall -Wextra ch07_heap.c -o heap && ./heap
 | 中等 | 200 | 岛屿数量 | [09](./09-graph-and-union-find.md) |
 | 中等 | 207 | 课程表 | [09](./09-graph-and-union-find.md) |
 | 中等 | 743 | 网络延迟时间 | [09](./09-graph-and-union-find.md) |
+| 中等 | 1091 | 二进制矩阵中的最短路径 | [09](./09-graph-and-union-find.md) |
+| 中等 | 752 | 打开转盘锁 | [09](./09-graph-and-union-find.md) |
 | 中等 | 684 | 冗余连接 | [09](./09-graph-and-union-find.md) |
 | 中等 | 322 | 零钱兑换 | [10](./10-dynamic-programming.md) |
 | 中等 | 416 | 分割等和子集 | [10](./10-dynamic-programming.md) |
@@ -108,6 +110,7 @@ cc -std=c11 -O2 -Wall -Wextra ch07_heap.c -o heap && ./heap
 | 二叉堆 | O(1) 取顶 | O(n) | O(log n) | O(log n) | 建堆 O(n)，只保证偏序 |
 | 并查集 | — | 近似 O(1) | — | — | 路径压缩 + 按大小合并 |
 | Dijkstra（邻接表+堆） | — | — | — | — | O((V+E) log V)，不支持负权 |
+| A*（邻接表+堆） | — | — | — | — | 最坏同 Dijkstra；`h` 一致时展开数可少一到两个量级，`h ≡ 0` 即 Dijkstra |
 
 ## 三条阅读路线
 

@@ -5,7 +5,7 @@ categories: [algorithms, data-structures]
 tags: [algorithms, data-structures, c, leetcode, complexity, pointer]
 description: >-
   一套用 C 从零手写数据结构与算法的十章笔记：每章讲清设计取舍、给出可编译带断言的实现、
-  用 40 道 LeetCode 题收口，并在 ASan/UBSan 下把越界、泄漏与溢出变成会失败的测试。
+  用 42 道 LeetCode 题收口，并在 ASan/UBSan 下把越界、泄漏与溢出变成会失败的测试。
 ---
 
 > 专栏：[数据结构与算法 · C 实现](/learning/dsa/) · 代码：[dsa-notes/examples](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/dsa-notes/examples)
@@ -42,7 +42,7 @@ LeetCode 不检查泄漏，Python 不暴露溢出，Java 的 `ArrayList` 把扩�
 | 复杂度账本 | 把本章所有操作的时间/空间列成一张表 |
 | 自测 | 不给答案的判断题，确认自己是真的懂了 |
 
-十章覆盖的题目一共 40 道（简单 13、中等 23、困难 4）：
+十章覆盖的题目一共 42 道（简单 13、中等 25、困难 4）：
 
 | 章 | 主题 | 题数 |
 |----|------|------|
@@ -54,7 +54,7 @@ LeetCode 不检查泄漏，Python 不暴露溢出，Java 的 `ArrayList` 把扩�
 | 06 | 二叉树 | 4 |
 | 07 | 堆与优先队列 | 4 |
 | 08 | 排序与二分查找 | 4 |
-| 09 | 图与并查集 | 4 |
+| 09 | 图与并查集（含 A\*） | 6 |
 | 10 | 动态规划 | 4 |
 
 ## 三、举一个例子：二分为什么值得单独一章

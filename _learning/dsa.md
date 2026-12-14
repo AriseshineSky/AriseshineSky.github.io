@@ -1,14 +1,14 @@
 ---
 title: 数据结构与算法 · C 实现
 icon: fas fa-sitemap
-blurb: 用 C 从零写一遍数据结构与算法：十章覆盖数组、链表、栈队列、哈希与字符串、树、堆、排序与二分、图与并查集、动态规划，每章配可编译带断言的实现与 40 道 LeetCode 题目。
+blurb: 用 C 从零写一遍数据结构与算法：十章覆盖数组、链表、栈队列、哈希与字符串、树、堆、排序与二分、图与最短路（含 A*）、动态规划，每章配可编译带断言的实现与 42 道 LeetCode 题目。
 order: 25
 group: systems
 ---
 
 这个专栏做一件事：**把数据结构与算法用手写 C 重写一遍**。不背结论，每章给四样东西——为什么这样设计、能跑的代码、复杂度账本、以及用 LeetCode 题目做的验证。
 
-和只讲思路的题解不同，这里的代码全部可编译、可断点、可在 sanitizer 下跑：`-fsanitize=address,undefined` 会直接抓住链表忘 `free`、数组越界、`int` 溢出这些 LeetCode 不检查的错误。40 道 LeetCode 题按主题分散在十章里，题号在每章开头列明，正文给完整可提交的 C 函数。
+和只讲思路的题解不同，这里的代码全部可编译、可断点、可在 sanitizer 下跑：`-fsanitize=address,undefined` 会直接抓住链表忘 `free`、数组越界、`int` 溢出这些 LeetCode 不检查的错误。42 道 LeetCode 题按主题分散在十章里，题号在每章开头列明，正文给完整可提交的 C 函数。
 
 ## 导读
 
@@ -28,10 +28,10 @@ group: systems
 | [06](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/dsa-notes/06-binary-tree.md) | 二叉树 | 三序递归/迭代、层序、BST 验证、直径 | 94、102、98、543 |
 | [07](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/dsa-notes/07-heap.md) | 堆与优先队列 | 数组堆、O(n) 建堆、Top-K、双堆中位数、K 路归并 | 215、347、23、295 |
 | [08](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/dsa-notes/08-sort-and-binary-search.md) | 排序与二分查找 | 归并、三数取中快排、三路快排、二分三模板、答案二分 | 912、704、33、875 |
-| [09](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/dsa-notes/09-graph-and-union-find.md) | 图与并查集 | 邻接表/CSR、BFS/DFS、Kahn 拓扑、Dijkstra、DSU | 200、207、743、684 |
+| [09](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/dsa-notes/09-graph-and-union-find.md) | 图与并查集 | 邻接表/CSR、BFS/DFS、Kahn 拓扑、Dijkstra、A\*（启发式与 `f = g + h`）、DSU | 200、207、743、1091、752、684 |
 | [10](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/dsa-notes/10-dynamic-programming.md) | 动态规划 | 四步法、0-1/完全背包、LIS 两种做法、编辑距离 | 322、416、300、72 |
 
-题目总索引（含难度）、操作复杂度速查、40 题的分布表在 [`dsa-notes/README.md`](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/dsa-notes/README.md)。
+题目总索引（含难度）、操作复杂度速查、42 题的分布表在 [`dsa-notes/README.md`](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/dsa-notes/README.md)。
 
 ## 怎么跑
 
@@ -59,7 +59,8 @@ make ch05_hash_string   # 只跑一章
 - **树的递归要问"这个函数返回什么"，而不是"这行代码做什么"**：三序、高度、直径、BST 验证都是同一套后序语义的不同返回值。
 - **堆只保证偏序**：取顶 O(1)、插入删除 O(log n)，建堆 O(n)；要全序就排序，要前 K 个就用大小为 K 的堆。
 - **排序考的是取舍，二分考的是不变式**：二分的三个模板区别只在"区间开闭、收缩方式、返回值含义"这三件事。
-- **图的三种基本操作**：遍历（BFS/DFS）、排序（拓扑）、最短路（Dijkstra），加上并查集处理"动态连通性"。
+- **图的三种基本操作**：遍历（BFS/DFS）、排序（拓扑）、最短路（Dijkstra），加上并查集处理“动态连通性”。
+- **A\* 只换了 Dijkstra 的一个键**：`f = g + h`，`h ≡ 0` 就是 Dijkstra。`h` 不高估保证解最优，`h` 一致（`h(u) ≤ w(u,v) + h(v)`）才保证“弹出即钉死”；`h` 高估当场变次优，这是它唯一的风险点。示例里同一张 `61×61` 网格，Dijkstra 展开 2618 个点，octile 启发的 A\* 只展开 61 个。
 - **DP 的四步法**：定义状态 → 写转移 → 定初值 → 定遍历顺序；0-1 背包逆序、完全背包正序，差别就在"读到的是上一行还是本行"。
 
 ## 边界
