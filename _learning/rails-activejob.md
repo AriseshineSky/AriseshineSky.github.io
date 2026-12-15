@@ -120,7 +120,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    日志侧 `LogSubscriber` 把每个事件映射成一行（`perform` 那行带 `event.duration` 与清理过的 backtrace），
    `Logging` 负责给 tag 里塞进类名与 `job_id`；本 gem 里没有 SQL、没有队列深度，`Solid Queue` 这类后端完全在
    gem 之外——它能核对的边界只有三样：适配器收到的是 `serialize` 的 hash、中断协议是 `stopping?`、
-   事件名固定为 `*.active_job`。(待写)
+   事件名固定为 `*.active_job`。(待写) Queue 侧的 PostgreSQL 细节见 [Solid Queue 与 PostgreSQL](/posts/solid-queue-postgres/)。
    - `activejob/lib/active_job/instrumentation.rb:25` — `perform_now`：`instrument(:perform) { super }`，8.1 起 instrumentation 在这一层
    - `activejob/lib/active_job/instrumentation.rb:29` — `instrument`：payload 补 `job`/`adapter`，块后补 `aborted`
    - `activejob/lib/active_job/instrumentation.rb:6` — `instrument_enqueue_all`：`enqueue_all.active_job` 的 payload 是 `adapter`/`jobs`/`enqueued_count`
