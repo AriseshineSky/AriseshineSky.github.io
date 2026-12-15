@@ -72,7 +72,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    `welcome.text.erb` + `welcome.html.erb` 因此天然变成两份 part，不需要任何显式声明。找不到时抛的是
    `ActionView::MissingTemplate`，但 details 里写的是 `"mailer"` 而不是 controller，这是唯一能区分两条查找路径的痕迹。
    layout 与 `text`/`html` 两份模板是两件独立的事：`ActionView::Layouts` 在 `render` 的外层再套一次模板，
-   mailer 的 layout 通常写成 `layouts/mailer.text.erb` / `layouts/mailer.html.erb`，按 format 各取一份。(待写)
+   mailer 的 layout 通常写成 `layouts/mailer.text.erb` / `layouts/mailer.html.erb`，按 format 各取一份。（[已发布：mailer_name 与模板查找](/posts/actionmailer-mailer-name-lookup/)）
    - `actionmailer/lib/action_mailer/base.rb:571` — `mailer_name`：`anonymous? ? "anonymous" : name.underscore`
    - `actionmailer/lib/action_mailer/base.rb:576` — `alias :controller_path :mailer_name`：复用 AbstractController 的前缀逻辑
    - `actionmailer/lib/action_mailer/base.rb:992` — `collect_responses_from_templates`：`template_path` 默认值来自 `mailer_name`
@@ -87,7 +87,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    三个投递方法的差别小到只有一行：`deliver_now` 用 `message.deliver`，`deliver_now!` 用 `message.deliver!`
    （后者绕过 `perform_deliveries` 与 `raise_delivery_errors`），而 `deliver_later` 根本不投递，只把参数塞进 job。
    三者都包在 `processed_mailer.handle_exceptions` 与 `run_callbacks(:deliver)` 里，
-   所以 `before_deliver` 对同步投递生效，但**不会**在入队时跑——它在 job 真正执行时才跑。（[已发布：Action Mailer 的一条邮件](/posts/actionmailer-delivery-pipeline/)）
+   所以 `before_deliver` 对同步投递生效，但**不会**在入队时跑——它在 job 真正执行时才跑。（[已发布：MessageDelivery 的三种结局](/posts/actionmailer-message-delivery/)）
    - `actionmailer/lib/action_mailer/base.rb:624` — `method_missing`：`action_methods.include?` 就返回 `MessageDelivery`
    - `actionmailer/lib/action_mailer/message_delivery.rb:51` — `class MessageDelivery < Delegator`
    - `actionmailer/lib/action_mailer/message_delivery.rb:168` — `processed_mailer`：`new.tap { |m| m.process @action, *@args }`
@@ -102,7 +102,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    所以队列里跑的永远是 `deliver_now` 或 `deliver_now!`，异步与同步共用同一条投递路径。
    队列名是个有意思的设计：`queue_as` 的 block 拿 `arguments.first`（mailer 类名）`constantize` 后问
    `deliver_later_queue_name`，于是队列由 **mailer 类**决定（默认 `:mailers`），而不是由 job 类决定；
-   `self.delivery_job = ...` 换成自定义 job 时，队列名也跟着归那个 job 管。(待写)
+   `self.delivery_job = ...` 换成自定义 job 时，队列名也跟着归那个 job 管。（[已发布：Action Mailer 的一条邮件](/posts/actionmailer-delivery-pipeline/)）
    - `actionmailer/lib/action_mailer/message_delivery.rb:174` — `enqueue_delivery`，175 行 `if processed?` 就 raise
    - `actionmailer/lib/action_mailer/message_delivery.rb:185` — `delivery_job.set(options).perform_later(class_name, action, method, args:)`
    - `actionmailer/lib/action_mailer/queued_delivery.rb:8` — `class_attribute :delivery_job, default: ::ActionMailer::MailDeliveryJob`
