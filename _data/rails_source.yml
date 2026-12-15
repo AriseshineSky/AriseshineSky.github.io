@@ -35,7 +35,7 @@ components:
       question: "HTTP 进来的那一侧：路由、中间件、控制器、请求/响应与参数" }
   - { order: 11, slug: rails-actionview, gem: actionview, loc: 19780, files: 122, chapters: 7, done: 7, posts: [actionview-base, actionview-helpers, actionview-template-compilation, actionview-template-lookup, actionview-view-context, actionview-output-safety, actionview-fragment-caching],
       question: "模板怎么变成 HTML：ERB 编译、模板查找、helper、partial 与缓存" }
-  - { order: 12, slug: rails-activejob, gem: activejob, loc: 4797, files: 54, chapters: 8, done: 5, posts: [activejob-perform-later, activejob-queue-adapters, activejob-retry-discard, activejob-queue-naming, activejob-testing],
+  - { order: 12, slug: rails-activejob, gem: activejob, loc: 4797, files: 54, chapters: 8, done: 8, posts: [activejob-continuation, activejob-observability, activejob-enqueue-after-commit, activejob-perform-later, activejob-queue-adapters, activejob-retry-discard, activejob-queue-naming, activejob-testing],
       question: "作业的抽象与适配器：序列化、重试、队列前缀，以及它把什么留给了后端" }
   - { order: 13, slug: rails-actionmailer, gem: actionmailer, loc: 2689, files: 23, chapters: 7, done: 7, posts: [actionmailer-base-inheritance, actionmailer-delivery-pipeline, actionmailer-templates-attachments, actionmailer-preview-interceptors, actionmailer-mailer-name-lookup, actionmailer-message-delivery, actionmailer-delivery-methods, actionmailer-parameterized],
       question: "邮件作为控制器：模板、布局、附件、拦截器与投递" }

@@ -94,7 +94,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    会照常返回作业实例，而**回滚时那个块根本不会执行，作业被静默丢弃**——这是设计意图，不是 bug，也是"事务里发邮件"
    这类事故最常见的形态。三个容易踩的细节：Rails 只在 Active Record 存在时才 include 这个模块；全局配置项被
    故意从 railtie 的批量赋值里摘掉了（它不能被设到 `ActiveJob::Base` 上），只能逐类设；反过来，写在 `after_commit`
-   里的 `perform_later` 已经没有开启的事务了，不会被再延迟一层。(待写)
+   里的 `perform_later` 已经没有开启的事务了，不会被再延迟一层。（[已发布：入队时机](/posts/activejob-enqueue-after-commit/)）
    - `activejob/lib/active_job/enqueuing.rb:53` — `class_attribute :enqueue_after_transaction_commit, default: false`：per-class，无全局开关
    - `activejob/lib/active_job/enqueue_after_transaction_commit.rb:25` — 覆盖的 `raw_enqueue`：`successfully_enqueued = true` → `after_all_transactions_commit` → 置回 false 再 `super`
    - `activejob/lib/active_job/enqueue_after_transaction_commit.rb:15` — `perform_all_later`：按 `enqueue_after_transaction_commit` 分两堆，否则批量入队会绕过 per-job 设置
@@ -107,7 +107,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    （每个 step 开始前、以及 `set!`/`advance!`/`checkpoint!` 时）轮询 `queue_adapter.stopping?`，为真就抛
    `Continuation::Interrupt`——它继承 `Exception` 而非 `StandardError`，所以业务里的 `rescue => e` 抓不住它，
    `around_perform :continue` 会把它转成一次 `retry_job(wait: 5.seconds)`（`max_resumptions` 默认不限）；
-   `isolated: true` 的 step 则保证每次执行只跑一个阶段，进度在阶段开始前就已落盘。(待写)
+   `isolated: true` 的 step 则保证每次执行只跑一个阶段，进度在阶段开始前就已落盘。（[已发布：Continuation](/posts/activejob-continuation/)）
    - `activejob/lib/active_job/continuable.rb:36` — `step(name, start:, isolated:, &block)`：支持块或方法名，进入前 `continuation.advanced?` 就先 `checkpoint!`
    - `activejob/lib/active_job/continuable.rb:52` — `serialize` / `deserialize`：往 job data 里加 `"continuation"` 与 `"resumptions"` 两个 key
    - `activejob/lib/active_job/continuable.rb:62` — `checkpoint!` / `interrupt!`：`queue_adapter.stopping?` 才中断，抛的是 `Continuation::Interrupt`
@@ -120,7 +120,8 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    日志侧 `LogSubscriber` 把每个事件映射成一行（`perform` 那行带 `event.duration` 与清理过的 backtrace），
    `Logging` 负责给 tag 里塞进类名与 `job_id`；本 gem 里没有 SQL、没有队列深度，`Solid Queue` 这类后端完全在
    gem 之外——它能核对的边界只有三样：适配器收到的是 `serialize` 的 hash、中断协议是 `stopping?`、
-   事件名固定为 `*.active_job`。(待写) Queue 侧的 PostgreSQL 细节见 [Solid Queue 与 PostgreSQL](/posts/solid-queue-postgres/)。
+   事件名固定为 `*.active_job`。（[已发布：job 的可观测性](/posts/activejob-observability/)）
+   Queue 侧的 PostgreSQL 细节见 [Solid Queue 与 PostgreSQL](/posts/solid-queue-postgres/)。
    - `activejob/lib/active_job/instrumentation.rb:25` — `perform_now`：`instrument(:perform) { super }`，8.1 起 instrumentation 在这一层
    - `activejob/lib/active_job/instrumentation.rb:29` — `instrument`：payload 补 `job`/`adapter`，块后补 `aborted`
    - `activejob/lib/active_job/instrumentation.rb:6` — `instrument_enqueue_all`：`enqueue_all.active_job` 的 payload 是 `adapter`/`jobs`/`enqueued_count`
