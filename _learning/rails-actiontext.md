@@ -136,7 +136,7 @@ Ruby 3.3.8）。与 Active Record 不同，它的模型（`RichText`、`Encrypte
    `encrypt_rich_texts if has_encrypted_rich_texts?`，而 `encryptable_rich_texts` 是"把 `rich_text_association_names`
    逐个 `send` 出去、`find_all` 出 `is_a?(ActionText::EncryptedRichText)` 的那些"——也就是说 `record.encrypt`
    会连正文一起加密，靠的是这条反射清单，不是遍历表。副作用值得先知道：`encrypts` 默认非确定性，
-   所以加密后的 `body` 不能用 SQL 的 `LIKE`/`=` 检索，全文搜索只能落到宿主表的其他列或外部索引上。(待写)
+   所以加密后的 `body` 不能用 SQL 的 `LIKE`/`=` 检索，全文搜索只能落到宿主表的其他列或外部索引上。（[已发布：加密富文本](/posts/actiontext-encrypted-rich-text/)）
    - `actiontext/app/models/action_text/encrypted_rich_text.rb:6` — `class EncryptedRichText < RichText`，下一行只有 `encrypts :body`
    - `actiontext/lib/action_text/attribute.rb:85` — `rich_text_class_name = encrypted ? "ActionText::EncryptedRichText" : "ActionText::RichText"`
    - `actiontext/lib/action_text/encryption.rb:7` — `encrypt`：`transaction` 里先 `super`，再 `encrypt_rich_texts if has_encrypted_rich_texts?`
@@ -155,7 +155,7 @@ Ruby 3.3.8）。与 Active Record 不同，它的模型（`RichText`、`Encrypte
    `input="trix_input_N"` 的 `<trix-editor>`；hidden input 与编辑器状态的同步是 Trix 自己的行为，服务端只收到
    一段 HTML。文件上传则是 `actiontext.js` 里 `trix-attachment-add` 的处理：拿 `data-direct-upload-url` 直传，
    成功后 `resolve({ sgid: attributes.attachable_sgid, url: createBlobUrl(...) })` 交给 `attachment.setAttributes`，
-   所以最终进 HTML 的 `sgid` 就是服务端 `attachable_sgid` 的原文，中间没有任何额外编码。(待写)
+   所以最终进 HTML 的 `sgid` 就是服务端 `attachable_sgid` 的原文，中间没有任何额外编码。（[已发布：编辑器集成](/posts/actiontext-editor-integration/)）
    - `actiontext/lib/action_text/trix_attachment.rb:8` — `SELECTOR = "[data-trix-attachment]"`
    - `actiontext/lib/action_text/trix_attachment.rb:11` — `ATTRIBUTES`（camelCase）与 `COMPOSED_ATTRIBUTES`
    - `actiontext/lib/action_text/attachments/trix_conversion.rb:13` — `fragment_by_converting_trix_attachments`：`Fragment.wrap(content).replace(TrixAttachment::SELECTOR)`

@@ -60,7 +60,7 @@ Ruby 3.3.8）。与 Active Record 不同，Active Storage 的模型与控制器�
    再由 `add_attachment_reflection` 写进模型自己的 `attachment_reflections` 表——`reflect_on_attachment(:avatar)` 查的就是它。
    注意这里的 `dependent: :purge_later` **不是** Active Record 的 dependent：它只是反射里的一个选项值，
    由 `Attachment#dependent` 在销毁后读出来，交给 `purge_dependent_blob_later` 决定要不要连带清 blob。
-   同理 `attached?` 不做任何查询上的优化，它只是 `attachment.present?`——但 `attachment` 会优先看内存里的 `change`。(待写)
+   同理 `attached?` 不做任何查询上的优化，它只是 `attachment.present?`——但 `attachment` 会优先看内存里的 `change`。（[已发布：has_one_attached 生成了什么](/posts/activestorage-has-one-attached/)）
    - `activestorage/lib/active_storage/attached/model.rb:108` — `def has_one_attached(name, dependent: :purge_later, service: nil, strict_loading: false)`
    - `activestorage/lib/active_storage/attached/model.rb:128` — `has_one :"#{name}_attachment", -> { where(name: name) }, dependent: :destroy`
    - `activestorage/lib/active_storage/attached/model.rb:150` — `ActiveRecord::Reflection.create(:has_one_attached, name, nil, { dependent:, service_name: }, self)`
