@@ -29,7 +29,7 @@ components:
   - { order: 8,  slug: rails-activemodel, gem: activemodel, loc: 8655, files: 73, chapters: 7, done: 7, posts: [activemodel-secure-password, activemodel-errors, activemodel-dirty-changes, activemodel-attribute-declaration, activemodel-model-api, activemodel-type-system, activemodel-validations, activemodel-attribute-set-dirty],
       question: "不碰数据库的模型层：属性、校验、回调、脏检查、序列化" }
   - { order: 9,  slug: rails-activerecord, gem: activerecord, loc: 67692, files: 397, chapters: 8, done: 8,
-      posts: [activerecord-save-and-sql-count, activerecord-base-module-assembly, activerecord-sql-round-trip, activerecord-connection-pool, activerecord-relation-arel, activerecord-transactions-callbacks, activerecord-associations-preloading, activerecord-attribute-types, activerecord-migrations-schema, activerecord-query-cache-locks],
+      posts: [activerecord-save-and-sql-count, activerecord-base-module-assembly, activerecord-connection-pool, activerecord-relation-arel, activerecord-transactions-callbacks, activerecord-associations-preloading, activerecord-attribute-types, activerecord-migrations-schema, activerecord-query-cache-locks],
       question: "一条 SQL 从模型方法到连接池、再到结果集与对象的完整往返" }
   - { order: 10, slug: rails-actionpack, gem: actionpack, loc: 28132, files: 156, chapters: 8, done: 8, posts: [actionpack-routing-draw, actionpack-exceptions-csrf, actionpack-rendering-response, actionpack-config-ru-engine-call, rails-request-through-middleware, rails-routing-gtg, rails-route-to-action, actionpack-params-strong-parameters],
       question: "HTTP 进来的那一侧：路由、中间件、控制器、请求/响应与参数" }
