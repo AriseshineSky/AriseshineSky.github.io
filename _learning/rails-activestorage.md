@@ -111,7 +111,7 @@ Ruby 3.3.8）。与 Active Record 不同，Active Storage 的模型与控制器�
    上传完成后 `ensure_integrity_of` 会用 `OpenSSL::Digest::MD5.file(...).base64digest` 对比 checksum，不符就删文件抛 `IntegrityError`。
    `S3Service` 的重点在 `upload_with_single_part` 与 `upload_with_multipart` 的分岔（阈值来自
    `upload: { multipart_threshold: }`，默认 100 MB），以及直传只签 `:put` 并靠 `whitelist_headers: ["content-length"]`
-   把长度约束一起签进去。(待写)
+   把长度约束一起签进去。（[已发布：Service 与 URL 签名](/posts/activestorage-service-urls/)）
    - `activestorage/lib/active_storage/service.rb:71` — `Service#upload`：只有 `raise NotImplementedError`，接口即文档
    - `activestorage/lib/active_storage/service/registry.rb:10` — `Registry#fetch(name)`：按 `storage.yml` 名缓存服务实例
    - `activestorage/lib/active_storage/service/disk_service.rb:195` — `folder_for(key)`：`[key[0..1], key[2..3]].join("/")`

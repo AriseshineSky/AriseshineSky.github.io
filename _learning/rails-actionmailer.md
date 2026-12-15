@@ -56,7 +56,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    然后 `collect_responses` 渲染模板；最后 `create_parts_from_responses` 决定单 part 还是 multipart。
    这里 `Collector` 的角色常被忽略：block 形式 `mail { |format| format.html { render "x" } }` 里，
    `Collector#custom` 调 `@context.formats = [mime]` 再执行 block 拿到 body，攒进 `responses` 数组——
-   也就是说**渲染发生在 block 里，不在 `mail` 里**，`mail` 只负责收回结果。(待写)
+   也就是说**渲染发生在 block 里，不在 `mail` 里**，`mail` 只负责收回结果。（[已发布：邮件模板与附件](/posts/actionmailer-templates-attachments/)）
    - `actionmailer/lib/action_mailer/base.rb:865` — `mail(headers = {}, &block)`，866 行是重复调用的短路
    - `actionmailer/lib/action_mailer/base.rb:942` — `apply_defaults`：`default.except(*headers.keys)` + `reverse_merge`
    - `actionmailer/lib/action_mailer/base.rb:962` — `assign_headers_to_message`：`except` 掉非 header 键后逐条 `message[k] = v`
