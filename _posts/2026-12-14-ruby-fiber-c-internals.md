@@ -72,7 +72,7 @@ typedef struct rb_context_struct {
         VALUE *stack_src;
         size_t stack_size;
     } machine;
-    rb_execution_context_t saved_ec;  /* 挂起时 EC 的完整快照 */
+    rb_execution_context_t saved_ec;  /* Fiber 自己的 EC；continuation 才是挂起时的快照 */
     rb_jmpbuf_t jmpbuf;               /* 只有 continuation 用 */
     struct rb_jit_cont *jit_cont;
 } rb_context_t;
@@ -120,7 +120,7 @@ typedef struct rb_thread_struct {
 | 维度 | `rb_fiber_t` | `rb_thread_t` |
 | --- | --- | --- |
 | 本体的归属 | 一个 Ruby 对象（`TypedData`），GC 管理 | 一个 Ruby 对象（`TypedData`），GC 管理 |
-| 执行上下文 | 自带 `cont.saved_ec`（挂起时整块快照） | 指向"当前正在跑的" `ec`（切换时改指针） |
+| 执行上下文 | 自带 `cont.saved_ec`（Fiber 自己的 EC，运行时原地更新） | 指向"当前正在跑的" `ec`（切换时改指针） |
 | 机器栈 | 从**共享栈池**借，切换即换指针 | 由 `pthread_create` 给，或从 M:N 栈池借 |
 | 原生线程 | 没有 | `nt`，一个 `rb_native_thread` |
 | 内核对象 | 无 | pthread / 条件变量 / 中断锁 |
@@ -129,7 +129,7 @@ typedef struct rb_thread_struct {
 | 归属边界 | 绑定在创建它的线程上，跨线程 resume 直接 `FiberError` | Ractor 内的调度单位，可跨线程被调度 |
 
 这就是"Fiber 比 Thread 轻"在 C 层的完整解释：**Fiber 少掉了内核对象和跨线程投递机制，只留下
-一个 EC 快照、一块从池里借的栈、以及一台用三个字段实现的状态机。**
+一个 EC（`cont.saved_ec`）、一块从池里借的栈、以及一台用三个字段实现的状态机。**
 
 ## 二、`Fiber.new` 不分配栈
 
@@ -255,6 +255,135 @@ ret                       # 跳到新栈上的返回地址
 （`cont.c:3231`）。**这点差距在百万次切换里才看得出来，不该拿来选型**——真正贵的是线程的 3 µs，
 而那 3 µs 里有 2 个系统调用和一次调度器决策。
 
+### 3.1 一次切换到底保存了什么
+
+把切换说成“保存 PC 和寄存器”不算错，但它只覆盖了机器层的一半。按“这份状态归谁所有”分四层，
+就能看清 `coroutine_transfer` 为什么（非 CET 路径）只碰 7 个机器字：
+
+| 层 | 具体内容 | 存在哪里 | 谁负责 |
+| --- | --- | --- | --- |
+| CPU 机器状态 | `rsp`、`rbp`/`rbx`/`r12`-`r15`、返回地址（RIP）、整个 C 栈、CET 影子栈指针 | 旧 Fiber 的栈 + `coroutine_context.stack_pointer` | `coroutine_transfer` |
+| YARV VM 状态 | `vm_stack`、`cfp`（含 `pc`/`sp`/`ep`/`iseq`）、`tag`、`local_storage`、`storage`、`errinfo`、`interrupt_flag` | `fiber->cont.saved_ec` | `ec_switch` 只换指针 |
+| Fiber 调度状态 | `status`、`value`/`argc`/`kw_splat`、`prev`、`resuming_fiber`、`yielding`、`blocking`、`killed` | `rb_fiber_t` | `fiber_switch` / `fiber_store` |
+| 线程/进程共享状态 | TLS、`errno`、signal mask、FP 控制字、堆、全局变量、fd | pthread / 进程 | 故意不按 Fiber 保存 |
+
+#### 机器层：PC 不是一个字段，而是栈上的返回地址
+
+`coroutine_transfer` 是一个普通 C 函数，调用点已经替它把返回地址压进了旧 Fiber 的栈：
+
+```asm
+call coroutine_transfer     # 压入返回地址（RIP）
+subq $48, %rsp              # 给 6 个 callee-saved 腾位置
+movq %rbp, 40(%rsp)         # 保存 rbp
+movq %rbx, 32(%rsp)
+movq %r12, 24(%rsp)
+movq %r13, 16(%rsp)
+movq %r14,  8(%rsp)
+movq %r15,   (%rsp)
+movq %rsp, (%rdi)           # 旧 Fiber 只记一个 rsp
+movq (%rsi), %rsp           # 换到新 Fiber 的栈
+...
+addq $48, %rsp
+ret                         # 弹出新栈上的返回地址到 RIP
+```
+
+所以 `struct coroutine_context` 里只有 `stack_pointer` 和 `argument`，没有 `pc` 字段
+（`coroutine/amd64/Context.h:110-133`）。**PC 就是 `call` 压进去、`ret` 弹出来的那个返回地址**；
+它和 6 个寄存器一起躺在旧 Fiber 的栈上。`rsp` 是唯一需要写进结构体的东西，因为它是找到
+“返回地址 + 寄存器块 + 局部变量”的入口。新 Fiber 第一次运行时，`coroutine_initialize`
+预先在栈顶放好入口地址和 6 个 0，`ret` 就直接落进 `fiber_entry`
+（`coroutine/amd64/Context.h:20`、`coroutine/amd64/Context.h:152-214`）。
+
+为什么是这 6 个寄存器？System V AMD64 ABI 把 `rbx`、`rbp`、`r12`-`r15` 定为 callee-saved：
+调用者可以假设它们在 `call` 返回后不变；`rax`、`rcx`、`rdx`、`rsi`、`rdi`、`r8`-`r11` 是 caller-saved，
+`call` 之后本来就允许被改。切换发生在 `call coroutine_transfer` 之后，编译器已经把活跃的
+caller-saved 值落到栈上或搬进 callee-saved 里，所以只保存 callee-saved 就够。**如果切换不是发生在
+函数调用边界**——比如信号处理里抢占，或者用内联汇编在表达式中间切——就必须保存所有活跃寄存器，
+因为没有 ABI 替你担保哪些值是死的。（这篇只讨论 amd64 SysV；Windows x64 的 callee-saved 集合不同，
+`rdi`/`rsi` 和 `xmm6`-`xmm15` 也要保存，但“机器层 / VM 层 / 调度层”的分法不变。）
+
+栈本身也是状态，而且比寄存器更重要：返回地址链、每个 C 帧的局部变量、编译器 spill 的临时值、
+调用下一个函数用的出参区，全在栈上。只复制寄存器、不换栈，恢复出来的 `rsp` 会指向另一条调用链，
+`ret` 一跳就错。`rbp` 单独列出来，是因为它既是 callee-saved，又是栈回溯的帧链锚点；
+漏掉它，异常 backtrace、调试器和 profiler 都会断。
+
+启用 CET 影子栈时，机器层还多一份状态：硬件用第二条栈记录返回地址，`ret` 会同时校验普通栈和
+影子栈。`Context.S` 在保存 GPR 之后用 `rdsspq` 读出旧影子栈指针、压进普通栈，恢复时用
+`rstorssp` 切回去（`coroutine/amd64/Context.S:38-68`）；`Context.h` 还会为新 Fiber 分配影子栈并
+初始化 token（`coroutine/amd64/Context.h:176-213`）。只换 `rsp` 不换影子栈，第一次 `ret` 就会
+撞上 shadow stack 校验失败。
+
+#### VM 层：`saved_ec` 不是“挂起时快照”
+
+机器栈只保证 C 代码能接着跑；Ruby 代码的下一步由 VM 的 EC 决定。这里有一个容易读错的名字：
+`rb_context_t.saved_ec` 对 Fiber 来说**不是**挂起时复制出来的快照，而是这个 Fiber 自己的 EC。
+`ec_switch` 的核心只有一句（另外还顺手更新 ractor 的 current EC、补一次 trap 中断）：
+
+```c
+/* cont.c:1054-1081（节选） */
+th->ec = &fiber->cont.saved_ec;
+```
+
+运行时 `th->ec` 就指向它，EC 原地更新；切走时不需要再拷贝。只有 Continuation 在 capture 时
+通过 `cont_save_thread` 做 `*sec = *th->ec` 的整块复制（`cont.c:1529-1541`），恢复时再逐字段拷回
+（`cont.c:1863-1888`）。Fiber 创建时 `cont_init` 也会先复制一份创建者的 EC，但那是初始化，不是
+挂起快照；`fiber_t_alloc` 清掉 `vm_stack`、`fiber_prepare_stack` 重置 `tag`/`local_storage` 之后，
+它就成了这个 Fiber 自己的执行上下文（`cont.c:1667-1676`、`cont.c:2311-2331`、`cont.c:2546-2563`）。
+
+EC 里跟 Fiber 走的东西，至少要包括：
+
+- `vm_stack` 与 `cfp`：YARV 的控制帧栈和当前帧。每个 `rb_control_frame_t` 里有 `pc`、`sp`、`ep`、
+  `_iseq`、`self`、`block_code`、`jit_return`（`vm_core.h:956-967`）。所以 Ruby 层也有一个 PC：
+  `cfp->pc` 指向 ISEQ 里的当前位置，VM 循环从这里继续。它和机器层的 RIP 是两回事：RIP 决定 `coroutine_transfer`
+  返回到 C 的哪一行，`cfp->pc` 决定 VM 循环从 Ruby 字节码的哪一条继续。
+- `tag`：`rescue`/`ensure` 的跳转锚点；不同 Fiber 的异常栈不能混。
+- `local_storage` 与 `storage`：`Thread#[]`/`Fiber#[]` 及 fiber-local 变量；必须按 Fiber 隔离。
+- `interrupt_flag`、`errinfo`、`raised_flag`、`root_lep`/`root_svar`：中断、当前异常、eval 环境，
+  都是“这个执行体走到哪了”的一部分（`vm_core.h:1090-1151`）。
+
+还有一组只服务 GC 的字段：`machine.stack_start` / `stack_end`。Fiber 被挂起时，
+`fiber_setcontext` 在切换前把旧 Fiber 实际用到的机器栈区间写进 `saved_ec.machine`
+（`cont.c:1898-1914`）；这样 GC 在别的 Fiber 上运行时，仍然能扫描到挂起 Fiber 的栈上
+那些只有 C 栈引用的 VALUE。漏掉这一步，栈上的对象会被误回收——这跟“程序能不能接着跑”
+无关，但跟“跑的时候对象还在不在”有关。
+
+#### Fiber 层：调度语义不是 CPU 状态
+
+`fiber_switch` 在真正换栈之前还会写 `cont->argc`、`cont->kw_splat`、`cont->value`，维护
+`prev`/`resuming_fiber`/`yielding`，并按 `th->blocking` 调整线程的阻塞计数
+（`cont.c:3040-3059`）；`fiber_store` 负责 `CREATED/RESUMED/SUSPENDED/TERMINATED` 的状态迁移
+（`cont.c:2951-2965`）。这些字段不进寄存器，也不进 `coroutine_context`，但它们是恢复后
+“这次 resume 该返回什么、下一步允许 resume 谁”的依据。把它们丢了，机器层能 `ret` 回去，
+Ruby 层却不知道自己在等什么。
+
+#### 哪些东西故意不保存
+
+| 不保存 | 原因 |
+| --- | --- |
+| `rax`/`rcx`/`rdx`/`rsi`/`rdi`/`r8`-`r11` | caller-saved；`call` 边界上编译器已认为它们是死的 |
+| `rflags` | 条件码在函数调用边界上本来就不保证；切换不依赖上一条指令的 flag |
+| `xmm`/`ymm`/`zmm` | SysV ABI 全是 caller-saved；活跃值由编译器 spill 到栈 |
+| MXCSR 控制位 / x87 控制字 | ABI 要求 callee 保留，但 CRuby 的 `coroutine_transfer` 不碰它们；Ruby 也不按 Fiber 改舍入模式 |
+| signal mask | 线程级状态；Fiber 共享同一个 pthread，`sigprocmask` 会影响整个线程 |
+| `errno` / TLS | 线程级（`__thread`），不是 Fiber 级；`Fiber.yield` 不保存/恢复它 |
+| 堆、全局变量、fd、`$stdout` | 进程/线程共享，按设计就不属于某个 Fiber |
+
+最后两行是实践里最容易踩的：在 Fiber 里改 `errno` 或在 C extension 里改 MXCSR 舍入模式，
+切到另一个 Fiber 再切回来，值不会自动恢复。Ruby 层通常感觉不到，因为 Ruby 不依赖 `errno`
+跨 `yield`；但写 C extension 或 profiler 时要知道这是“线程共享”的边界，不是 Fiber 的。
+
+所以回答开头那个问题：**“保存 PC + 寄存器”只保存了机器层，而且 PC 还不是显式保存的——
+它是栈上的返回地址。** 一个 Fiber 能接着跑，至少需要：
+
+1. 机器栈（返回地址链、局部变量、spill、6 个 callee-saved 寄存器块）；
+2. 机器栈指针 `rsp`（`coroutine_context.stack_pointer`）；
+3. VM 的 EC（`vm_stack`、`cfp`/Ruby PC、`tag`、local storage、storage、errinfo 等）；
+4. Fiber 的调度元数据（状态、resume 图、传入值、blocking）；
+5. 可选的工具链状态（CET 影子栈、ASan/TSan 的 fake stack / fiber 句柄）。
+
+前四层里，1+2 是 `coroutine_transfer` 的四十行，3 是 `ec_switch` 换指针，4 是 `fiber_switch`
+的记账。把这三段分开读，就不会再把“保存寄存器”误当成“保存了整个程序状态”。
+
 ## 四、状态机在保护什么
 
 `fiber_status` 只有四个值（`cont.c:268`），状态图也简单：
@@ -348,8 +477,10 @@ Fiber 完全没有这一步：它的"启动"就是 `coroutine_initialize` 往自
 
 ### 6.2 谁持有 EC
 
-线程的 EC 是"当前正在跑的那个"（`th->ec`，切换时只改指针）；Fiber 的 EC 是"挂起时的整块快照"
-（`cont.saved_ec`，`cont_save_thread` 直接 `*sec = *th->ec`，`cont.c:1529`）。
+线程的 EC 是"当前正在跑的那个"（`th->ec`，切换时只改指针）；Fiber 的 EC 是它自己的 `cont.saved_ec`，
+`ec_switch` 只把 `th->ec` 指过去（`cont.c:1054-1081`）。名字里的 "saved" 容易误导：对 Fiber 来说这块 EC
+运行时就在原地更新；只有 Continuation 在 capture 时才在 `cont_save_thread` 里做 `*sec = *th->ec` 的整块快照
+（`cont.c:1529-1541`）。
 
 这里有个容易忽略的不对称：**每个线程都必然有一个 root fiber**。`rb_threadptr_root_fiber_setup`
 （`cont.c:2852`）在创建线程时造一个 `rb_fiber_t`，用 `coroutine_initialize_main` 把它的
@@ -484,7 +615,9 @@ Thread handoff (Queue)             3170.2 ns/switch
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
 | `vm_core.h` | L894-L896 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_core.h#L894-L896) |
+| `vm_core.h` | L956-L967 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_core.h#L956-L967) |
 | `vm_core.h` | L1090 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_core.h#L1090) |
+| `vm_core.h` | L1090-L1151 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_core.h#L1090-L1151) |
 | `vm_core.h` | L1142-L1151 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_core.h#L1142-L1151) |
 | `vm_core.h` | L1191 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_core.h#L1191) |
 | `cont.c` | L236 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L236) |
@@ -493,23 +626,31 @@ Thread handoff (Queue)             3170.2 ns/switch
 | `cont.c` | L491 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L491) |
 | `cont.c` | L730 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L730) |
 | `cont.c` | L1014 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1014) |
+| `cont.c` | L1054-L1081 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1054-L1081) |
 | `cont.c` | L1055 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1055) |
 | `cont.c` | L1088 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1088) |
 | `cont.c` | L1480 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1480) |
-| `cont.c` | L1529 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1529) |
+| `cont.c` | L1529-L1541 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1529-L1541) |
+| `cont.c` | L1667-L1676 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1667-L1676) |
 | `cont.c` | L1742 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1742) |
+| `cont.c` | L1863-L1888 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1863-L1888) |
 | `cont.c` | L1894 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1894) |
+| `cont.c` | L1898-L1914 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1898-L1914) |
 | `cont.c` | L1970 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1970) |
 | `cont.c` | L2106 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2106) |
+| `cont.c` | L2311-L2331 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2311-L2331) |
+| `cont.c` | L2546-L2563 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2546-L2563) |
 | `cont.c` | L2547 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2547) |
 | `cont.c` | L2793 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2793) |
 | `cont.c` | L2835-L2840 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2835-L2840) |
 | `cont.c` | L2852 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2852) |
 | `cont.c` | L2915 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2915) |
+| `cont.c` | L2951-L2965 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2951-L2965) |
 | `cont.c` | L2969 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2969) |
 | `cont.c` | L2982 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2982) |
 | `cont.c` | L3000 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L3000) |
 | `cont.c` | L3040-L3044 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L3040-L3044) |
+| `cont.c` | L3040-L3059 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L3040-L3059) |
 | `cont.c` | L3064 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L3064) |
 | `cont.c` | L3117 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L3117) |
 | `cont.c` | L3202 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L3202) |
@@ -517,7 +658,12 @@ Thread handoff (Queue)             3170.2 ns/switch
 | `cont.c` | L3231 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L3231) |
 | `cont.c` | L3609 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L3609) |
 | `coroutine/amd64/Context.S` | L29-L80 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/coroutine/amd64/Context.S#L29-L80) |
+| `coroutine/amd64/Context.S` | L38-L68 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/coroutine/amd64/Context.S#L38-L68) |
+| `coroutine/amd64/Context.h` | L20 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/coroutine/amd64/Context.h#L20) |
+| `coroutine/amd64/Context.h` | L110-L133 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/coroutine/amd64/Context.h#L110-L133) |
 | `coroutine/amd64/Context.h` | L152 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/coroutine/amd64/Context.h#L152) |
+| `coroutine/amd64/Context.h` | L152-L214 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/coroutine/amd64/Context.h#L152-L214) |
+| `coroutine/amd64/Context.h` | L176-L213 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/coroutine/amd64/Context.h#L176-L213) |
 | `gc.c` | L2903 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/gc.c#L2903) |
 | `gc.c` | L2926 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/gc.c#L2926) |
 | `vm.c` | L3873 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L3873) |
