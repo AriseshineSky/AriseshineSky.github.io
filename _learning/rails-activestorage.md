@@ -75,7 +75,7 @@ Ruby 3.3.8）。与 Active Record 不同，Active Storage 的模型与控制器�
    而 `service_metadata` 决定 `disposition: :attachment` 还是 `:inline`（依据 `content_types_allowed_inline`）。
    identify 与 analyze 是两件事：`identify` 只补 `content_type`（`identify_without_saving` 只下载前 4 KB），
    `analyze` 才是跑 Analyzer 填 `metadata`（宽高、时长、EXIF）。后者的触发点不在 Blob 里，而在
-   `Attachment` 的 `after_create_commit`：`analyze_later unless blob.analyzed?`，是否内联取决于 `analyzer_class.analyze_later?`。(待写)
+   `Attachment` 的 `after_create_commit`：`analyze_later unless blob.analyzed?`，是否内联取决于 `analyzer_class.analyze_later?`。（[已发布：上传的两半](/posts/activestorage-upload-unfurl/)）
    - `activestorage/app/models/active_storage/blob.rb:94` — `create_after_unfurling!`：`build_after_unfurling(...).tap(&:save!)`
    - `activestorage/app/models/active_storage/blob.rb:269` — `unfurl`：checksum / content_type / byte_size / `identified = true` 一次性写好
    - `activestorage/app/models/active_storage/blob.rb:276` — `upload_without_unfurling`：唯一一处 `service.upload key, io`
@@ -91,7 +91,7 @@ Ruby 3.3.8）。与 Active Record 不同，Active Storage 的模型与控制器�
    于是长度或校验和不对的字节由 S3 直接拒掉。
    第二段是表单提交 `signed_id`，`Attachment` 侧走 `find_signed!(..., purpose: :blob_id)` 换回 Blob。
    两个 purpose 的默认寿命完全不同：`:blob_id` 不过期（除非显式传 `expires_in`），`:blob_token` 默认只活
-   `ActiveStorage.service_urls_expire_in`（5 分钟）——所以"上传卡了十分钟再提交"必然 404。(待写)
+   `ActiveStorage.service_urls_expire_in`（5 分钟）——所以"上传卡了十分钟再提交"必然 404。（[已发布：直传协议](/posts/activestorage-direct-upload-protocol/)）
    - `activestorage/app/controllers/active_storage/direct_uploads_controller.rb:7` — `def create`：先建 blob，再渲染 `signed_id` + 直传 URL
    - `activestorage/app/models/active_storage/blob.rb:242` — `service_url_for_direct_upload(expires_in: ActiveStorage.service_urls_expire_in)`
    - `activestorage/app/models/active_storage/blob.rb:183` — `signed_id(purpose: :blob_id, expires_in: nil, expires_at: nil)`
