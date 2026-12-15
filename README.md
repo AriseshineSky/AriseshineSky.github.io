@@ -1,94 +1,76 @@
-# 码志
+# Sky's Notes
 
-我的个人博客：<https://mazhuang.org>，欢迎 Star 和 Fork。
+个人技术博客：<https://kakeyaconjecture.top>
 
-## 概览
+主要记录 GitLab 架构、Ruby / Rails、Sidekiq、CRuby GC、内存与分配器、Linux 系统与工程实践相关内容。
 
-<!-- vim-markdown-toc GFM -->
+## 技术栈
 
-* [效果预览](#效果预览)
-* [Fork 指南](#fork-指南)
-* [使用文档](#使用文档)
-* [经验与思考](#经验与思考)
-* [联系我](#联系我)
-* [致谢](#致谢)
+- **Jekyll 4.4** + **Chirpy** 主题（`jekyll-theme-chirpy ~> 7.5`）
+- **GitHub Actions** 构建并部署到 GitHub Pages
+- **Ruby 3.3.8**（本地，见 `.ruby-version`）；CI 使用 3.4
+- 评论系统：giscus
 
-<!-- vim-markdown-toc -->
+## 本地开发
 
-## 效果预览
+```bash
+bundle install          # 首次或 Gemfile 变化后运行
+bundle exec jekyll s -l # http://127.0.0.1:4000，带 LiveReload
+```
 
-**[在线预览 &rarr;](https://mazhuang.org)**
+也可以使用脚本：
 
-![screenshot home](https://mazhuang.org/assets/images/screenshots/home.png)
+```bash
+bash tools/run.sh              # 监听 127.0.0.1:4000
+bash tools/run.sh -H 0.0.0.0   # 监听所有网卡
+bash tools/run.sh -p           # 生产模式（JEKYLL_ENV=production）
+```
 
-## Fork 指南
+## 构建与测试
 
-Fork 本项目之后，还需要做一些事情才能让你的页面「正确」跑起来。
+```bash
+bundle exec jekyll b   # 构建到 _site/
+bash tools/test.sh     # 生产构建 + html-proofer（禁用外链检查）
+```
 
-1. 正确设置项目名称与分支。
+## 仓库结构
 
-   按照 GitHub Pages 的规定，名称为 `username.github.io` 的项目的 master 分支，或者其它名称的项目的 gh-pages 分支可以自动生成 GitHub Pages 页面。
+| 路径 | 内容 |
+| --- | --- |
+| `_config.yml` | 站点配置（标题、域名、社交链接、评论、集合等） |
+| `_posts/` | 已发布文章，文件名格式 `YYYY-MM-DD-title.md` |
+| `_tabs/` | 顶部导航页面（关于、归档、分类、标签、学习专题等） |
+| `_learning/` | 各学习专栏的索引页 |
+| `_data/` | 站点 YAML 数据（作者、联系、分享、演讲与专栏登记等） |
+| `_plugins/` | 自定义 Jekyll 插件（旧 URL 跳转、文章更新日期等） |
+| `assets/` | 图片、样式与静态资源 |
+| `tools/` | 本地运行、测试与源码索引生成脚本 |
+| `*-notes/` | 学习专题的源笔记与实验代码 |
+| `_site/` | 构建产物（自动生成，不手动修改） |
 
-2. 修改域名。
+## 文章约定
 
-   如果你需要绑定自己的域名，那么修改 CNAME 文件的内容，并参考 [配置 GitHub Pages 站点的自定义域](https://docs.github.com/cn/pages/configuring-a-custom-domain-for-your-github-pages-site) 做好配置；如果不需要绑定自己的域名，那么删掉 CNAME 文件。
+- 文章放在 `_posts/`，使用 `YYYY-MM-DD-title.md` 命名；布局、目录与评论等由 `_config.yml` 的 defaults 提供。
+- 引用真实源码时，正文使用纯文本 ``path:line``，文首注明精确版本或 commit，文末用 `tools/source_index.py` 生成固定 permalink 的「源码索引」表。
+- 部分专栏采用中文正文 + 每节末尾 `<details><summary>English</summary>` 英文折叠对照。
 
-3. 修改配置。
+## 专题
 
-   网站的配置基本都集中在 \_config.yml 文件中，将其中与个人信息相关的部分替换成你自己的，比如网站的 url、title、subtitle 和第三方评论模块的配置等。
+- **Rails 源码**：Action Pack、Active Record、Active Job、Railties 等
+- **Ruby 与运行时**：CRuby GC、Fiber / Thread、Ractor、线程安全
+- **Sidekiq**：架构、可靠性、内存与队列取证
+- **系统与性能**：jemalloc、glibc malloc、Linux 内存与 cgroup
+- **工程与阅读笔记**：GitLab、分布式、编译器、CSAPP、CMU 15-445 等
 
-   **评论模块：** 目前支持 disqus、gitment、gitalk、utterances、beaudar 和 giscus，选用其中一种就可以了，推荐使用 giscus。它们各自的官方配置指南链接在 \_config.yml 文件的 Comments 一节里都贴出来了，请参考官方指南配置。
+完整专栏入口见 <https://kakeyaconjecture.top/learning/>。
 
-   **注意：** 如果使用 disqus，因为 disqus 处理用户名与域名白名单的策略存在缺陷，请一定将 disqus.username 修改成你自己的，否则请将该字段留空。我对该缺陷的记录见 [Issues#2][3]。
+## 主题与许可
 
-4. 删除我的文章与图片。
+- 站点使用 [Chirpy](https://github.com/cotes2020/jekyll-theme-chirpy) 主题。
+- 主题与代码的许可信息见仓库中的 [LICENSE](./LICENSE)。
+- 除另有说明外，本站文章采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可协议。
 
-   如下文件夹中除了 template.md 文件外，都可以全部删除，然后添加你自己的内容。
+## 联系
 
-   * \_posts 文件夹中是我已发布的博客文章。
-   * \_drafts 文件夹中是我尚未发布的博客文章。
-   * \_wiki 文件夹中是我已发布的 wiki 页面。
-   * \_fragments 文件夹中是我已发布的短文片段。
-   * images 文件夹中是我的文章和页面里使用的图片。
-
-5. 修改「关于」页面。
-
-   pages/about.md 文件内容对应网站的「关于」页面，里面的内容多为个人相关，将它们替换成你自己的信息，包括 \_data 目录下的 skills.yml 和 social.yml 文件里的数据。
-
-   skills.yml 和 social.yml 里内容的含义可以参考：[_data 目录下的 yml 文件内容含义](https://mazhuang.org/2020/05/03/blog-template-qna/#_data-%E7%9B%AE%E5%BD%95%E4%B8%8B%E7%9A%84-yml-%E6%96%87%E4%BB%B6%E5%86%85%E5%AE%B9%E5%90%AB%E4%B9%89)。
-
-## 使用文档
-
-- [本博客模板常见问题 Q & A](https://mazhuang.org/2020/05/03/blog-template-qna/)。
-
-- 在本地预览博客效果可以参考 [Setting up your Pages site locally with Jekyll][2]。
-
-## 经验与思考
-
-* 排版建议遵照一定的规范，推荐 [中文文案排版指北（简体中文版）][1]。
-
-* 简约，尽量每个页面都不展示多余的内容。
-
-* 有时一图抵千言，有时可能只会拖慢网页加载速度。
-
-* 言之有物，不做无痛之呻吟。
-
-* 如果写技术文章，那先将技术原理完全理清了再开始写，一边摸索技术一边组织文章效率较低。
-
-* 杜绝难断句、难理解的长句子，如果不能将其拆分成几个简洁的短句，说明脑中的理解并不清晰。
-
-* 可以学习一下那些高质量的博主，他们的行文，内容组织方式，有什么值得借鉴的地方。
-
-## 联系我
-
-如果对本博客模板或者内容有任何建议，可以通过 [Issues](https://github.com/mzlogin/mzlogin.github.io/issues) 或者微信公众号「闷骚的程序员」与我取得联系。
-
-<img width="192px" height="192px" src="https://mazhuang.org/assets/images/qrcode.jpg"/>
-
-## 致谢
-
-本博客外观基于 [DONGChuan](https://dongchuan.github.io) 修改，感谢！
-
-[1]: https://github.com/mzlogin/chinese-copywriting-guidelines
-[2]: https://help.github.com/articles/setting-up-your-pages-site-locally-with-jekyll/
-[3]: https://github.com/mzlogin/mzlogin.github.io/issues/2
+- GitHub：[AriseshineSky](https://github.com/AriseshineSky)
+- Email：[newkbsky@gmail.com](mailto:newkbsky@gmail.com)
