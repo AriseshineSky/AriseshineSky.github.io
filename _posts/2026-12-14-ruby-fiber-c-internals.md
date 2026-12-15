@@ -695,6 +695,41 @@ CRuby 为此加了两个东西：
 （`cont.c:2106`）在现代 CRuby 里仍然存在但基本没人用——它是 `setjmp/longjmp` 时代的遗产，
 而 Fiber 是"重新实现一遍，但这次用换栈"。
 
+### 顺带定义一下：`scheduler` 是什么
+
+前面反复出现、却一直没定义的 `scheduler`，和 `cont.c` 也不在同一个文件里，更不是一个
+C 结构体。它是**装在当前线程上的一个普通 Ruby 对象**，只看鸭子类型：
+
+- `Fiber.set_scheduler(obj)` 把 `obj` 存进 `th->scheduler`（`scheduler.c:543`）——线程级，
+  不是全局，也不跨线程共享；
+- 装的时候只检查五个必选方法：`#block`、`#unblock`、`#kernel_sleep`、`#io_wait`、
+  `#fiber_interrupt`（`verify_interface`，`scheduler.c:504-525`），缺一个就 `ArgumentError`；
+- CRuby 里**并没有** `Fiber::Scheduler` 这个运行时类（实测 `defined?(Fiber::Scheduler)` 是
+  `nil`），文档里的 `Fiber::Scheduler` 只是接口说明（`scheduler.c:370-418`）——`scheduler.c`
+  里那段 `rb_define_class_under` 被 `#if 0 /* for RDoc */` 包着；
+- 真正可用的实现来自 gem（`async` 等）；仓库里 `test/fiber/scheduler.rb`（不到 500 行）有个
+  可直接读的玩具实现：钩子把当前 fiber 登记进 `@readable` / `@writable` / `@waiting`，
+  然后把控制权交回调度 fiber（`test/fiber/scheduler.rb:223-247`）；主循环 `run_once` 用
+  `IO.select` 等就绪事件，再 `fiber.transfer` 把对应的 fiber 叫醒（`test/fiber/scheduler.rb:68-112`）。
+
+所以 `cont.c` 和 `scheduler.c` 是一条清晰的分工线：
+
+| 文件 | 管什么 | 关键原语 |
+| --- | --- | --- |
+| `cont.c` | **怎么切**：栈、EC、状态机 | `Fiber.yield` / `resume` / `transfer` |
+| `scheduler.c` | **什么时候切、切给谁**：把阻塞翻译成事件等待 | `block` / `unblock` / `kernel_sleep` / `io_wait` |
+
+当非阻塞 fiber 走到 `sleep` 或 `IO#wait`，VM 不再直接阻塞线程，而是调用 scheduler 的
+`kernel_sleep`（`scheduler.c:653`）、`block`（`scheduler.c:770`）或 `io_wait`
+（`scheduler.c:856`）；钩子登记等待对象后让出控制权，由 scheduler 的事件循环决定何时把
+fiber 恢复。`Fiber.schedule` 也只是委托给 scheduler 的 `#fiber`（`scheduler.c:1341`），
+默认实现就是 `Fiber.new(blocking: false, &block).resume`。
+
+这也解释了 6.4 那句"Fiber 本身不提供异步"的确切含义：**Fiber 提供挂起/恢复，scheduler 提供
+事件循环，两者只靠 `yield`/`resume` 拼接。** 而且调度器是 Ruby 代码，只能看到显式调用钩子
+的阻塞点——C 扩展里绕过 Ruby 的裸阻塞调用仍然会卡住整个线程（除非像
+`blocking_operation_wait` 那样显式把操作交给调度器），这就是这套机制边界的由来。
+
 ## 八、拿这些结论做什么
 
 1. **别把 Fiber 当异步用。** 没有 scheduler，`Fiber` 只是个能中途返回的闭包；`sleep` 照样
@@ -730,7 +765,7 @@ Thread handoff (Queue)             3170.2 ns/switch
 
 ## 源码索引
 
-对照版本：[`ruby/ruby@e83592ba14`](https://github.com/ruby/ruby/tree/e83592ba14)（ruby 4.1.0dev）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+对照版本：[`ruby/ruby@e83592ba14`](https://github.com/ruby/ruby/tree/e83592ba14)。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
 
 | 文件 | 引用位置 | 源码 |
 | --- | --- | --- |
@@ -747,7 +782,8 @@ Thread handoff (Queue)             3170.2 ns/switch
 | `gc.c` | L2903、L2926、L3431-L3449 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/gc.c#L2903) |
 | `thread_sched.h` | L90-L104 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/thread_sched.h#L90-L104) |
 | `thread_sched_mn.c` | L1089、L1104-L1109、L1121、L1127、L1139-L1154 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/thread_sched_mn.c#L1089) |
-| `scheduler.c` | L543、L770-L789、L856 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/scheduler.c#L543) |
+| `scheduler.c` | L370-L418、L504-L525、L543、L653、L770、L770-L789、L856、L1341 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/scheduler.c#L370-L418) |
+| `test/fiber/scheduler.rb` | L68-L112、L223-L247 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/test/fiber/scheduler.rb#L68-L112) |
 
 <!-- source-index:end -->
 
