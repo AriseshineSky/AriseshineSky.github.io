@@ -19,6 +19,9 @@ group: engineering
 
 - [90 天 478 个未解决异常：一份 Rails 电商的 Sentry 复盘](/posts/sentry-90d-retro/) —
   三个爆炸点占 95% 事件量、456 个 level=error 里一半是业务拒绝、0/478 有 release 标签
+- 性能侧的同源研究：[从一条 New Relic 链接读出 Rails 的数据库画像](/posts/newrelic-rails-db/) —
+  同一技术形态下用 APM 数据回答「谁在打数据库、打多少、多慢」，与本专栏共用口径与脱敏约定
+  （上级索引：[生产可观测性](/learning/observability/)）
 
 ## 分章笔记（仓库内）
 
@@ -61,3 +64,8 @@ group: engineering
 
 release 接入后的「按版本看新增错误」、ES/Redis 的依赖健康看板、把 12 条检查项做成 CI 里的自动断言
 （比如「所有 `*_async` 参数必须是标量」可以写成一条静态检查）、以及把错误预算接进发布流程。
+
+性能侧的对应工作是[从一条 New Relic 链接读出 Rails 的数据库画像](/posts/newrelic-rails-db/)：
+同一个 monolith 的 `Transaction` / `Span` 数据如何回答「哪个接口在打数据库、打多少、多慢」，
+以及为什么「`0/478` 有 release」和「`SqlTrace = 0`」是同一类缺失——
+**没有上下文的数据只能描述现象，不能归因**。
