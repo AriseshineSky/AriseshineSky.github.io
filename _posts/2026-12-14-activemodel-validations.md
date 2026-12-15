@@ -127,7 +127,7 @@ def validate(*args, &block)
   end
 ```
 
-源码：`validations.rb:162-175`。
+源码：`activemodel/lib/active_model/validations.rb:162-175`。
 
 三层 API 的分工：
 
@@ -225,9 +225,9 @@ The probe shows `details` versus `full_messages`, that `on: :create` is a contex
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
+| `activemodel/lib/active_model/validations.rb` | L162-L175 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/validations.rb#L162-L175) |
 | `activemodel/lib/active_model/validations.rb` | L330-L340 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/validations.rb#L330-L340) |
 | `activemodel/lib/active_model/validations.rb` | L363-L372 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/validations.rb#L363-L372) |
 | `activemodel/lib/active_model/validations.rb` | L461-L464 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/validations.rb#L461-L464) |
-| `validations.rb` | L162-L175 | [查看](https://github.com/rails/rails/blob/v8.1.3/validations.rb#L162-L175) |
 
 <!-- source-index:end -->

@@ -124,7 +124,7 @@ end
 
 源码：`activerecord/lib/active_record/transactions.rb:536-541`。
 
-`save` 内部（`with_transaction_returning_status`）会调用它：**记录被塞进当前事务的 `records`**（`transaction.rb:230`）。
+`save` 内部（`with_transaction_returning_status`）会调用它：**记录被塞进当前事务的 `records`**（`activerecord/lib/active_record/connection_adapters/abstract/transaction.rb:230`）。
 于是提交时：
 
 ```ruby
@@ -140,11 +140,11 @@ def committed!(should_run_callbacks: true) # :nodoc:
   end
 ```
 
-源码：`transaction.rb:309`。
+源码：`activerecord/lib/active_record/connection_adapters/abstract/transaction.rb:309`。
 
-`_run_commit_callbacks` 不是手写的，而是 `define_callbacks :commit, :rollback`（`transactions.rb:11`）生成的
+`_run_commit_callbacks` 不是手写的，而是 `define_callbacks :commit, :rollback`（`activerecord/lib/active_record/transactions.rb:11`）生成的
 （`activesupport/lib/active_support/callbacks.rb:910`），`after_commit` 只是往这条链上 `set_callback(:commit, :after, ...)`
-（`transactions.rb:285`）。回滚侧对称：`rollback_records`（`transaction.rb:265`）→ `rolledback!`（`transactions.rb:412`）。
+（`activerecord/lib/active_record/transactions.rb:285`）。回滚侧对称：`rollback_records`（`activerecord/lib/active_record/connection_adapters/abstract/transaction.rb:265`）→ `rolledback!`（`activerecord/lib/active_record/transactions.rb:412`）。
 
 这段结构解释了三件事：
 
@@ -241,14 +241,14 @@ The script demonstrates the three rules: nested without `requires_new` fires cal
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
 | `activerecord/lib/active_record/connection_adapters/abstract/database_statements.rb` | L355-L386 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_adapters/abstract/database_statements.rb#L355-L386) |
+| `activerecord/lib/active_record/connection_adapters/abstract/transaction.rb` | L230 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_adapters/abstract/transaction.rb#L230) |
+| `activerecord/lib/active_record/connection_adapters/abstract/transaction.rb` | L265 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_adapters/abstract/transaction.rb#L265) |
+| `activerecord/lib/active_record/connection_adapters/abstract/transaction.rb` | L309 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_adapters/abstract/transaction.rb#L309) |
 | `activerecord/lib/active_record/connection_adapters/abstract/transaction.rb` | L452-L462 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_adapters/abstract/transaction.rb#L452-L462) |
+| `activerecord/lib/active_record/transactions.rb` | L11 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/transactions.rb#L11) |
+| `activerecord/lib/active_record/transactions.rb` | L285 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/transactions.rb#L285) |
+| `activerecord/lib/active_record/transactions.rb` | L412 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/transactions.rb#L412) |
 | `activerecord/lib/active_record/transactions.rb` | L536-L541 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/transactions.rb#L536-L541) |
-| `transaction.rb` | L230 | [查看](https://github.com/rails/rails/blob/v8.1.3/transaction.rb#L230) |
-| `transaction.rb` | L265 | [查看](https://github.com/rails/rails/blob/v8.1.3/transaction.rb#L265) |
-| `transaction.rb` | L309 | [查看](https://github.com/rails/rails/blob/v8.1.3/transaction.rb#L309) |
-| `transactions.rb` | L11 | [查看](https://github.com/rails/rails/blob/v8.1.3/transactions.rb#L11) |
-| `transactions.rb` | L285 | [查看](https://github.com/rails/rails/blob/v8.1.3/transactions.rb#L285) |
-| `transactions.rb` | L412 | [查看](https://github.com/rails/rails/blob/v8.1.3/transactions.rb#L412) |
 | `activesupport/lib/active_support/callbacks.rb` | L910 | [查看](https://github.com/rails/rails/blob/v8.1.3/activesupport/lib/active_support/callbacks.rb#L910) |
 
 <!-- source-index:end -->

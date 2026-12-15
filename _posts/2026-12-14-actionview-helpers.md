@@ -16,7 +16,7 @@ description: >-
 
 ## TL;DR
 
-- `ActionView::Helpers`（`helpers.rb:30`）是一个**纯 include 集合**：`extend ActiveSupport::Concern` 加一长串 `include`（Tags、FormHelper、DateHelper…），自身几乎没有方法。
+- `ActionView::Helpers`（`actionview/lib/action_view/helpers.rb:30`）是一个**纯 include 集合**：`extend ActiveSupport::Concern` 加一长串 `include`（Tags、FormHelper、DateHelper…），自身几乎没有方法。
 - `AbstractController::Helpers#helper`（`:198`）把模块加入 `_helpers`；`helper_method`（`:128`）把 controller 的方法**定义**到 `_helpers` 上。
 - `modules_for_helpers`（`:33`）负责把 `:all` 或字符串前缀解析成模块列表（`helper :all` 或 `helper "admin"`）。
 - 视图类在 `build_view_context_class` 里 `include _helpers`——所以"改 helper 要不要重启"取决于视图类缓存（见[视图上下文](/posts/actionview-view-context/)）。
@@ -192,7 +192,7 @@ The probe inspects `_helpers`, shows that a `helper_method` forwards (so changed
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `helpers.rb` | L30 | [查看](https://github.com/rails/rails/blob/v8.1.3/helpers.rb#L30) |
+| `actionview/lib/action_view/helpers.rb` | L30 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionview/lib/action_view/helpers.rb#L30) |
 | `actionview/lib/action_view/helpers.rb` | L30-L60 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionview/lib/action_view/helpers.rb#L30-L60) |
 | `actionpack/lib/abstract_controller/helpers.rb` | L33 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionpack/lib/abstract_controller/helpers.rb#L33) |
 | `actionpack/lib/abstract_controller/helpers.rb` | L198 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionpack/lib/abstract_controller/helpers.rb#L198) |

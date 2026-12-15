@@ -16,7 +16,7 @@ job 出问题时，第一反应是看日志；但真正可复用的东西是**�
 
 ## TL;DR
 
-- `instrument(operation, payload)`（`instrumentation.rb:29`）把动作包成 `"#{operation}.active_job"` 事件，并附带 `job`、`job_id`、`queue_name`、`arguments`（已序列化）等 payload。
+- `instrument(operation, payload)`（`activejob/lib/active_job/instrumentation.rb:29`）把动作包成 `"#{operation}.active_job"` 事件，并附带 `job`、`job_id`、`queue_name`、`arguments`（已序列化）等 payload。
 - 事件清单：`enqueue`、`enqueue_at`、`enqueue_all`、`perform_start`、`perform`、`enqueue_retry`、`retry_stopped`、`discard`。
 - `enqueue_all` 有专门实现（`instrument_enqueue_all`，`:6`），因为它要一次上报整批。
 - `LogSubscriber`（`log_subscriber.rb`）为每个事件定义同名方法：`enqueue`（`:9`）、`perform`（`:86`）、`enqueue_retry`（`:106`）等。
@@ -185,7 +185,7 @@ With the inline adapter one enqueue produces both enqueue and perform events; th
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `instrumentation.rb` | L29 | [查看](https://github.com/rails/rails/blob/v8.1.3/instrumentation.rb#L29) |
+| `activejob/lib/active_job/instrumentation.rb` | L29 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/instrumentation.rb#L29) |
 | `activejob/lib/active_job/instrumentation.rb` | L29-L38 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/instrumentation.rb#L29-L38) |
 | `activejob/lib/active_job/log_subscriber.rb` | L9 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/log_subscriber.rb#L9) |
 

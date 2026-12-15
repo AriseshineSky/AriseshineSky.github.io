@@ -16,8 +16,8 @@ description: >-
 
 ## TL;DR
 
-- `perform_now`（`execution.rb:45-49`）第一件事是 `self.executions = (executions || 0) + 1`——**每次执行先加一**。
-- `retry_on`（`exceptions.rb:64`）用 `rescue_from` 注册 handler：读 `executions_for(exceptions)`，未达 `attempts` 就 `retry_job`，达到就放弃。
+- `perform_now`（`activejob/lib/active_job/execution.rb:45-49`）第一件事是 `self.executions = (executions || 0) + 1`——**每次执行先加一**。
+- `retry_on`（`activejob/lib/active_job/exceptions.rb:64`）用 `rescue_from` 注册 handler：读 `executions_for(exceptions)`，未达 `attempts` 就 `retry_job`，达到就放弃。
 - 计数来自 `job_data["executions"]`（[序列化](/posts/activejob-perform-later/)里那个字段），所以**跨进程、跨重投**都连续。
 - `attempts` 是**总执行次数**：`attempts: 5` 意味着最多跑 5 次（含第一次），不是"额外重试 5 次"。
 - 等待时间支持 `wait:` 的数字/时长/算法，并默认带 **jitter**（`JITTER_DEFAULT`），避免同时重投。
@@ -222,9 +222,9 @@ The probe shows that under the limit the handler simply re-enqueues and `perform
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `execution.rb` | L45-L49 | [查看](https://github.com/rails/rails/blob/v8.1.3/execution.rb#L45-L49) |
-| `exceptions.rb` | L64 | [查看](https://github.com/rails/rails/blob/v8.1.3/exceptions.rb#L64) |
+| `activejob/lib/active_job/execution.rb` | L45-L49 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/execution.rb#L45-L49) |
 | `activejob/lib/active_job/execution.rb` | L45-L59 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/execution.rb#L45-L59) |
+| `activejob/lib/active_job/exceptions.rb` | L64 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/exceptions.rb#L64) |
 | `activejob/lib/active_job/exceptions.rb` | L64-L82 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/exceptions.rb#L64-L82) |
 | `activejob/lib/active_job/exceptions.rb` | L109 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/exceptions.rb#L109) |
 

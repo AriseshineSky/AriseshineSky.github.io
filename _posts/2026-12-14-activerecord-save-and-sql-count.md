@@ -16,7 +16,7 @@ description: >-
 
 ## TL;DR
 
-- `save`（`persistence.rb:390`）只有一行：`create_or_update`，并把 `RecordInvalid` 转成 `false`。
+- `save`（`activerecord/lib/active_record/persistence.rb:390`）只有一行：`create_or_update`，并把 `RecordInvalid` 转成 `false`。
 - `create_or_update` 被 `callbacks.rb` 覆写为 `_run_save_callbacks { super }`——**回调包住整个持久化动作**。
 - 分叉在 `_create_record`（新记录）与 `_update_record`（已存在）：
   - 新记录：一条 `INSERT`；
@@ -176,7 +176,7 @@ The script counts `sql.active_record` events per operation; the second line's st
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `persistence.rb` | L390 | [查看](https://github.com/rails/rails/blob/v8.1.3/persistence.rb#L390) |
+| `activerecord/lib/active_record/persistence.rb` | L390 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/persistence.rb#L390) |
 | `activerecord/lib/active_record/persistence.rb` | L390-L394 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/persistence.rb#L390-L394) |
 | `activerecord/lib/active_record/callbacks.rb` | L440-L452 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/callbacks.rb#L440-L452) |
 

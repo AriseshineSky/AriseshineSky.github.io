@@ -19,7 +19,7 @@ description: >-
 
 - `load_schema!` 从 `schema_cache.columns_hash(table_name)` 取列信息，按 `only_columns`/`ignored_columns` 裁剪，**冻结**成 `@columns_hash`，然后调用 `_default_attributes` 预计算类型。
 - 每个列的类型来自 `column.fetch_cast_type(connection)`；`immutable_strings_by_default` 打开时再套 `to_immutable_string`。
-- 自定义 `attribute :foo, MyType` 走 `attributes.rb:249`：**直接往 `attribute_types[name]` 里塞**，所以它覆盖数据库推断出来的类型。
+- 自定义 `attribute :foo, MyType` 走 `activerecord/lib/active_record/attributes.rb:249`：**直接往 `attribute_types[name]` 里塞**，所以它覆盖数据库推断出来的类型。
 - `Type` 只有三个入口：`cast`（用户输入 → 内存值）、`serialize`（内存值 → 数据库值）、`deserialize`（数据库值 → 内存值）。
 - 脏检查不重查数据库：`Attribute` 保存 `original_attribute`，`changed?` 比较的是"当前值 vs 原值"。
 - `reset_column_information` 会 `undefine_attribute_methods` + 清 schema cache，所以它之后类型会重建。
@@ -89,7 +89,7 @@ attribute_types[name] = cast_type
 
 - 自定义类型优先于数据库推断——两者不叠加；
 - 改完要调 `reset_column_information` 才能看到新类型（因为 `@columns_hash` 已冻结）；
-- `attribute` DSL 也支持 `default:`，默认值会进入 `_default_attributes`，在 `AttributeSet::Builder` 里被使用（`model_schema.rb:436-440`）。
+- `attribute` DSL 也支持 `default:`，默认值会进入 `_default_attributes`，在 `AttributeSet::Builder` 里被使用（`activerecord/lib/active_record/model_schema.rb:436-440`）。
 
 <details markdown="1">
 <summary>English</summary>
@@ -201,11 +201,10 @@ The script overrides an integer column with a string attribute and shows that `a
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `attributes.rb` | L249 | [查看](https://github.com/rails/rails/blob/v8.1.3/attributes.rb#L249) |
+| `activerecord/lib/active_record/attributes.rb` | L249 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/attributes.rb#L249) |
+| `activerecord/lib/active_record/model_schema.rb` | L436-L440 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/model_schema.rb#L436-L440) |
 | `activerecord/lib/active_record/model_schema.rb` | L604-L619 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/model_schema.rb#L604-L619) |
 | `activerecord/lib/active_record/model_schema.rb` | L643-L651 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/model_schema.rb#L643-L651) |
-| `activerecord/lib/active_record/attributes.rb` | L249 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/attributes.rb#L249) |
-| `model_schema.rb` | L436-L440 | [查看](https://github.com/rails/rails/blob/v8.1.3/model_schema.rb#L436-L440) |
 | `activemodel/lib/active_model/type/value.rb` | L43-L70 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/type/value.rb#L43-L70) |
 
 <!-- source-index:end -->

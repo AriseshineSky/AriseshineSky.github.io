@@ -22,7 +22,7 @@ Active Job 是一个**序列化协议**，不是执行引擎：它把"类 + 参�
 - 跨进程传递的只有 `serialize` 的 hash：`job_class`、`job_id`、`queue_name`、`arguments`、`executions`、`exception_executions`、`locale`、`timezone`、`enqueued_at`、`scheduled_at`。
 - **`arguments` 必须可序列化**：ActiveRecord 对象走 GlobalID（`gid://app/User/1`），所以未持久化的记录会在入队时报错。
 - 执行侧 `execute(job_data)`：跑 `:execute` 回调 → `deserialize` → `perform_now`；`perform_now` 不经过 adapter。
-- `retry_on` / `discard_on`（`exceptions.rb:64`/`:109`）改变的是 `executions` 与 `exception_executions` 的计数，adapter 只是照单重投。
+- `retry_on` / `discard_on`（`activejob/lib/active_job/exceptions.rb:64`/`:109`）改变的是 `executions` 与 `exception_executions` 的计数，adapter 只是照单重投。
 
 <details markdown="1">
 <summary>English</summary>
@@ -74,7 +74,7 @@ end
 
 1. **成功与否有标记**（`successfully_enqueued`）——所以测试里可以断言 `assert_enqueued_with`；
 2. **`SetQueue`/`QueueAs` 之类在 `set(options)` 里生效**，`enqueue` 收到的 job 已带最终队列与优先级；
-3. adapter 只实现两个方法（`abstract_adapter.rb:12`/`:16`：`enqueue`、`enqueue_at`），这就是"换后端不改代码"的边界。
+3. adapter 只实现两个方法（`activejob/lib/active_job/queue_adapters/abstract_adapter.rb:12`/`:16`：`enqueue`、`enqueue_at`），这就是"换后端不改代码"的边界。
 
 <details markdown="1">
 <summary>English</summary>
@@ -111,7 +111,7 @@ end
 
 | 字段 | 为什么重要 |
 | --- | --- |
-| `arguments` | 走 `Arguments.serialize`（`arguments.rb:34`），ActiveRecord 对象 → GlobalID 字符串 |
+| `arguments` | 走 `Arguments.serialize`（`activejob/lib/active_job/arguments.rb:34`），ActiveRecord 对象 → GlobalID 字符串 |
 | `executions` / `exception_executions` | `retry_on` 的计数依据，**跨进程保存在后端** |
 | `locale` / `timezone` | 捕获入队时的上下文，`around_perform` 会用它恢复 |
 | `provider_job_id` | adapter 写入（如 Sidekiq 的 jid），用于对账 |
@@ -252,13 +252,12 @@ The probe prints the serialised job (arguments as `{"_aj_globalid" => ...}`), sh
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `exceptions.rb` | L64 | [查看](https://github.com/rails/rails/blob/v8.1.3/exceptions.rb#L64) |
+| `activejob/lib/active_job/exceptions.rb` | L64 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/exceptions.rb#L64) |
 | `activejob/lib/active_job/enqueuing.rb` | L81 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/enqueuing.rb#L81) |
 | `activejob/lib/active_job/enqueuing.rb` | L132-L141 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/enqueuing.rb#L132-L141) |
-| `abstract_adapter.rb` | L12 | [查看](https://github.com/rails/rails/blob/v8.1.3/abstract_adapter.rb#L12) |
+| `activejob/lib/active_job/queue_adapters/abstract_adapter.rb` | L12 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/queue_adapters/abstract_adapter.rb#L12) |
 | `activejob/lib/active_job/core.rb` | L117-L132 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/core.rb#L117-L132) |
-| `arguments.rb` | L34 | [查看](https://github.com/rails/rails/blob/v8.1.3/arguments.rb#L34) |
+| `activejob/lib/active_job/arguments.rb` | L34 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/arguments.rb#L34) |
 | `activejob/lib/active_job/execution.rb` | L26-L31 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/execution.rb#L26-L31) |
-| `activejob/lib/active_job/exceptions.rb` | L64 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/exceptions.rb#L64) |
 
 <!-- source-index:end -->

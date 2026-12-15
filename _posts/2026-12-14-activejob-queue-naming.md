@@ -126,7 +126,7 @@ def queue_with_priority(priority = nil, &block)
 def priority
 ```
 
-源码：`active_job/queue_priority.rb:39`。
+源码：`activejob/lib/active_job/queue_priority.rb:39`。
 
 与 `queue_as` 同构：可传值或 block，block 延迟求值。优先级最终进 `job_data["priority"]`，
 由适配器决定语义（Sidekiq 用数字越小越高，Solid Queue 类似）。
@@ -216,6 +216,6 @@ The probe shows the plain name, prefix concatenation, dynamic naming, and that a
 | `activejob/lib/active_job/queue_name.rb` | L39-L51 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/queue_name.rb#L39-L51) |
 | `activejob/lib/active_job/queue_name.rb` | L54-L57 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/queue_name.rb#L54-L57) |
 | `activejob/lib/active_job/queue_name.rb` | L61-L67 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/queue_name.rb#L61-L67) |
-| `active_job/queue_priority.rb` | L39 | [查看](https://github.com/rails/rails/blob/v8.1.3/active_job/queue_priority.rb#L39) |
+| `activejob/lib/active_job/queue_priority.rb` | L39 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/queue_priority.rb#L39) |
 
 <!-- source-index:end -->

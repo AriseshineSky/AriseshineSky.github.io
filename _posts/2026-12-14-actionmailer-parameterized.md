@@ -16,7 +16,7 @@ description: >-
 
 ## TL;DR
 
-- `UserMailer.with(user: u)`（`parameterized.rb:106`）返回 `Parameterized::Mailer`——**不是 mailer 实例**。
+- `UserMailer.with(user: u)`（`actionmailer/lib/action_mailer/parameterized.rb:106`）返回 `Parameterized::Mailer`——**不是 mailer 实例**。
 - 它的 `method_missing`（`:117`）在方法属于 `action_methods` 时返回 `Parameterized::MessageDelivery.new(mailer, method, params, ...)`。
 - `Parameterized::MessageDelivery < ActionMailer::MessageDelivery`（`:130`），所以 `deliver_now`/`deliver_later`/`processed?` 全部沿用。
 - `params` 在 `included do` 里定义为 `@params ||= {}`（`:92-98`），mailer 实例方法里可直接读 `params`。
@@ -201,8 +201,8 @@ The probe shows both proxy layers, that the second is a `MessageDelivery` subcla
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `parameterized.rb` | L106 | [查看](https://github.com/rails/rails/blob/v8.1.3/parameterized.rb#L106) |
 | `actionmailer/lib/action_mailer/parameterized.rb` | L89-L110 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/parameterized.rb#L89-L110) |
+| `actionmailer/lib/action_mailer/parameterized.rb` | L106 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/parameterized.rb#L106) |
 | `actionmailer/lib/action_mailer/parameterized.rb` | L111-L125 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/parameterized.rb#L111-L125) |
 
 <!-- source-index:end -->

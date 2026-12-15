@@ -16,15 +16,15 @@ HTML 里的附件只是一个空标签：`<action-text-attachment sgid="...">`�
 
 ## TL;DR
 
-- 入口是 `Content#attachables`（`content.rb:87`）：对每个 `<action-text-attachment>` 节点调 `Attachable.from_node`。
-- `from_node`（`attachable.rb:31`）按顺序试四种：
+- 入口是 `Content#attachables`（`actiontext/lib/action_text/content.rb:87`）：对每个 `<action-text-attachment>` 节点调 `Attachable.from_node`。
+- `from_node`（`actiontext/lib/action_text/attachable.rb:31`）按顺序试四种：
   1. **`sgid` 解析**（`from_attachable_sgid` → `GlobalID::Locator.locate_signed`）；
   2. **`ActionText::Attachables::ContentAttachment`**（纯 HTML 内容附件）；
   3. **`ActionText::Attachables::RemoteImage`**（外链图片）；
   4. **`MissingAttachable`**（占位对象，带 sgid，渲染成"附件已删除"）。
 - `sgid` 解析失败会 `rescue ActiveRecord::RecordNotFound` 返回 nil，于是落到下一级——**不抛错**。
 - `attachable_sgid`（`:79`）由 `Attachable` 的类方法生成，走的是 GlobalID 的 signed locator（`LOCATOR_NAME`）。
-- `Attachment.from_node`（`attachment.rb:31`）是另一层：它构造的是"附件包装对象"（带 caption/filename 等属性），`Attachable` 才是被引用的记录。
+- `Attachment.from_node`（`actiontext/lib/action_text/attachment.rb:31`）是另一层：它构造的是"附件包装对象"（带 caption/filename 等属性），`Attachable` 才是被引用的记录。
 
 <details markdown="1">
 <summary>English</summary>
@@ -198,11 +198,11 @@ The probe shows a normal resolution, the placeholder after deletion, and the con
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `content.rb` | L87 | [查看](https://github.com/rails/rails/blob/v8.1.3/content.rb#L87) |
-| `attachable.rb` | L31 | [查看](https://github.com/rails/rails/blob/v8.1.3/attachable.rb#L31) |
-| `attachment.rb` | L31 | [查看](https://github.com/rails/rails/blob/v8.1.3/attachment.rb#L31) |
+| `actiontext/lib/action_text/content.rb` | L87 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/content.rb#L87) |
+| `actiontext/lib/action_text/attachable.rb` | L31 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/attachable.rb#L31) |
 | `actiontext/lib/action_text/attachable.rb` | L31-L42 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/attachable.rb#L31-L42) |
 | `actiontext/lib/action_text/attachable.rb` | L43-L48 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/attachable.rb#L43-L48) |
 | `actiontext/lib/action_text/attachable.rb` | L55-L60 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/attachable.rb#L55-L60) |
+| `actiontext/lib/action_text/attachment.rb` | L31 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/attachment.rb#L31) |
 
 <!-- source-index:end -->

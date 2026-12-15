@@ -20,7 +20,7 @@ description: >-
 - 请求体是 `blob: { filename, byte_size, checksum, content_type, metadata }`，由 `params.expect`（`blob_args`，`:13`）严格校验。
 - 响应体是 blob 的 JSON + `signed_id` + `direct_upload: { url:, headers: }`。
 - `checksum` 由**前端**算（Base64 的 MD5），后端只校验格式；它让 storage 能拒绝被篡改的内容。
-- `signed_id`（`blob.rb:183`）默认 `purpose: :blob_id`——所以它**只能用于 attach**，不能拿来当通用下载凭证。
+- `signed_id`（`activestorage/app/models/active_storage/blob.rb:183`）默认 `purpose: :blob_id`——所以它**只能用于 attach**，不能拿来当通用下载凭证。
 - `url` 与 `headers` 来自 service 的 `url_for_direct_upload` / `headers_for_direct_upload`（[见上篇](/posts/activestorage-service-urls/)）。
 - 整条链路里**没有一次 Rails 经手文件字节**：字节从浏览器直接进存储。
 
@@ -206,9 +206,8 @@ The probe creates an empty blob, prints the upload URL, headers and signed id, t
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `blob.rb` | L183 | [查看](https://github.com/rails/rails/blob/v8.1.3/blob.rb#L183) |
+| `activestorage/app/models/active_storage/blob.rb` | L183 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/app/models/active_storage/blob.rb#L183) |
 | `activestorage/app/controllers/active_storage/direct_uploads_controller.rb` | L7-L15 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/app/controllers/active_storage/direct_uploads_controller.rb#L7-L15) |
 | `activestorage/app/controllers/active_storage/direct_uploads_controller.rb` | L17-L23 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/app/controllers/active_storage/direct_uploads_controller.rb#L17-L23) |
-| `activestorage/app/models/active_storage/blob.rb` | L183 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/app/models/active_storage/blob.rb#L183) |
 
 <!-- source-index:end -->

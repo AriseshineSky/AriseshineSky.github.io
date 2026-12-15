@@ -16,9 +16,9 @@ description: >-
 
 ## TL;DR
 
-- `has_rich_text(name, encrypted: false, ...)`（`attribute.rb:53`）根据 `encrypted` 选类：
+- `has_rich_text(name, encrypted: false, ...)`（`actiontext/lib/action_text/attribute.rb:53`）根据 `encrypted` 选类：
   `encrypted ? "ActionText::EncryptedRichText" : "ActionText::RichText"`（`:85`）。
-- `EncryptedRichText < RichText`，类体里只有一句 **`encrypts :body`**（`encrypted_rich_text.rb:6-7`）。
+- `EncryptedRichText < RichText`，类体里只有一句 **`encrypts :body`**（`actiontext/app/models/action_text/encrypted_rich_text.rb:6-7`）。
 - 所以加密由 `ActiveRecord::Encryption` 的密钥、deterministic/non-deterministic 配置决定，Action Text 不参与。
 - `ActionText::Encryption`（`lib/action_text/encryption.rb`）只是给**加密相关的迁移/任务**用的辅助：
   RichText 表可能同时有明文与密文行。
@@ -164,8 +164,6 @@ The probe confirms the subclass, that plain text still works in Ruby, and that t
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `attribute.rb` | L53 | [查看](https://github.com/rails/rails/blob/v8.1.3/attribute.rb#L53) |
-| `encrypted_rich_text.rb` | L6-L7 | [查看](https://github.com/rails/rails/blob/v8.1.3/encrypted_rich_text.rb#L6-L7) |
 | `actiontext/lib/action_text/attribute.rb` | L53 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/attribute.rb#L53) |
 | `actiontext/app/models/action_text/encrypted_rich_text.rb` | L6-L7 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/app/models/action_text/encrypted_rich_text.rb#L6-L7) |
 

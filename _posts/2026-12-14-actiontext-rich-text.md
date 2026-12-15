@@ -16,7 +16,7 @@ Action Text 只有三个概念：**RichText 记录**（一条正文）、**Conte
 
 ## TL;DR
 
-- `has_rich_text :body`（`attribute.rb:53`）生成 `has_one :rich_text`，指向 `ActionText::RichText`，`belongs_to :record`（多态）。
+- `has_rich_text :body`（`actiontext/lib/action_text/attribute.rb:53`）生成 `has_one :rich_text`，指向 `ActionText::RichText`，`belongs_to :record`（多态）。
 - 正文存在 `action_text_rich_texts.body`，是**HTML 字符串**，不是结构化数据。
 - 附件在 HTML 里是 `<action-text-attachment sgid="...">`，`sgid`（signed global id）由签名保护，服务器据此找回 blob 或记录。
 - `ActionText::Content` 包住这段 HTML，提供 `to_s`、`attachables`、`to_plain_text`。
@@ -175,7 +175,6 @@ The probe shows the body is a `RichText`, that plain text conversion works, that
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `attribute.rb` | L53 | [查看](https://github.com/rails/rails/blob/v8.1.3/attribute.rb#L53) |
 | `actiontext/lib/action_text/attribute.rb` | L53 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/attribute.rb#L53) |
 | `actiontext/app/models/action_text/rich_text.rb` | L46-L55 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/app/models/action_text/rich_text.rb#L46-L55) |
 | `actiontext/lib/action_text/content.rb` | L24 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/content.rb#L24) |

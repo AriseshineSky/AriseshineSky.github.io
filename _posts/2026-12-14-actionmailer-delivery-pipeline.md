@@ -150,7 +150,7 @@ def wrap_delivery_behavior(mail, method = nil, options = nil) # :nodoc:
 这段是"Rails 把 Mail gem 接上自己的配置"的位置：`delivery_handler = self` 让 Mail 在投递时回调 mailer 实例（`deliver_mail`），
 于是 `deliver.action_mailer` 事件才能在 **Mail 真正投递时**发出。
 
-interceptor 与 observer 是另一套机制：`register_interceptor`（`base.rb:548`）把对象注册到 Mail 的全局列表，
+interceptor 与 observer 是另一套机制：`register_interceptor`（`actionmailer/lib/action_mailer/base.rb:548`）把对象注册到 Mail 的全局列表，
 **作用点在 Mail gem 内部**（`Mail::Message#deliver` 前后），所以：
 
 - 它们对 `deliver_now` 与 `deliver_later` 都生效（job 里也是 `message.send(:deliver_now)`）；
@@ -240,6 +240,6 @@ The probe shows the wrapper class, that `message` triggers processing, the `deli
 | `actionmailer/lib/action_mailer/message_delivery.rb` | L168-L173 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/message_delivery.rb#L168-L173) |
 | `actionmailer/lib/action_mailer/mail_delivery_job.rb` | L11-L30 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/mail_delivery_job.rb#L11-L30) |
 | `actionmailer/lib/action_mailer/delivery_methods.rb` | L57-L67 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/delivery_methods.rb#L57-L67) |
-| `base.rb` | L548 | [查看](https://github.com/rails/rails/blob/v8.1.3/base.rb#L548) |
+| `actionmailer/lib/action_mailer/base.rb` | L548 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/base.rb#L548) |
 
 <!-- source-index:end -->

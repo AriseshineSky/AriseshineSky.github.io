@@ -18,7 +18,7 @@ description: >-
 
 - 两个类属性：`delivery_methods`（符号 → 类）与 `delivery_method`（默认 `:smtp`），都是 `class_attribute`。
 - 四种内置通过 `add_delivery_method` 注册：`:smtp`、`:file`、`:sendmail`、`:test`。
-- `add_delivery_method`（`delivery_methods.rb:51`）做三件事：定义 `#{symbol}_settings` 类属性、写入默认选项、把类合并进**冻结的** `delivery_methods` 哈希。
+- `add_delivery_method`（`actionmailer/lib/action_mailer/delivery_methods.rb:51`）做三件事：定义 `#{symbol}_settings` 类属性、写入默认选项、把类合并进**冻结的** `delivery_methods` 哈希。
 - `wrap_delivery_behavior`（`:57`）是绑定点：`mail.delivery_handler = self`，按符号或类调 `mail.delivery_method(...)`，并把 `perform_deliveries`/`raise_delivery_errors` 抄过去。
 - `:test` 用 `Mail::TestMailer`，投递记录在 `ActionMailer::Base.deliveries`（`delegate` 到 `Mail::TestMailer`）。
 - 拦截器 `register_interceptor` → `Mail.register_interceptor`，**全局**，在投递前改 message。
@@ -207,9 +207,9 @@ The probe lists built-ins, registers a custom method, and shows a delivery landi
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `delivery_methods.rb` | L51 | [查看](https://github.com/rails/rails/blob/v8.1.3/delivery_methods.rb#L51) |
 | `actionmailer/lib/action_mailer/delivery_methods.rb` | L18-L37 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/delivery_methods.rb#L18-L37) |
 | `actionmailer/lib/action_mailer/delivery_methods.rb` | L42-L43 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/delivery_methods.rb#L42-L43) |
+| `actionmailer/lib/action_mailer/delivery_methods.rb` | L51 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/delivery_methods.rb#L51) |
 | `actionmailer/lib/action_mailer/delivery_methods.rb` | L51-L56 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/delivery_methods.rb#L51-L56) |
 | `actionmailer/lib/action_mailer/delivery_methods.rb` | L57-L77 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/delivery_methods.rb#L57-L77) |
 

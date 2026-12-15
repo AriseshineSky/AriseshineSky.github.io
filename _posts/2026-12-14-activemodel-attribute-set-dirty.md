@@ -21,7 +21,7 @@ description: >-
 ## TL;DR
 
 - 属性集合有两种：`AttributeSet`（全部实体化）与 `LazyAttributeSet`（数据库行不预先转成对象，第一次读才实例化）。
-- 构建入口在 `ActiveModel::AttributeSet::Builder#build_from_database`，它直接返回 `LazyAttributeSet`（`builder.rb:16`）。
+- 构建入口在 `ActiveModel::AttributeSet::Builder#build_from_database`，它直接返回 `LazyAttributeSet`（`activemodel/lib/active_model/attribute_set/builder.rb:16`）。
 - 一次赋值：`_write_attribute` → `@attributes.write_from_user(name, value)` → `self[name].with_value_from_user(value)`；三个入口分别是 from database / from user / cast。
 - 脏检查不是比较新旧值，而是**记在 MutationTracker 里**：`changes` / `changed?` / `force_change` / `forget_change`。
 - `changes_applied` 把当前 mutations 归档成 `mutations_before_last_save`，所以 `saved_changes` 与 `changes` 是两个时间点。
@@ -131,7 +131,7 @@ end
 
 源码：`activemodel/lib/active_model/dirty.rb:353-355`。
 
-`changes` 只是转调 `MutationTracker#changes`（`attribute_mutation_tracker.rb:26`）。这个 tracker 在做三件事：
+`changes` 只是转调 `MutationTracker#changes`（`activemodel/lib/active_model/attribute_mutation_tracker.rb:26`）。这个 tracker 在做三件事：
 
 1. `changed?(name)`（`:44`）——是否改过；
 2. `force_change(name, value)`（`:63`）——手工标记为"改过"（`will_change!` 用）;
@@ -266,14 +266,14 @@ The script subscribes to `sql.active_record`, mutates one attribute, and prints 
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `builder.rb` | L16 | [查看](https://github.com/rails/rails/blob/v8.1.3/builder.rb#L16) |
+| `activemodel/lib/active_model/attribute_set/builder.rb` | L16 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/attribute_set/builder.rb#L16) |
+| `activemodel/lib/active_model/attribute_set/builder.rb` | L16-L30 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/attribute_set/builder.rb#L16-L30) |
 | `activemodel/lib/active_model/attribute_set.rb` | L12-L14 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/attribute_set.rb#L12-L14) |
 | `activemodel/lib/active_model/attribute_set.rb` | L58-L62 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/attribute_set.rb#L58-L62) |
-| `activemodel/lib/active_model/attribute_set/builder.rb` | L16-L30 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/attribute_set/builder.rb#L16-L30) |
 | `activerecord/lib/active_record/attribute_methods/write.rb` | L41-L43 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/attribute_methods/write.rb#L41-L43) |
 | `activemodel/lib/active_model/dirty.rb` | L272-L280 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/dirty.rb#L272-L280) |
 | `activemodel/lib/active_model/dirty.rb` | L353-L355 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/dirty.rb#L353-L355) |
-| `attribute_mutation_tracker.rb` | L26 | [查看](https://github.com/rails/rails/blob/v8.1.3/attribute_mutation_tracker.rb#L26) |
+| `activemodel/lib/active_model/attribute_mutation_tracker.rb` | L26 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/attribute_mutation_tracker.rb#L26) |
 | `activerecord/lib/active_record/attribute_methods/dirty.rb` | L233-L247 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/attribute_methods/dirty.rb#L233-L247) |
 
 <!-- source-index:end -->

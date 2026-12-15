@@ -85,7 +85,7 @@ def select_all(arel, name = nil, binds = [], preparable: nil, async: false, allo
 end
 ```
 
-源码：`connection_adapters/abstract/query_cache.rb:263-283`。
+源码：`activerecord/lib/active_record/connection_adapters/abstract/query_cache.rb:263-283`。
 
 这条注释值得原样记住：**锁查询不缓存**。原因很直白——锁的目的是"看到别人刚提交的数据并阻止别人改"，
 如果命中缓存，`FOR UPDATE` 就退化成一次普通读，锁的语义全没了。
@@ -120,7 +120,7 @@ def lookup_sql_cache(sql, name, binds)
 - **命中也会发 `sql.active_record`**，payload 里 `cached: true`（AR 的 `log` 会据此输出 `CACHE User Load`）；
 - 这解释了一个常见困惑：日志里看到同一条 SQL 出现两次，但第二次是 `CACHE` 前缀——**没有真的查库**。
 
-`clear_query_cache`（`:193`/`:259`）把 `@query_cache` 置 nil；`reload` 也调 `connection_pool.clear_query_cache`（`persistence.rb:774`），
+`clear_query_cache`（`:193`/`:259`）把 `@query_cache` 置 nil；`reload` 也调 `connection_pool.clear_query_cache`（`activerecord/lib/active_record/persistence.rb:774`），
 所以"reload 之后读到旧值"这种情况不会发生。
 
 <details markdown="1">
@@ -201,8 +201,8 @@ The probe logs `sql.active_record` with `cached`, showing three events: a real q
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
 | `activerecord/lib/active_record/query_cache.rb` | L37-L54 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/query_cache.rb#L37-L54) |
-| `connection_adapters/abstract/query_cache.rb` | L263-L283 | [查看](https://github.com/rails/rails/blob/v8.1.3/connection_adapters/abstract/query_cache.rb#L263-L283) |
+| `activerecord/lib/active_record/connection_adapters/abstract/query_cache.rb` | L263-L283 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_adapters/abstract/query_cache.rb#L263-L283) |
 | `activerecord/lib/active_record/connection_adapters/abstract/query_cache.rb` | L287-L300 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_adapters/abstract/query_cache.rb#L287-L300) |
-| `persistence.rb` | L774 | [查看](https://github.com/rails/rails/blob/v8.1.3/persistence.rb#L774) |
+| `activerecord/lib/active_record/persistence.rb` | L774 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/persistence.rb#L774) |
 
 <!-- source-index:end -->

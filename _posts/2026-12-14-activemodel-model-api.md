@@ -16,8 +16,8 @@ description: >-
 
 ## TL;DR
 
-- `include ActiveModel::Model`（`model.rb:44-45`）= `ActiveModel::API` + `ActiveModel::Access`。
-- `ActiveModel::API`（`api.rb:61-67`）include `AttributeAssignment`、`Validations`、`Conversion`，并 `extend Naming`/`Translation`。
+- `include ActiveModel::Model`（`activemodel/lib/active_model/model.rb:44-45`）= `ActiveModel::API` + `ActiveModel::Access`。
+- `ActiveModel::API`（`activemodel/lib/active_model/api.rb:61-67`）include `AttributeAssignment`、`Validations`、`Conversion`，并 `extend Naming`/`Translation`。
 - 所以你会得到：`new(attrs)` 批量赋值、`valid?`/`errors`、`to_model`/`to_key`/`persisted?`、`model_name`（用于 `form_with`）。
 - **没有**：`save`、`find`、`where`、关联、脏检查（除了 `AttributeAssignment` 提供的赋值）。
 - `persisted?` 默认 `false`——这就是"表单对象永远走 create 分支"的原因；要改就自己定义。
@@ -185,8 +185,6 @@ The probe shows validations, readable errors, `model_name` for forms, `persisted
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `model.rb` | L44-L45 | [查看](https://github.com/rails/rails/blob/v8.1.3/model.rb#L44-L45) |
-| `api.rb` | L61-L67 | [查看](https://github.com/rails/rails/blob/v8.1.3/api.rb#L61-L67) |
 | `activemodel/lib/active_model/model.rb` | L44-L45 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/model.rb#L44-L45) |
 | `activemodel/lib/active_model/api.rb` | L61-L67 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/api.rb#L61-L67) |
 

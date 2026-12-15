@@ -16,7 +16,7 @@ description: >-
 
 ## TL;DR
 
-- `has_secure_password`（`secure_password.rb:125`）生成：`password=`、`password_confirmation`、`authenticate_password`（别名 `authenticate`）、可选 `*_reset_token`。
+- `has_secure_password`（`activemodel/lib/active_model/secure_password.rb:125`）生成：`password=`、`password_confirmation`、`authenticate_password`（别名 `authenticate`）、可选 `*_reset_token`。
 - setter 三个分支：**`nil` → 同时清空 `@password` 与 `*_digest`**；**空字符串 → 什么都不做**（保留旧密码）；**非空 → 记下明文并 `BCrypt::Password.create`**。
 - 成本由 `ActiveModel::SecurePassword.min_cost` 决定：测试里通常设 true，用 `BCrypt::Engine::MIN_COST`。
 - `authenticate_password` 的实现是 `digest.present? && BCrypt::Password.new(digest).is_password?(pw) && self`——所以**成功返回 self，失败返回 false**。
@@ -193,7 +193,6 @@ The probe shows the BCrypt prefix, `self` on success, false on failure, the empt
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `secure_password.rb` | L125 | [查看](https://github.com/rails/rails/blob/v8.1.3/secure_password.rb#L125) |
 | `activemodel/lib/active_model/secure_password.rb` | L125 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/secure_password.rb#L125) |
 | `activemodel/lib/active_model/secure_password.rb` | L200-L209 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/secure_password.rb#L200-L209) |
 | `activemodel/lib/active_model/secure_password.rb` | L223-L227 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/secure_password.rb#L223-L227) |

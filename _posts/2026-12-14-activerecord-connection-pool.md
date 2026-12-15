@@ -183,7 +183,7 @@ class Reaper
   end
 ```
 
-源码：`reaper.rb:33-38`。
+源码：`activerecord/lib/active_record/connection_adapters/abstract/connection_pool/reaper.rb:33-38`。
 
 `Reaper` 每个 pool 一个实例，但线程与 pool 列表是**类级共享**的：按 `reaping_frequency` 起一个线程，弱引用持有所有 pool，
 负责回收死线程的租约，并按 `idle_timeout` / `max_age` / `keepalive` 维护空闲连接。
@@ -284,6 +284,6 @@ Two reproducible pieces of evidence with only `sqlite3`: a script that prints `p
 | `activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb` | L1156 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool.rb#L1156) |
 | `activerecord/lib/active_record/connection_handling.rb` | L277-L292 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_handling.rb#L277-L292) |
 | `activerecord/lib/active_record.rb` | L316-L324 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record.rb#L316-L324) |
-| `reaper.rb` | L33-L38 | [查看](https://github.com/rails/rails/blob/v8.1.3/reaper.rb#L33-L38) |
+| `activerecord/lib/active_record/connection_adapters/abstract/connection_pool/reaper.rb` | L33-L38 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_adapters/abstract/connection_pool/reaper.rb#L33-L38) |
 
 <!-- source-index:end -->

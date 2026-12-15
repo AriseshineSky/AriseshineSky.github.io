@@ -17,7 +17,7 @@ description: >-
 
 ## TL;DR
 
-- `attribute(name, type, default:, **options)`（`attribute_registration.rb:12`）把三件事塞进 `pending_attribute_modifications`：
+- `attribute(name, type, default:, **options)`（`activemodel/lib/active_model/attribute_registration.rb:12`）把三件事塞进 `pending_attribute_modifications`：
   `PendingType`（类型）、`PendingDefault`（默认值）、`PendingDecorator`（装饰器）。
 - 它还会**立即**定义该属性的读写方法（`decorate_attribute_type` 侧），但**不建立 attribute set**。
 - `apply_pending_attribute_modifications`（`:81`）在 `define_attribute_methods` 时才执行，生成 `attribute_types`（`:37`）。
@@ -178,7 +178,7 @@ The probe inspects the pending list versus `attribute_types`, plus inheritance/o
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `attribute_registration.rb` | L12 | [查看](https://github.com/rails/rails/blob/v8.1.3/attribute_registration.rb#L12) |
+| `activemodel/lib/active_model/attribute_registration.rb` | L12 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/attribute_registration.rb#L12) |
 | `activemodel/lib/active_model/attribute_registration.rb` | L12-L26 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/attribute_registration.rb#L12-L26) |
 | `activemodel/lib/active_model/attribute_registration.rb` | L81-L90 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/attribute_registration.rb#L81-L90) |
 

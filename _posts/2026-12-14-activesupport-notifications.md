@@ -137,7 +137,7 @@ class SlowSqlSubscriber < ActiveSupport::Subscriber
 end
 ```
 
-`attach_to` 在 `subscriber.rb:35` 记录命名空间并遍历已有方法注册；之后新加的方法由 `method_added`（`:69`）自动挂上。
+`attach_to` 在 `activesupport/lib/active_support/subscriber.rb:35` 记录命名空间并遍历已有方法注册；之后新加的方法由 `method_added`（`:69`）自动挂上。
 命名规则是 `def <event>_<namespace>` 的反向：**方法名 + 命名空间拼出事件名**。好处是订阅者能继承、能复用、能被显式卸载（`detach_from`）。
 
 <details markdown="1">
@@ -269,7 +269,7 @@ Three patterns worth keeping: slow SQL with `cached`/`SCHEMA` filtered out; per-
 | `activesupport/lib/active_support/notifications.rb` | L208-L214 | [查看](https://github.com/rails/rails/blob/v8.1.3/activesupport/lib/active_support/notifications.rb#L208-L214) |
 | `activesupport/lib/active_support/notifications/instrumenter.rb` | L54-L68 | [查看](https://github.com/rails/rails/blob/v8.1.3/activesupport/lib/active_support/notifications/instrumenter.rb#L54-L68) |
 | `activesupport/lib/active_support/notifications/instrumenter.rb` | L200-L206 | [查看](https://github.com/rails/rails/blob/v8.1.3/activesupport/lib/active_support/notifications/instrumenter.rb#L200-L206) |
-| `subscriber.rb` | L35 | [查看](https://github.com/rails/rails/blob/v8.1.3/subscriber.rb#L35) |
+| `activesupport/lib/active_support/subscriber.rb` | L35 | [查看](https://github.com/rails/rails/blob/v8.1.3/activesupport/lib/active_support/subscriber.rb#L35) |
 | `activesupport/lib/active_support/notifications/fanout.rb` | L20-L45 | [查看](https://github.com/rails/rails/blob/v8.1.3/activesupport/lib/active_support/notifications/fanout.rb#L20-L45) |
 | `activesupport/lib/active_support/notifications/fanout.rb` | L311 | [查看](https://github.com/rails/rails/blob/v8.1.3/activesupport/lib/active_support/notifications/fanout.rb#L311) |
 | `activerecord/lib/active_record/connection_adapters/abstract_adapter.rb` | L1205-L1215 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/connection_adapters/abstract_adapter.rb#L1205-L1215) |

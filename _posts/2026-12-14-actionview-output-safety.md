@@ -133,7 +133,7 @@ def html_safe
 
 - **`raw`**：`stringish.to_s.html_safe`。它什么都不检查——名字里的 "raw" 容易被误读成"已经处理过"；
 - **`safe_join`**：对数组每个元素按 `html_safe?` 决定是否转义，再拼起来。拼 HTML 片段应该用它，而不是 `array.join.html_safe`；
-- **`SafeBuffer#concat`**（`output_safety.rb:79`）：连 `String#concat` 都改成隐式转义插值参数，所以即使你拿的是 SafeBuffer，往里面拼用户输入也不会漏。
+- **`SafeBuffer#concat`**（`activesupport/lib/active_support/core_ext/string/output_safety.rb:79`）：连 `String#concat` 都改成隐式转义插值参数，所以即使你拿的是 SafeBuffer，往里面拼用户输入也不会漏。
 
 `html_safe`（`:241`）只是 `String#html_safe` 的实现：返回一个 `SafeBuffer`。**它不做任何消毒**（sanitize 是另一个 API，`sanitize` / `strip_tags`），
 所以对用户输入调它等于主动关掉保护。
@@ -210,6 +210,6 @@ The probe shows `<<` escaping, `safe_append=` writing raw, and `raw` flipping `h
 | `actionview/lib/action_view/buffers.rb` | L42-L61 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionview/lib/action_view/buffers.rb#L42-L61) |
 | `actionview/lib/action_view/helpers/output_safety_helper.rb` | L18 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionview/lib/action_view/helpers/output_safety_helper.rb#L18) |
 | `activesupport/lib/active_support/core_ext/string/output_safety.rb` | L7 | [查看](https://github.com/rails/rails/blob/v8.1.3/activesupport/lib/active_support/core_ext/string/output_safety.rb#L7) |
-| `output_safety.rb` | L79 | [查看](https://github.com/rails/rails/blob/v8.1.3/output_safety.rb#L79) |
+| `activesupport/lib/active_support/core_ext/string/output_safety.rb` | L79 | [查看](https://github.com/rails/rails/blob/v8.1.3/activesupport/lib/active_support/core_ext/string/output_safety.rb#L79) |
 
 <!-- source-index:end -->

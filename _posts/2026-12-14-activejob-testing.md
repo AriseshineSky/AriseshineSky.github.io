@@ -16,7 +16,7 @@ description: >-
 
 ## TL;DR
 
-- `assert_enqueued_with`（`test_helper.rb:406`）与 `assert_performed_with`（`:510`）是**断言**，不改队列。
+- `assert_enqueued_with`（`activejob/lib/active_job/test_helper.rb:406`）与 `assert_performed_with`（`:510`）是**断言**，不改队列。
 - `perform_enqueued_jobs`（`:620`）在 block 内执行符合条件的 job，并在结束时清空；不传 block 时影响后续所有 job。
 - 两者共用过滤器：`only:` / `except:` / `queue:` / `at:`。
 - `flush_enqueued_jobs`（`:724`）是底层执行器；断言失败时的清理也靠它。
@@ -204,7 +204,6 @@ The probe asserts an enqueue, runs the queue once, asserts the performed job, an
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `test_helper.rb` | L406 | [查看](https://github.com/rails/rails/blob/v8.1.3/test_helper.rb#L406) |
 | `activejob/lib/active_job/test_helper.rb` | L406 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/test_helper.rb#L406) |
 | `activejob/lib/active_job/test_helper.rb` | L510 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/test_helper.rb#L510) |
 | `activejob/lib/active_job/test_helper.rb` | L620 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/test_helper.rb#L620) |

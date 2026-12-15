@@ -112,7 +112,7 @@ end
 
 源码：`railties/lib/rails/engine/lazy_route_set.rb:58-61`。
 
-`make_routes_lazy`（`engine.rb:590`）在 bootstrap 阶段把 `route_set_class` 换成 `LazyRouteSet`——**只在开发/测试环境的条件里**。
+`make_routes_lazy`（`railties/lib/rails/engine.rb:590`）在 bootstrap 阶段把 `route_set_class` 换成 `LazyRouteSet`——**只在开发/测试环境的条件里**。
 它的 `call`（以及 `polymorphic_mappings`、`draw`）都先做一次"必要时重载"，所以：
 
 - 改了 `config/routes.rb` 不用重启；
@@ -189,8 +189,8 @@ The probe confirms Application subclasses Engine, that `endpoint` is the route s
 | --- | --- | --- |
 | `railties/lib/rails/engine.rb` | L527-L529 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/engine.rb#L527-L529) |
 | `railties/lib/rails/engine.rb` | L532-L535 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/engine.rb#L532-L535) |
+| `railties/lib/rails/engine.rb` | L590 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/engine.rb#L590) |
 | `railties/lib/rails/engine.rb` | L746-L752 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/engine.rb#L746-L752) |
 | `railties/lib/rails/engine/lazy_route_set.rb` | L58-L61 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/engine/lazy_route_set.rb#L58-L61) |
-| `engine.rb` | L590 | [查看](https://github.com/rails/rails/blob/v8.1.3/engine.rb#L590) |
 
 <!-- source-index:end -->

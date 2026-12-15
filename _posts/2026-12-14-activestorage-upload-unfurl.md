@@ -16,7 +16,7 @@ description: >-
 
 ## TL;DR
 
-- `upload(io, identify: true)`（`blob.rb:264-267`）只有两行：`unfurl io, identify:` 然后 `upload_without_unfurling io`。
+- `upload(io, identify: true)`（`activestorage/app/models/active_storage/blob.rb:264-267`）只有两行：`unfurl io, identify:` 然后 `upload_without_unfurling io`。
 - `unfurl`（`:269-275`）填四个字段：`checksum`（分块计算）、`content_type`（`identify` 为真才识别）、`byte_size`、`identified = true`。
 - `upload_without_unfurling`（`:277-279`）只做一件事：`service.upload key, io, checksum:, **service_metadata`。
 - 所以 **`checksum` 一定会算**（service 需要它做完整性校验），而 **content-type 识别可以跳过**（`identify: false`）。
@@ -187,8 +187,8 @@ The probe shows unfurl filling the metadata, identification being skippable when
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `blob.rb` | L264-L267 | [查看](https://github.com/rails/rails/blob/v8.1.3/blob.rb#L264-L267) |
 | `activestorage/app/models/active_storage/blob.rb` | L106 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/app/models/active_storage/blob.rb#L106) |
+| `activestorage/app/models/active_storage/blob.rb` | L264-L267 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/app/models/active_storage/blob.rb#L264-L267) |
 | `activestorage/app/models/active_storage/blob.rb` | L264-L279 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/app/models/active_storage/blob.rb#L264-L279) |
 | `activestorage/app/models/active_storage/blob.rb` | L287 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/app/models/active_storage/blob.rb#L287) |
 

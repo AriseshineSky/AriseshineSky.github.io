@@ -21,7 +21,7 @@ description: >-
 - `path_parameters=` 会**先删掉缓存**再写——所以"改了路由参数却还读到旧 params"不会发生。
 - `ActionController::Metal#params` 只是 `@_params ||= request.parameters`，没有任何过滤。
 - `permit` 返回**新的** `Parameters`（`permitted?` 为 true）并按 filter 递归裁剪；没声明的 key 被丢弃并记录为 unpermitted。
-- 8.x 推荐 `expect`（`strong_parameters.rb:772`）：它同时做 require 与 permit，且**类型检查更严格**（数组要写成 `[[:key]]` 才会接受数组）。
+- 8.x 推荐 `expect`（`actionpack/lib/action_controller/metal/strong_parameters.rb:772`）：它同时做 require 与 permit，且**类型检查更严格**（数组要写成 `[[:key]]` 才会接受数组）。
 - `always_permitted_parameters` 默认是 `%w(controller action)`——这就是为什么这两个键从来不需要 permit。
 
 <details markdown="1">
@@ -192,9 +192,8 @@ The probe shows path parameters winning, `permit` dropping undeclared keys, and 
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `strong_parameters.rb` | L772 | [查看](https://github.com/rails/rails/blob/v8.1.3/strong_parameters.rb#L772) |
-| `actionpack/lib/action_dispatch/http/parameters.rb` | L52-L64 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionpack/lib/action_dispatch/http/parameters.rb#L52-L64) |
 | `actionpack/lib/action_controller/metal/strong_parameters.rb` | L668-L670 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionpack/lib/action_controller/metal/strong_parameters.rb#L668-L670) |
 | `actionpack/lib/action_controller/metal/strong_parameters.rb` | L772 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionpack/lib/action_controller/metal/strong_parameters.rb#L772) |
+| `actionpack/lib/action_dispatch/http/parameters.rb` | L52-L64 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionpack/lib/action_dispatch/http/parameters.rb#L52-L64) |
 
 <!-- source-index:end -->

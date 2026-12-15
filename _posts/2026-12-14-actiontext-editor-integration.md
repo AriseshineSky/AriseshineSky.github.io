@@ -20,7 +20,7 @@ description: >-
 - 服务端 `Content` 构造时 canonicalize：`Attachment.fragment_by_canonicalizing_attachments` 把 figure 归一成 `action-text-attachment`。
 - `TrixAttachment` 是**属性层**的翻译器：`from_attributes`（`:21`）把哈希变成节点，`attributes`/`to_html`（`:57`/`:61`）反向读回。
 - 属性要经过三步处理：`transform_attribute_keys`（驼峰化）、`typecast_attribute_values`（类型转换）、再拆成 `data-trix-attachment` 与 `data-trix-attributes` 两份 JSON。
-- 反向（服务端 → 编辑器）由 `RichText#to_trix_html` 负责，它内部走 `fragment_by_converting_trix_attachments` + `fragment_by_minifying_attachments`（`attachment.rb:28`）。
+- 反向（服务端 → 编辑器）由 `RichText#to_trix_html` 负责，它内部走 `fragment_by_converting_trix_attachments` + `fragment_by_minifying_attachments`（`actiontext/lib/action_text/attachment.rb:28`）。
 - 所以**两个方向的转换不是同一段代码**：一个是"编辑格式 → 存储格式"，另一个是"存储格式 → 编辑格式"。
 
 <details markdown="1">
@@ -183,8 +183,8 @@ The probe shows the camelised data attribute and that canonicalisation rewrites 
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `attachment.rb` | L28 | [查看](https://github.com/rails/rails/blob/v8.1.3/attachment.rb#L28) |
-| `actiontext/lib/action_text/trix_attachment.rb` | L21-L33 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/trix_attachment.rb#L21-L33) |
 | `actiontext/lib/action_text/attachment.rb` | L26-L30 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/attachment.rb#L26-L30) |
+| `actiontext/lib/action_text/attachment.rb` | L28 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/attachment.rb#L28) |
+| `actiontext/lib/action_text/trix_attachment.rb` | L21-L33 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/trix_attachment.rb#L21-L33) |
 
 <!-- source-index:end -->

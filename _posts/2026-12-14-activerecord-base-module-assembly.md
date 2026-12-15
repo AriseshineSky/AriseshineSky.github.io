@@ -17,7 +17,7 @@ description: >-
 
 ## TL;DR
 
-- `class Base`（`base.rb:282`）里是 **12 个 `extend`**（类级能力）与 **34 个 `include`**（实例级能力），最后一句是 `self.param_delimiter = "_"`。
+- `class Base`（`activerecord/lib/active_record/base.rb:282`）里是 **12 个 `extend`**（类级能力）与 **34 个 `include`**（实例级能力），最后一句是 `self.param_delimiter = "_"`。
 - **第一个 include 是 `ActiveModel::API`**：属性、验证、转换、`to_model` 这些"不依赖数据库"的底座由它提供，AR 的模块在其上叠加。
 - `extend` 的是类方法：`ConnectionHandling`（连接）、`Querying`（查询入口）、`Enum`、`DelegatedType`、`QueryCache::ClassMethods` 等。
 - `include` 的顺序决定 `ancestors` 顺序（**后 include 的在前**），也就决定了 `super` 链的方向。
@@ -60,7 +60,7 @@ class Base
 | `Enum` / `DelegatedType` | `enum`、`delegated_type` 这类 DSL |
 | `DescendantsTracker` | 子类追踪（STI、回调广播用） |
 
-之后是 34 个 `include`，覆盖持久化、属性、关联、事务、锁、加密、序列化等（`base.rb:297-333`）。
+之后是 34 个 `include`，覆盖持久化、属性、关联、事务、锁、加密、序列化等（`activerecord/lib/active_record/base.rb:297-333`）。
 
 <details markdown="1">
 <summary>English</summary>
@@ -204,10 +204,10 @@ The probe prints the ancestor count, the outermost modules, where `Persistence` 
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `base.rb` | L282 | [查看](https://github.com/rails/rails/blob/v8.1.3/base.rb#L282) |
-| `base.rb` | L297-L333 | [查看](https://github.com/rails/rails/blob/v8.1.3/base.rb#L297-L333) |
+| `activerecord/lib/active_record/base.rb` | L282 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/base.rb#L282) |
 | `activerecord/lib/active_record/base.rb` | L282-L295 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/base.rb#L282-L295) |
 | `activerecord/lib/active_record/base.rb` | L283 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/base.rb#L283) |
+| `activerecord/lib/active_record/base.rb` | L297-L333 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/base.rb#L297-L333) |
 | `activerecord/lib/active_record/base.rb` | L336 | [查看](https://github.com/rails/rails/blob/v8.1.3/activerecord/lib/active_record/base.rb#L336) |
 
 <!-- source-index:end -->

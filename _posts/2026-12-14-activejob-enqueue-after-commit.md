@@ -18,8 +18,8 @@ description: >-
 
 - 问题本质：`perform_later` 立即把 job 推进后端，而数据库事务可能还没提交。
 - 老方案是手动放进 `after_commit`——正确但容易忘。
-- 8.x 提供 `enqueue_after_transaction_commit`（`enqueuing.rb:53` 的 `class_attribute`，**默认 false**）。
-- 打开后 `raw_enqueue` 会包在 **`ActiveRecord.after_all_transactions_commit`** 里（`enqueue_after_transaction_commit.rb:24-32`）。
+- 8.x 提供 `enqueue_after_transaction_commit`（`activejob/lib/active_job/enqueuing.rb:53` 的 `class_attribute`，**默认 false**）。
+- 打开后 `raw_enqueue` 会包在 **`ActiveRecord.after_all_transactions_commit`** 里（`activejob/lib/active_job/enqueue_after_transaction_commit.rb:24-32`）。
 - `perform_all_later` 也按每个 job 类的设置**分区**：立即入队的先走，延迟的等提交（`:17-22`）。
 - 这个模块只在 **Active Job 与 Active Record 都加载**时被 include（railtie 的 `on_load` 嵌套），没有 AR 时行为不变。
 - 代价：**提交失败的 job 永远不会入队**（这正是想要的），而"入队成功"的返回值在延迟模式下要等提交后才最终成立。
@@ -52,7 +52,7 @@ class WelcomeJob < ApplicationJob
 end
 ```
 
-railtie 里专门把它从"统一应用"的选项列表中排除（`railtie.rb:60-64`），因为**它不能全局平铺到 `ActiveJob::Base`**——
+railtie 里专门把它从"统一应用"的选项列表中排除（`activejob/lib/active_job/railtie.rb:60-64`），因为**它不能全局平铺到 `ActiveJob::Base`**——
 每个 job 类可以有自己的选择。
 
 <details markdown="1">
@@ -189,10 +189,8 @@ Outside a transaction it enqueues immediately; inside one the queue stays empty 
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `enqueuing.rb` | L53 | [查看](https://github.com/rails/rails/blob/v8.1.3/enqueuing.rb#L53) |
-| `enqueue_after_transaction_commit.rb` | L24-L32 | [查看](https://github.com/rails/rails/blob/v8.1.3/enqueue_after_transaction_commit.rb#L24-L32) |
 | `activejob/lib/active_job/enqueuing.rb` | L53 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/enqueuing.rb#L53) |
-| `railtie.rb` | L60-L64 | [查看](https://github.com/rails/rails/blob/v8.1.3/railtie.rb#L60-L64) |
 | `activejob/lib/active_job/enqueue_after_transaction_commit.rb` | L24-L32 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/enqueue_after_transaction_commit.rb#L24-L32) |
+| `activejob/lib/active_job/railtie.rb` | L60-L64 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/railtie.rb#L60-L64) |
 
 <!-- source-index:end -->

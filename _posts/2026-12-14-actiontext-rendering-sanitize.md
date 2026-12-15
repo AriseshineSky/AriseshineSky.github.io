@@ -16,7 +16,7 @@ description: >-
 
 ## TL;DR
 
-- `rich_textarea_tag`（`tag_helper.rb:36`）的输出是 **`input_tag + editor_tag`**：先 hidden input，再 `<trix-editor>`。
+- `rich_textarea_tag`（`actiontext/app/helpers/action_text/tag_helper.rb:36`）的输出是 **`input_tag + editor_tag`**：先 hidden input，再 `<trix-editor>`。
 - 提交的是 **input**；`trix-editor` 只是可视化层，它通过 `options[:input]` 与 input 绑定（id 名形如 `trix_input_N`）。
 - 它固定带两个 data 属性：`data-direct-upload-url`（`rails_direct_uploads_url`）与 `data-blob-url-template`（`:signed_id`/`:filename` 模板）——这就是 Trix 里拖拽上传能工作的原因。
 - 展示侧：`Content#to_s` = `to_rendered_html_with_layout`（partial + layout），**sanitize 在这一步完成**；`to_html` 不做。
@@ -192,7 +192,7 @@ The probe prints the tag order and data attributes, then contrasts `to_html` (ke
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `tag_helper.rb` | L36 | [查看](https://github.com/rails/rails/blob/v8.1.3/tag_helper.rb#L36) |
+| `actiontext/app/helpers/action_text/tag_helper.rb` | L36 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/app/helpers/action_text/tag_helper.rb#L36) |
 | `actiontext/app/helpers/action_text/tag_helper.rb` | L36-L51 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/app/helpers/action_text/tag_helper.rb#L36-L51) |
 | `actiontext/app/helpers/action_text/tag_helper.rb` | L59-L72 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/app/helpers/action_text/tag_helper.rb#L59-L72) |
 | `actiontext/lib/action_text/content.rb` | L139-L145 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/content.rb#L139-L145) |

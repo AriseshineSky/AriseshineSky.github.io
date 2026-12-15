@@ -39,7 +39,7 @@ components:
       question: "作业的抽象与适配器：序列化、重试、队列前缀，以及它把什么留给了后端" }
   - { order: 13, slug: rails-actionmailer, gem: actionmailer, loc: 2689, files: 23, chapters: 7, done: 7, posts: [actionmailer-base-inheritance, actionmailer-delivery-pipeline, actionmailer-templates-attachments, actionmailer-preview-interceptors, actionmailer-mailer-name-lookup, actionmailer-message-delivery, actionmailer-delivery-methods, actionmailer-parameterized],
       question: "邮件作为控制器：模板、布局、附件、拦截器与投递" }
-  - { order: 14, slug: rails-actioncable, gem: actioncable, loc: 4204, files: 45, chapters: 7, done: 4, posts: [actioncable-broadcasting, actioncable-connection-channel, actioncable-channel-lifecycle, actioncable-stream-from],
+  - { order: 14, slug: rails-actioncable, gem: actioncable, loc: 4204, files: 45, chapters: 7, done: 7, posts: [actioncable-broadcasting, actioncable-connection-channel, actioncable-channel-lifecycle, actioncable-stream-from, actioncable-connection-authorization, actioncable-remote-connections, actioncable-testing, actioncable-subscription-adapters, actioncable-worker-pool],
       question: "长连接的连接对象、频道、广播与订阅适配器" }
   - { order: 15, slug: rails-activestorage, gem: activestorage, loc: 3752, files: 48, chapters: 7, done: 7, posts: [activestorage-has-one-attached, activestorage-blob-attachment-variant, activestorage-upload-unfurl, activestorage-direct-upload-protocol, activestorage-service-urls, activestorage-variants, activestorage-routes-cleanup],
       question: "附件从上传到服务：blob/attachment/variant、直传与代理" }

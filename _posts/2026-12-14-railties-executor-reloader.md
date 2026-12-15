@@ -16,7 +16,7 @@ description: >-
 
 ## TL;DR
 
-- `@executor = Class.new(ActiveSupport::Executor)`、`@reloader = Class.new(ActiveSupport::Reloader)`，并且 `@reloader.executor = @executor`（`application.rb:120-122`）。
+- `@executor = Class.new(ActiveSupport::Executor)`、`@reloader = Class.new(ActiveSupport::Reloader)`，并且 `@reloader.executor = @executor`（`railties/lib/rails/application.rb:120-122`）。
 - 用匿名子类而不是直接改基类：每个应用一份独立的回调链，互不污染。
 - `executor.run!` 跑 `to_run` 回调并返回 state；`executor.complete!` 跑 `to_complete`；中间件 `ActionDispatch::Executor` 负责配对。
 - `ActiveSupport::Reloader` 是 `Executor` 的子类，多了 `class_unload!`（拿 interlock 锁 → 跑 `:class_unload` 回调）与 `complete!` 后置的 `self.class.reloaded!`。
@@ -205,8 +205,8 @@ The probe shows the anonymous classes, that the reloader holds the executor, and
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `application.rb` | L120-L122 | [查看](https://github.com/rails/rails/blob/v8.1.3/application.rb#L120-L122) |
 | `railties/lib/rails/application.rb` | L100 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/application.rb#L100) |
+| `railties/lib/rails/application.rb` | L120-L122 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/application.rb#L120-L122) |
 | `activesupport/lib/active_support/reloader.rb` | L121-L138 | [查看](https://github.com/rails/rails/blob/v8.1.3/activesupport/lib/active_support/reloader.rb#L121-L138) |
 | `actionpack/lib/action_dispatch/middleware/reloader.rb` | L12 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionpack/lib/action_dispatch/middleware/reloader.rb#L12) |
 | `railties/lib/rails/application/finisher.rb` | L120-L139 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/application/finisher.rb#L120-L139) |

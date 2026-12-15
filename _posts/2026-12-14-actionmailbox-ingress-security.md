@@ -16,7 +16,7 @@ description: >-
 
 ## TL;DR
 
-- `ActionMailbox::BaseController < ActionController::Base`，但显式 **`skip_forgery_protection`**（`base_controller.rb:6`）——调用方是 SendGrid/Mailgun，不是浏览器。
+- `ActionMailbox::BaseController < ActionController::Base`，但显式 **`skip_forgery_protection`**（`actionmailbox/app/controllers/action_mailbox/base_controller.rb:6`）——调用方是 SendGrid/Mailgun，不是浏览器。
 - `before_action :ensure_configured`（`:8`）比较 `ActionMailbox.ingress` 与当前 controller 推导出的 ingress 名，不同就 `head :not_found`。
 - 共享密码认证：`authenticate_by_password`（`:22`）用 **HTTP Basic**，密码来自 `credentials.dig(:action_mailbox, :ingress_password)` 或 `RAILS_INBOUND_EMAIL_PASSWORD`。
 - Mailgun 走**签名**而不是密码：`Mailgun::Authenticator` 校验 `timestamp`/`token`/`signature`（`actionmailbox/app/controllers/action_mailbox/ingresses/mailgun/inbound_emails_controller.rb:60-75`）。
@@ -74,7 +74,7 @@ end
 
 源码：`actionmailbox/app/controllers/action_mailbox/base_controller.rb:12-18`。
 
-`ActionMailbox.ingress` 是全局配置（`action_mailbox.rb:20` 的 `mattr_accessor`），默认 `nil`。
+`ActionMailbox.ingress` 是全局配置（`actionmailbox/lib/action_mailbox.rb:20` 的 `mattr_accessor`），默认 `nil`。
 所以**不配置就一律 404**：即使路由存在，端点也不响应。这一层的意义是"防止你把五个 ingress 全部暴露"——
 同一时间只启用一个，攻击面从 5 降到 1。
 
@@ -198,11 +198,11 @@ The probe shows the default nil ingress (everything 404), what enabling one look
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `base_controller.rb` | L6 | [查看](https://github.com/rails/rails/blob/v8.1.3/base_controller.rb#L6) |
-| `actionmailbox/app/controllers/action_mailbox/ingresses/mailgun/inbound_emails_controller.rb` | L60-L75 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/app/controllers/action_mailbox/ingresses/mailgun/inbound_emails_controller.rb#L60-L75) |
 | `actionmailbox/app/controllers/action_mailbox/base_controller.rb` | L5-L10 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/app/controllers/action_mailbox/base_controller.rb#L5-L10) |
+| `actionmailbox/app/controllers/action_mailbox/base_controller.rb` | L6 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/app/controllers/action_mailbox/base_controller.rb#L6) |
 | `actionmailbox/app/controllers/action_mailbox/base_controller.rb` | L12-L18 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/app/controllers/action_mailbox/base_controller.rb#L12-L18) |
 | `actionmailbox/app/controllers/action_mailbox/base_controller.rb` | L22-L32 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/app/controllers/action_mailbox/base_controller.rb#L22-L32) |
-| `action_mailbox.rb` | L20 | [查看](https://github.com/rails/rails/blob/v8.1.3/action_mailbox.rb#L20) |
+| `actionmailbox/app/controllers/action_mailbox/ingresses/mailgun/inbound_emails_controller.rb` | L60-L75 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/app/controllers/action_mailbox/ingresses/mailgun/inbound_emails_controller.rb#L60-L75) |
+| `actionmailbox/lib/action_mailbox.rb` | L20 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/lib/action_mailbox.rb#L20) |
 
 <!-- source-index:end -->

@@ -17,7 +17,7 @@ description: >-
 ## TL;DR
 
 - 构造函数只有三个参数：`lookup_context`（查哪里）、`assigns`（controller 的实例变量）、`controller`（回指）。
-- 一行 `include Helpers, ::ERB::Util, Context` 就把全部 helper 装进来（`base.rb:159`）。
+- 一行 `include Helpers, ::ERB::Util, Context` 就把全部 helper 装进来（`actionview/lib/action_view/base.rb:159`）。
 - `assigns` **最后才赋值**，源码注释写明是"minimize the number of shapes"（让对象形状尽早固定）。
 - `with_empty_template_cache`（`:204`）造一个**空模板容器**的子类——`DetailsKey.view_context_class` 用它当骨架。
 - `compiled_method_container`（`:287`）才是模板方法的家：编译进模块，视图类 include 它。
@@ -187,7 +187,6 @@ The probe shows the anonymous subclass, that helpers are included, how few insta
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `base.rb` | L159 | [查看](https://github.com/rails/rails/blob/v8.1.3/base.rb#L159) |
 | `actionview/lib/action_view/base.rb` | L159 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionview/lib/action_view/base.rb#L159) |
 | `actionview/lib/action_view/base.rb` | L204 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionview/lib/action_view/base.rb#L204) |
 | `actionview/lib/action_view/base.rb` | L249-L262 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionview/lib/action_view/base.rb#L249-L262) |

@@ -75,7 +75,7 @@ end
 
 1. **第一条命中的路由胜出**（`detect` 短路），所以 `routing` 里的顺序有意义；
 2. 没有命中不是静默丢弃，而是 `bounced!` + 抛 `RoutingError`——**你会看到 500，也会看到状态变化**；
-3. 路由是 `ActionMailbox::Base.routing` 收集的（`routing.rb:12-24`），`route(inbound_email)` 只是委托给 router。
+3. 路由是 `ActionMailbox::Base.routing` 收集的（`actionmailbox/lib/action_mailbox/routing.rb:12-24`），`route(inbound_email)` 只是委托给 router。
 
 <details markdown="1">
 <summary>English</summary>
@@ -147,7 +147,7 @@ end
 
 | 状态 | 何时 |
 | --- | --- |
-| `pending` | 刚落库、还没被路由（`enum :status` 的第一个值，`inbound_email.rb:31`） |
+| `pending` | 刚落库、还没被路由（`enum :status` 的第一个值，`actionmailbox/app/models/action_mailbox/inbound_email.rb:31`） |
 | `processing` | `perform_processing` 开始时 |
 | `delivered` | `process` 正常返回且未 bounce |
 | `bounced` | 找不到路由，或显式 `bounce_with` |
@@ -167,7 +167,7 @@ end
 mail = Mail.new(to: "support@example.com", from: "a@b.com", subject: "hi", body: "hello")
 inbound = ActionMailbox::InboundEmail.create_and_extract_message_id!(mail.to_s)
 
-puts inbound.status                      # pending（`message_id.rb:16` 建行）
+puts inbound.status                      # pending（`actionmailbox/app/models/action_mailbox/inbound_email/message_id.rb:16` 建行）
 ActionMailbox::Base.route(inbound)
 puts inbound.reload.status               # delivered / bounced / failed
 puts ActionMailbox::Base.mailbox_for(inbound).inspect
@@ -221,11 +221,11 @@ The probe creates an inbound email from a `Mail` object, routes it, and prints s
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
 | `actionmailbox/app/models/action_mailbox/inbound_email.rb` | L30 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/app/models/action_mailbox/inbound_email.rb#L30) |
+| `actionmailbox/app/models/action_mailbox/inbound_email.rb` | L31 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/app/models/action_mailbox/inbound_email.rb#L31) |
 | `actionmailbox/lib/action_mailbox/router.rb` | L25-L37 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/lib/action_mailbox/router.rb#L25-L37) |
-| `routing.rb` | L12-L24 | [查看](https://github.com/rails/rails/blob/v8.1.3/routing.rb#L12-L24) |
+| `actionmailbox/lib/action_mailbox/routing.rb` | L12-L24 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/lib/action_mailbox/routing.rb#L12-L24) |
 | `actionmailbox/lib/action_mailbox/base.rb` | L78-L99 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/lib/action_mailbox/base.rb#L78-L99) |
 | `actionmailbox/lib/action_mailbox/base.rb` | L101-L111 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/lib/action_mailbox/base.rb#L101-L111) |
-| `inbound_email.rb` | L31 | [查看](https://github.com/rails/rails/blob/v8.1.3/inbound_email.rb#L31) |
-| `message_id.rb` | L16 | [查看](https://github.com/rails/rails/blob/v8.1.3/message_id.rb#L16) |
+| `actionmailbox/app/models/action_mailbox/inbound_email/message_id.rb` | L16 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/app/models/action_mailbox/inbound_email/message_id.rb#L16) |
 
 <!-- source-index:end -->

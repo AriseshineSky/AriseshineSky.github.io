@@ -35,12 +35,12 @@ A single timeline: the binstub locates the app (exec-ing itself if needed), `boo
 
 | 格子 | 发生什么 | 关键源码 |
 | --- | --- | --- |
-| 1. binstub | 向上找 `bin/rails`，`exec` 自己；Bundler binstub 则手动设 `APP_PATH` | `app_loader.rb:45-75` |
+| 1. binstub | 向上找 `bin/rails`，`exec` 自己；Bundler binstub 则手动设 `APP_PATH` | `railties/lib/rails/app_loader.rb:45-75` |
 | 2. boot.rb | `Bundler.setup`（版本锁定） | 生成模板 |
 | 3. application.rb | `class Application < Rails::Application`，`inherited` 钩子设 `Rails.app_class` | `application.rb` 的 `inherited` |
-| 4. `initialize!` | `run_initializers(group, self)` | `application.rb:440-445` |
-| 4a. 排序 | `tsort_each` + `@ran` 守卫 | `initializable.rb:100-104` |
-| 4b. 三段 | `Bootstrap` + `railties_initializers` + `Finisher` | `application.rb:447-451` |
+| 4. `initialize!` | `run_initializers(group, self)` | `railties/lib/rails/application.rb:440-445` |
+| 4a. 排序 | `tsort_each` + `@ran` 守卫 | `railties/lib/rails/initializable.rb:100-104` |
+| 4b. 三段 | `Bootstrap` + `railties_initializers` + `Finisher` | `railties/lib/rails/application.rb:447-451` |
 
 这一段对所有命令都一样：无论是 `rails s`、`rails g` 还是 `rails runner`，**第 1–3 格必然发生**，第 4 格取决于命令。
 
@@ -196,10 +196,10 @@ Three checks: the tsort order of initializers, which commands boot, and `initial
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `app_loader.rb` | L45-L75 | [查看](https://github.com/rails/rails/blob/v8.1.3/app_loader.rb#L45-L75) |
-| `application.rb` | L440-L445 | [查看](https://github.com/rails/rails/blob/v8.1.3/application.rb#L440-L445) |
-| `application.rb` | L447-L451 | [查看](https://github.com/rails/rails/blob/v8.1.3/application.rb#L447-L451) |
-| `initializable.rb` | L100-L104 | [查看](https://github.com/rails/rails/blob/v8.1.3/initializable.rb#L100-L104) |
+| `railties/lib/rails/app_loader.rb` | L45-L75 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/app_loader.rb#L45-L75) |
+| `railties/lib/rails/application.rb` | L440-L445 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/application.rb#L440-L445) |
+| `railties/lib/rails/application.rb` | L447-L451 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/application.rb#L447-L451) |
+| `railties/lib/rails/initializable.rb` | L100-L104 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/initializable.rb#L100-L104) |
 | `railties/lib/rails/application/bootstrap.rb` | L95 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/application/bootstrap.rb#L95) |
 | `railties/lib/rails/application/finisher.rb` | L17 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/application/finisher.rb#L17) |
 | `railties/lib/rails/commands/server/server_command.rb` | L132-L147 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/commands/server/server_command.rb#L132-L147) |

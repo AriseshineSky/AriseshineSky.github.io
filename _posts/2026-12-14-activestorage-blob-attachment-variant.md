@@ -21,7 +21,7 @@ Active Storage 的很多困惑来自一个错位：**文件和记录不是一起
 - `has_one_attached :avatar` 生成的是 `ActiveStorage::Attached::One`，不是关联方法本身；`has_many_attached` 对应对 `Many`。
 - 服务端上传：`create_and_upload!` 先建 blob、再 `upload(io)`，最后 `record.attach(blob)`。
 - **直传是两趟**：`create_before_direct_upload!` 先建"空 blob"→ `service_url_for_direct_upload` 给签名 URL → 浏览器 PUT → 前端把 `signed_id` 提交给后端 attach。
-- `signed_id`（`blob.rb:183`）用 `signed_id_verifier` 签主键，所以前端拿到的 ID 不能伪造、也不能越权 attach 别人的 blob。
+- `signed_id`（`activestorage/app/models/active_storage/blob.rb:183`）用 `signed_id_verifier` 签主键，所以前端拿到的 ID 不能伪造、也不能越权 attach 别人的 blob。
 - 变体：`variant(resize: ...)` 得到 `Variant`，只有 `processed` 时才写 `variant_records`（`digest` 唯一索引防重复处理）。
 
 <details markdown="1">
@@ -197,9 +197,9 @@ The probe confirms the empty blob is already persisted, that a signed upload URL
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `blob.rb` | L183 | [查看](https://github.com/rails/rails/blob/v8.1.3/blob.rb#L183) |
-| `activestorage/lib/active_storage/attached/model.rb` | L108 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/lib/active_storage/attached/model.rb#L108) |
 | `activestorage/app/models/active_storage/blob.rb` | L106-L108 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/app/models/active_storage/blob.rb#L106-L108) |
 | `activestorage/app/models/active_storage/blob.rb` | L117-L130 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/app/models/active_storage/blob.rb#L117-L130) |
+| `activestorage/app/models/active_storage/blob.rb` | L183 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/app/models/active_storage/blob.rb#L183) |
+| `activestorage/lib/active_storage/attached/model.rb` | L108 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/lib/active_storage/attached/model.rb#L108) |
 
 <!-- source-index:end -->

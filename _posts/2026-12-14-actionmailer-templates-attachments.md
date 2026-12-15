@@ -16,7 +16,7 @@ description: >-
 
 ## TL;DR
 
-- `mail`（`base.rb:865`）七步：`apply_defaults` → 设 charset → `wrap_delivery_behavior!` → 写 headers → **`collect_responses`（渲染模板）** → `create_parts_from_responses` → `wrap_inline_attachments` → 定 content-type → 排序 parts。
+- `mail`（`actionmailer/lib/action_mailer/base.rb:865`）七步：`apply_defaults` → 设 charset → `wrap_delivery_behavior!` → 写 headers → **`collect_responses`（渲染模板）** → `create_parts_from_responses` → `wrap_inline_attachments` → 定 content-type → 排序 parts。
 - 模板查找由 `ActionMailer::Collector` 负责（`collector.rb` 的 `any` / `custom`），按 format 选模板。
 - `attachments`（`:756`）：`mail` **之前**返回真实 `Mail::Message#attachments`；之后返回 `LateAttachmentsProxy`，再赋值直接抛 `RuntimeError`。
 - 有附件时 content-type 自动变 `multipart/mixed`；有 inline 附件时是 `multipart/related`。
@@ -216,9 +216,9 @@ The probe builds a multipart message with a regular and an inline attachment, pr
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `base.rb` | L865 | [查看](https://github.com/rails/rails/blob/v8.1.3/base.rb#L865) |
 | `actionmailer/lib/action_mailer/base.rb` | L756-L766 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/base.rb#L756-L766) |
 | `actionmailer/lib/action_mailer/base.rb` | L769-L777 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/base.rb#L769-L777) |
+| `actionmailer/lib/action_mailer/base.rb` | L865 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/base.rb#L865) |
 | `actionmailer/lib/action_mailer/base.rb` | L865-L894 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/base.rb#L865-L894) |
 
 <!-- source-index:end -->

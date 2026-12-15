@@ -16,7 +16,7 @@ description: >-
 
 ## TL;DR
 
-- 状态是 `enum :status, %i[pending processing delivered failed bounced]`（`inbound_email.rb:31`），存在一个整数列里。
+- 状态是 `enum :status, %i[pending processing delivered failed bounced]`（`actionmailbox/app/models/action_mailbox/inbound_email.rb:31`），存在一个整数列里。
 - 写入点只有三处：`perform_processing` 开头 `processing!`、成功 `delivered!`、异常 `failed!`；另外 Router 未命中时 `bounced!`。
 - `processed?` 覆盖 `delivered`/`bounced`/`failed` 三种终态——它是"可以焚毁"的条件。
 - 焚毁实现是一个命令对象（`Incineration#run`）：**`destroy! if due? && processed?`**——两个条件都满足才删。
@@ -197,7 +197,6 @@ The probe walks pending → terminal, then shows that calling `incinerate` befor
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `inbound_email.rb` | L31 | [查看](https://github.com/rails/rails/blob/v8.1.3/inbound_email.rb#L31) |
 | `actionmailbox/app/models/action_mailbox/inbound_email.rb` | L31 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/app/models/action_mailbox/inbound_email.rb#L31) |
 | `actionmailbox/app/models/action_mailbox/inbound_email/incineratable/incineration.rb` | L11-L25 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/app/models/action_mailbox/inbound_email/incineratable/incineration.rb#L11-L25) |
 | `actionmailbox/app/jobs/action_mailbox/incineration_job.rb` | L12-L19 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/app/jobs/action_mailbox/incineration_job.rb#L12-L19) |

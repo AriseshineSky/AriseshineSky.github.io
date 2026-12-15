@@ -16,7 +16,7 @@ description: >-
 
 ## TL;DR
 
-- `stream_from`（`streams.rb:90`）开头先 `return if unsubscribed?`——**已拆除的订阅不能再开流**。
+- `stream_from`（`actioncable/lib/action_cable/channel/streams.rb:90`）开头先 `return if unsubscribed?`——**已拆除的订阅不能再开流**。
 - 流名被 `String()` 规范化；`defer_subscription_confirmation!` 把"确认发送"推迟到订阅回调。
 - handler 由 `worker_pool_stream_handler(broadcasting, callback || block, coder:)` 构造：**你的 callback 包在解码器里**。
 - `coder: nil`（默认）传原始字符串；`coder: ActiveSupport::JSON` 会先解码再交给 callback。
@@ -200,7 +200,7 @@ The probe shows the signature and coder behaviour; real assertions belong in `Ac
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `streams.rb` | L90 | [查看](https://github.com/rails/rails/blob/v8.1.3/streams.rb#L90) |
+| `actioncable/lib/action_cable/channel/streams.rb` | L90 | [查看](https://github.com/rails/rails/blob/v8.1.3/actioncable/lib/action_cable/channel/streams.rb#L90) |
 | `actioncable/lib/action_cable/channel/streams.rb` | L90-L110 | [查看](https://github.com/rails/rails/blob/v8.1.3/actioncable/lib/action_cable/channel/streams.rb#L90-L110) |
 | `actioncable/lib/action_cable/channel/streams.rb` | L122-L130 | [查看](https://github.com/rails/rails/blob/v8.1.3/actioncable/lib/action_cable/channel/streams.rb#L122-L130) |
 

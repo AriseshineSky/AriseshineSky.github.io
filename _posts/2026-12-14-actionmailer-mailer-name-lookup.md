@@ -16,11 +16,11 @@ description: >-
 
 ## TL;DR
 
-- `mailer_name`（`base.rb:571`）= `anonymous? ? "anonymous" : name.underscore`，所以 `UserMailer` → `"user_mailer"`。
+- `mailer_name`（`actionmailer/lib/action_mailer/base.rb:571`）= `anonymous? ? "anonymous" : name.underscore`，所以 `UserMailer` → `"user_mailer"`。
 - 它被 `alias :controller_path :mailer_name`——邮件与视图共用"控制器路径"这个概念，因此共用同一个 `lookup_context`。
 - 匿名 mailer（`Class.new(ActionMailer::Base)`）退化成 `"anonymous"`，模板要放在 `app/views/anonymous/` 下。
 - 可以 `self.mailer_name = "custom"` 覆盖（有 `attr_writer`），改的是查找路径而不是类名。
-- `Collector#any`（`collector.rb:18`）按 format 逐个收集；`custom(mime)`（`:25`）只渲染指定 MIME。
+- `Collector#any`（`actionmailer/lib/action_mailer/collector.rb:18`）按 format 逐个收集；`custom(mime)`（`:25`）只渲染指定 MIME。
 - 所以"邮件模板放哪"没有独立规则：**就是按 mailer_name 的目录 + action 名**。
 
 <details markdown="1">
@@ -185,9 +185,9 @@ The probe shows the derived name, the anonymous fallback and an override — whi
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `base.rb` | L571 | [查看](https://github.com/rails/rails/blob/v8.1.3/base.rb#L571) |
-| `collector.rb` | L18 | [查看](https://github.com/rails/rails/blob/v8.1.3/collector.rb#L18) |
 | `actionmailer/lib/action_mailer/base.rb` | L569-L577 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/base.rb#L569-L577) |
+| `actionmailer/lib/action_mailer/base.rb` | L571 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/base.rb#L571) |
+| `actionmailer/lib/action_mailer/collector.rb` | L18 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/collector.rb#L18) |
 | `actionmailer/lib/action_mailer/collector.rb` | L18-L30 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/collector.rb#L18-L30) |
 
 <!-- source-index:end -->

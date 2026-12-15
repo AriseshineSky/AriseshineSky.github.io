@@ -16,9 +16,9 @@ description: >-
 
 ## TL;DR
 
-- 契约就两个方法：**`enqueue(job)` 与 `enqueue_at(job, timestamp)`**（`queue_adapter.rb:71-75` 的 `queue_adapter?` 就是这么判断的）。
+- 契约就两个方法：**`enqueue(job)` 与 `enqueue_at(job, timestamp)`**（`activejob/lib/active_job/queue_adapter.rb:71-75` 的 `queue_adapter?` 就是这么判断的）。
 - `queue_adapter=`（`:49`）接受符号（`:sidekiq`）或对象，`queue_adapter`（`:34`）返回实例，`queue_adapter_name`（`:41`）给日志用。
-- 符号通过 `QueueAdapters.lookup`（`queue_adapters.rb:135`）解析：`const_get(name.camelize + "Adapter")`。
+- 符号通过 `QueueAdapters.lookup`（`activejob/lib/active_job/queue_adapters.rb:135`）解析：`const_get(name.camelize + "Adapter")`。
 - `inline`：`enqueue` 直接 `job.perform_now`（同步，无队列）；
 - `async`：进程内线程池（`enqueue_at` 用定时器），**单进程有效**；
 - `test`：只写 `enqueued_jobs` 数组，不执行——这是 `assert_enqueued_with` 的基础。
@@ -88,7 +88,7 @@ def enqueue_at(*) # :nodoc:
 end
 ```
 
-源码：`inline_adapter.rb:14-19`。
+源码：`activejob/lib/active_job/queue_adapters/inline_adapter.rb:14-19`。
 
 | 适配器 | `enqueue` | `enqueue_at` | 用途 |
 | --- | --- | --- | --- |
@@ -109,7 +109,7 @@ def enqueued_jobs
 end
 ```
 
-源码：`test_adapter.rb:19-20`。
+源码：`activejob/lib/active_job/queue_adapters/test_adapter.rb:19-20`。
 
 `assert_enqueued_with(job: X)` 就是读这个数组。它也支持 `perform_enqueued_jobs` 开关，让"入队即执行"用于端到端测试。
 
@@ -153,7 +153,7 @@ rescue EnqueueError => e
 end
 ```
 
-源码：`enqueuing.rb:132-141`。
+源码：`activejob/lib/active_job/enqueuing.rb:132-141`。
 
 所以适配器抛 `EnqueueError` 时**不会冒泡**，而是记在 `job.enqueue_error` 上、`successfully_enqueued` 保持 false。
 这是"入队失败要不要重试"的决策点：`enqueue` 返回 job，你可以检查这两个字段。
@@ -236,13 +236,11 @@ The probe shows inline executing immediately, the test adapter recording without
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `queue_adapter.rb` | L71-L75 | [查看](https://github.com/rails/rails/blob/v8.1.3/queue_adapter.rb#L71-L75) |
-| `queue_adapters.rb` | L135 | [查看](https://github.com/rails/rails/blob/v8.1.3/queue_adapters.rb#L135) |
 | `activejob/lib/active_job/queue_adapter.rb` | L34 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/queue_adapter.rb#L34) |
 | `activejob/lib/active_job/queue_adapter.rb` | L71-L75 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/queue_adapter.rb#L71-L75) |
 | `activejob/lib/active_job/queue_adapters.rb` | L135 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/queue_adapters.rb#L135) |
-| `inline_adapter.rb` | L14-L19 | [查看](https://github.com/rails/rails/blob/v8.1.3/inline_adapter.rb#L14-L19) |
-| `test_adapter.rb` | L19-L20 | [查看](https://github.com/rails/rails/blob/v8.1.3/test_adapter.rb#L19-L20) |
-| `enqueuing.rb` | L132-L141 | [查看](https://github.com/rails/rails/blob/v8.1.3/enqueuing.rb#L132-L141) |
+| `activejob/lib/active_job/queue_adapters/inline_adapter.rb` | L14-L19 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/queue_adapters/inline_adapter.rb#L14-L19) |
+| `activejob/lib/active_job/queue_adapters/test_adapter.rb` | L19-L20 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/queue_adapters/test_adapter.rb#L19-L20) |
+| `activejob/lib/active_job/enqueuing.rb` | L132-L141 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/enqueuing.rb#L132-L141) |
 
 <!-- source-index:end -->

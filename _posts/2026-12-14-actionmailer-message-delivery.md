@@ -16,9 +16,9 @@ Action Mailer 最"魔法"的一处是 `UserMailer.welcome(user)` 返回的对象
 
 ## TL;DR
 
-- 类级 `method_missing`（`base.rb:624`）在方法属于 `action_methods` 时返回 `MessageDelivery.new(self, 方法名, ...)`——**此时 mailer 方法没跑**。
+- 类级 `method_missing`（`actionmailer/lib/action_mailer/base.rb:624`）在方法属于 `action_methods` 时返回 `MessageDelivery.new(self, 方法名, ...)`——**此时 mailer 方法没跑**。
 - `respond_to?` 由 `respond_to_missing?`（`:632`）兜住，所以 `UserMailer.respond_to?(:welcome)` 为真。
-- `message`（`message_delivery.rb:75`）返回 `__getobj__`（SimpleDelegator），**第一次调用时才真正 process**。
+- `message`（`actionmailer/lib/action_mailer/message_delivery.rb:75`）返回 `__getobj__`（SimpleDelegator），**第一次调用时才真正 process**。
 - `processed?`（`:80`）= `@processed_mailer || @mail_message`，用它判断"是否已经触发过渲染"。
 - `deliver_later` 前会检查 `processed?`：**已处理就抛错**（因为本地改动无法传给 job）。
 - 所以三种结局是：**只拿到代理（未处理）/ 读了 message（已处理，未投递）/ deliver_now（已投递）**。
@@ -185,9 +185,9 @@ Reading `subject` flips `processed?` and consequently makes `deliver_later` rais
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `base.rb` | L624 | [查看](https://github.com/rails/rails/blob/v8.1.3/base.rb#L624) |
-| `message_delivery.rb` | L75 | [查看](https://github.com/rails/rails/blob/v8.1.3/message_delivery.rb#L75) |
+| `actionmailer/lib/action_mailer/base.rb` | L624 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/base.rb#L624) |
 | `actionmailer/lib/action_mailer/base.rb` | L624-L634 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/base.rb#L624-L634) |
+| `actionmailer/lib/action_mailer/message_delivery.rb` | L75 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/message_delivery.rb#L75) |
 | `actionmailer/lib/action_mailer/message_delivery.rb` | L75-L81 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/message_delivery.rb#L75-L81) |
 
 <!-- source-index:end -->

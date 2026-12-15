@@ -17,11 +17,11 @@ description: >-
 ## TL;DR
 
 - 客户端发来的 `identifier` 是一段 JSON：`{"channel":"ChatChannel","room":"1"}`，服务端 `safe_constantize` 成类。
-- `Subscriptions#add`（`subscriptions.rb:33`）先检查重复，再验证 `ActionCable::Channel::Base > klass`，最后 `new(connection, id_key, id_options)` + `subscribe_to_channel`。
+- `Subscriptions#add`（`actioncable/lib/action_cable/connection/subscriptions.rb:33`）先检查重复，再验证 `ActionCable::Channel::Base > klass`，最后 `new(connection, id_key, id_options)` + `subscribe_to_channel`。
 - `subscribe_to_channel`（`actioncable/lib/action_cable/channel/base.rb:199`）的顺序是：`run_callbacks :subscribe { subscribed }` → `reject_subscription if subscription_rejected?` → `ensure_confirmation_sent`。
 - `unsubscribe_from_channel`（`:211`）置 `@unsubscribed = true`，再 `run_callbacks :unsubscribe { unsubscribed }`。
-- `perform_action`（`subscriptions.rb:60`）把 JSON 解出来交给 channel 的 `perform_action`（[动作白名单](/posts/actioncable-connection-channel/)）。
-- 断开连接时 `stop_all_streams`（`streams.rb:137`）负责取消所有流订阅——否则 adapter 上会留下僵尸订阅。
+- `perform_action`（`actioncable/lib/action_cable/connection/subscriptions.rb:60`）把 JSON 解出来交给 channel 的 `perform_action`（[动作白名单](/posts/actioncable-connection-channel/)）。
+- 断开连接时 `stop_all_streams`（`actioncable/lib/action_cable/channel/streams.rb:137`）负责取消所有流订阅——否则 adapter 上会留下僵尸订阅。
 
 <details markdown="1">
 <summary>English</summary>
@@ -201,13 +201,12 @@ The probe shows the identifier shape, that it constantizes to the channel class,
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `subscriptions.rb` | L33 | [查看](https://github.com/rails/rails/blob/v8.1.3/subscriptions.rb#L33) |
-| `subscriptions.rb` | L60 | [查看](https://github.com/rails/rails/blob/v8.1.3/subscriptions.rb#L60) |
+| `actioncable/lib/action_cable/connection/subscriptions.rb` | L33 | [查看](https://github.com/rails/rails/blob/v8.1.3/actioncable/lib/action_cable/connection/subscriptions.rb#L33) |
+| `actioncable/lib/action_cable/connection/subscriptions.rb` | L33-L49 | [查看](https://github.com/rails/rails/blob/v8.1.3/actioncable/lib/action_cable/connection/subscriptions.rb#L33-L49) |
+| `actioncable/lib/action_cable/connection/subscriptions.rb` | L60 | [查看](https://github.com/rails/rails/blob/v8.1.3/actioncable/lib/action_cable/connection/subscriptions.rb#L60) |
 | `actioncable/lib/action_cable/channel/base.rb` | L199 | [查看](https://github.com/rails/rails/blob/v8.1.3/actioncable/lib/action_cable/channel/base.rb#L199) |
 | `actioncable/lib/action_cable/channel/base.rb` | L199-L207 | [查看](https://github.com/rails/rails/blob/v8.1.3/actioncable/lib/action_cable/channel/base.rb#L199-L207) |
 | `actioncable/lib/action_cable/channel/base.rb` | L211-L217 | [查看](https://github.com/rails/rails/blob/v8.1.3/actioncable/lib/action_cable/channel/base.rb#L211-L217) |
-| `streams.rb` | L137 | [查看](https://github.com/rails/rails/blob/v8.1.3/streams.rb#L137) |
-| `actioncable/lib/action_cable/connection/subscriptions.rb` | L33-L49 | [查看](https://github.com/rails/rails/blob/v8.1.3/actioncable/lib/action_cable/connection/subscriptions.rb#L33-L49) |
 | `actioncable/lib/action_cable/channel/streams.rb` | L137 | [查看](https://github.com/rails/rails/blob/v8.1.3/actioncable/lib/action_cable/channel/streams.rb#L137) |
 
 <!-- source-index:end -->

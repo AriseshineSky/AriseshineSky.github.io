@@ -16,10 +16,10 @@ Rails 的答案分别是 `ActionMailer::Preview` 与 `Mail` 的 interceptor，�
 
 ## TL;DR
 
-- `Preview.call(email, params)`（`preview.rb:88`）三行：`new(params)` → `public_send(email)` → `inform_preview_interceptors(message)`。
+- `Preview.call(email, params)`（`actionmailer/lib/action_mailer/preview.rb:88`）三行：`new(params)` → `public_send(email)` → `inform_preview_interceptors(message)`。
 - `preview_name`（`:116`）= 类名去掉 `Preview` 后缀再 `underscore`，所以 `UserMailerPreview` → `user_mailer`，即 URL 里的那一段。
 - `find(preview)`（`:111`）按 `preview_name` 找类；`emails` 列出所有可预览的方法名。
-- `register_interceptor`（`base.rb:548`）就是把类注册到 `Mail.register_interceptor`——**全局**，对 `deliver_now` 与 `deliver_later` 都生效。
+- `register_interceptor`（`actionmailer/lib/action_mailer/base.rb:548`）就是把类注册到 `Mail.register_interceptor`——**全局**，对 `deliver_now` 与 `deliver_later` 都生效。
 - Preview interceptor 只在预览时生效（`preview_interceptors`），不会影响真实发送。
 - 因为 interceptor 拿到的是 `Mail::Message`，它可以改 header、加附件、甚至**换成另一个收件人**——这是"测试环境拦截所有邮件"的实现方式。
 
@@ -196,10 +196,10 @@ The probe resolves preview names and calls a scenario; the final line shows that
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `preview.rb` | L88 | [查看](https://github.com/rails/rails/blob/v8.1.3/preview.rb#L88) |
-| `base.rb` | L548 | [查看](https://github.com/rails/rails/blob/v8.1.3/base.rb#L548) |
+| `actionmailer/lib/action_mailer/preview.rb` | L88 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/preview.rb#L88) |
 | `actionmailer/lib/action_mailer/preview.rb` | L88-L94 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/preview.rb#L88-L94) |
 | `actionmailer/lib/action_mailer/preview.rb` | L116-L118 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/preview.rb#L116-L118) |
+| `actionmailer/lib/action_mailer/base.rb` | L548 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/base.rb#L548) |
 | `actionmailer/lib/action_mailer/base.rb` | L548-L550 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailer/lib/action_mailer/base.rb#L548-L550) |
 
 <!-- source-index:end -->

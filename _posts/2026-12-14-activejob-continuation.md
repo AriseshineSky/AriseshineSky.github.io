@@ -17,7 +17,7 @@ description: >-
 ## TL;DR
 
 - `include ActiveJob::Continuable` 后，`perform` 里可用 `step :name do ... end`。
-- `continue` 通过 **`around_perform :continue`** 包住整个 `perform`（`continuable.rb:19`）。
+- `continue` 通过 **`around_perform :continue`** 包住整个 `perform`（`activejob/lib/active_job/continuable.rb:19`）。
 - **不在 step 里的代码每次都会执行**；已完成的 step 被跳过（`skip_step` + `step_skipped` 事件）。
 - step 内部用 `step.advance! from: record.id` 记 cursor，恢复时通过 `start: step.cursor` 接上。
 - 中断会 `interrupt!(reason: :isolating)`（或外部中断），job 随后被**自动重试**；`resumptions` 计数、`max_resumptions` 限次、`resume_options` 控制等待（默认 5 秒）。
@@ -102,7 +102,7 @@ def run_step(name, start:, isolated:, &block)
 end
 ```
 
-源码：`continuation.rb:288-296`。
+源码：`activejob/lib/active_job/continuation.rb:288-296`。
 
 四个状态量：
 
@@ -209,8 +209,8 @@ The probe shows the continuation object, the counters, default resume options, a
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `continuable.rb` | L19 | [查看](https://github.com/rails/rails/blob/v8.1.3/continuable.rb#L19) |
 | `activejob/lib/active_job/continuable.rb` | L13-L22 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/continuable.rb#L13-L22) |
-| `continuation.rb` | L288-L296 | [查看](https://github.com/rails/rails/blob/v8.1.3/continuation.rb#L288-L296) |
+| `activejob/lib/active_job/continuable.rb` | L19 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/continuable.rb#L19) |
+| `activejob/lib/active_job/continuation.rb` | L288-L296 | [查看](https://github.com/rails/rails/blob/v8.1.3/activejob/lib/active_job/continuation.rb#L288-L296) |
 
 <!-- source-index:end -->

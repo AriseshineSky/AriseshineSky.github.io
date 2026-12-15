@@ -16,8 +16,8 @@ description: >-
 
 ## TL;DR
 
-- `GenerateCommand#perform`（`generate_command.rb:17`）做四件事：取 generator 名 → `boot_application!` → `load_generators` → `Rails::Generators.invoke`。
-- `Rails::Generators.invoke`（`generators.rb:263`）把 `"model"` 或 `"model:migration"` 拆成命名空间，查类，然后 `klass.start(args, config)`。
+- `GenerateCommand#perform`（`railties/lib/rails/commands/generate/generate_command.rb:17`）做四件事：取 generator 名 → `boot_application!` → `load_generators` → `Rails::Generators.invoke`。
+- `Rails::Generators.invoke`（`railties/lib/rails/generators.rb:263`）把 `"model"` 或 `"model:migration"` 拆成命名空间，查类，然后 `klass.start(args, config)`。
 - 查找靠 `find_by_namespace`（`:236`）+ `lookup_paths`（`:312`）按 `*_generator.rb` 约定 `require`。
 - **生成器是 `Thor::Group` 的子类**（`railties/lib/rails/generators/base.rb:17`）：按声明顺序执行**全部**步骤，而不是派发一个子命令。
 - 这就是为什么 generator 里写 `say`/`create_file` 不需要 `no_commands`——它本来就没有"子命令"概念。
@@ -189,10 +189,10 @@ The probe contrasts the two base classes, shows lookup paths, and resolves `mode
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `generate_command.rb` | L17 | [查看](https://github.com/rails/rails/blob/v8.1.3/generate_command.rb#L17) |
-| `generators.rb` | L263 | [查看](https://github.com/rails/rails/blob/v8.1.3/generators.rb#L263) |
-| `railties/lib/rails/generators/base.rb` | L17 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/generators/base.rb#L17) |
+| `railties/lib/rails/commands/generate/generate_command.rb` | L17 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/commands/generate/generate_command.rb#L17) |
 | `railties/lib/rails/commands/generate/generate_command.rb` | L17-L27 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/commands/generate/generate_command.rb#L17-L27) |
+| `railties/lib/rails/generators.rb` | L263 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/generators.rb#L263) |
 | `railties/lib/rails/generators.rb` | L263-L272 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/generators.rb#L263-L272) |
+| `railties/lib/rails/generators/base.rb` | L17 | [查看](https://github.com/rails/rails/blob/v8.1.3/railties/lib/rails/generators/base.rb#L17) |
 
 <!-- source-index:end -->

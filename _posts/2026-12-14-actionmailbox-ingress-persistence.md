@@ -16,7 +16,7 @@ description: >-
 
 ## TL;DR
 
-- 共享入口是 `InboundEmail.create_and_extract_message_id!(source, **options)`（`message_id.rb:16`）。
+- 共享入口是 `InboundEmail.create_and_extract_message_id!(source, **options)`（`actionmailbox/app/models/action_mailbox/inbound_email/message_id.rb:16`）。
 - 四步：算 `message_checksum`（原文 SHA1）→ 取 Message-ID（缺失则生成）→ 把原文存成 `raw_email` blob → `create!` 一行。
 - **幂等靠 `message_checksum` 的唯一索引**：并发/重复投递撞索引时 `rescue ActiveRecord::RecordNotUnique` 返回 `nil`，不抛错。
 - 原文存成 `message.eml`、`content_type: "message/rfc822"`，service 由 `ActionMailbox.storage_service` 决定。
@@ -185,7 +185,7 @@ The probe inserts the same source twice: the second returns nil and the count st
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `message_id.rb` | L16 | [查看](https://github.com/rails/rails/blob/v8.1.3/message_id.rb#L16) |
+| `actionmailbox/app/models/action_mailbox/inbound_email/message_id.rb` | L16 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/app/models/action_mailbox/inbound_email/message_id.rb#L16) |
 | `actionmailbox/app/models/action_mailbox/inbound_email/message_id.rb` | L16-L24 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/app/models/action_mailbox/inbound_email/message_id.rb#L16-L24) |
 | `actionmailbox/app/models/action_mailbox/inbound_email/message_id.rb` | L28-L33 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/app/models/action_mailbox/inbound_email/message_id.rb#L28-L33) |
 | `actionmailbox/app/models/action_mailbox/inbound_email/message_id.rb` | L35-L38 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionmailbox/app/models/action_mailbox/inbound_email/message_id.rb#L35-L38) |

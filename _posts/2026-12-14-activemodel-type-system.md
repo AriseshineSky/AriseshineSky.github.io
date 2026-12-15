@@ -20,7 +20,7 @@ description: >-
 - 每个类型是一个对象，核心方法只有：`cast`（输入→内存值）、`serialize`（内存值→数据库值）、`deserialize`（数据库值→内存值）。
 - 基类 `Value` 的三个方法**默认原样返回**，子类只覆写需要的方向，通常只覆写 `cast_value`。
 - `Integer#cast_value` 就是"能转就转，不能转就 nil/0"的具体实现——所以 `'abc'` 变 0 不是 bug，是类型的选择。
-- `changed?`（`value.rb:84`）也是类型的方法：判断新旧值是否"类型意义上的不同"。
+- `changed?`（`activemodel/lib/active_model/type/value.rb:84`）也是类型的方法：判断新旧值是否"类型意义上的不同"。
 - 注册一个新类型：`ActiveModel::Type.register(:money, MyMoneyType)`，之后 `attribute :price, :money` 就能用。
 
 <details markdown="1">
@@ -180,10 +180,9 @@ The probe shows casting, pass-through serialisation, type-aware `changed?`, and 
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `value.rb` | L84 | [查看](https://github.com/rails/rails/blob/v8.1.3/value.rb#L84) |
-| `activemodel/lib/active_model/type.rb` | L23-L38 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/type.rb#L23-L38) |
 | `activemodel/lib/active_model/type/value.rb` | L43 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/type/value.rb#L43) |
 | `activemodel/lib/active_model/type/value.rb` | L84 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/type/value.rb#L84) |
+| `activemodel/lib/active_model/type.rb` | L23-L38 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/type.rb#L23-L38) |
 | `activemodel/lib/active_model/type/integer.rb` | L112 | [查看](https://github.com/rails/rails/blob/v8.1.3/activemodel/lib/active_model/type/integer.rb#L112) |
 
 <!-- source-index:end -->

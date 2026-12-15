@@ -57,7 +57,7 @@ end
 2. **懒建**（`||= new`），没被用到就不会构造；
 3. **存在 ExecutionContext 里**，而 ExecutionContext 本身是 `IsolatedExecutionState` 承载的——所以它是"当前线程/执行单元"的，而不是进程级的。
 
-`ExecutionContext` 的 `push` 会保存旧表并换一张新表（`execution_context.rb:14-17`），`pop` 再换回来（`:21-22`）。这解释了为什么嵌套的 `executor.wrap` 里 `Current` 是隔离的。
+`ExecutionContext` 的 `push` 会保存旧表并换一张新表（`activesupport/lib/active_support/execution_context.rb:14-17`），`pop` 再换回来（`:21-22`）。这解释了为什么嵌套的 `executor.wrap` 里 `Current` 是隔离的。
 
 <details markdown="1">
 <summary>English</summary>
@@ -258,7 +258,7 @@ The four outputs map to four mechanisms: lazy creation with defaults, push isola
 | `activesupport/lib/active_support/current_attributes.rb` | L103-L105 | [查看](https://github.com/rails/rails/blob/v8.1.3/activesupport/lib/active_support/current_attributes.rb#L103-L105) |
 | `activesupport/lib/active_support/current_attributes.rb` | L115-L120 | [查看](https://github.com/rails/rails/blob/v8.1.3/activesupport/lib/active_support/current_attributes.rb#L115-L120) |
 | `activesupport/lib/active_support/current_attributes.rb` | L223-L230 | [查看](https://github.com/rails/rails/blob/v8.1.3/activesupport/lib/active_support/current_attributes.rb#L223-L230) |
-| `execution_context.rb` | L14-L17 | [查看](https://github.com/rails/rails/blob/v8.1.3/execution_context.rb#L14-L17) |
+| `activesupport/lib/active_support/execution_context.rb` | L14-L17 | [查看](https://github.com/rails/rails/blob/v8.1.3/activesupport/lib/active_support/execution_context.rb#L14-L17) |
 | `activesupport/lib/active_support/railtie.rb` | L49-L63 | [查看](https://github.com/rails/rails/blob/v8.1.3/activesupport/lib/active_support/railtie.rb#L49-L63) |
 
 <!-- source-index:end -->

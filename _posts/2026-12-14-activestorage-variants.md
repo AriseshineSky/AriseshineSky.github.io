@@ -17,7 +17,7 @@ description: >-
 ## TL;DR
 
 - `Variant` 只持有 `blob` 与 `variation`（两个对象），没有 id、没有表。
-- `key`（`variant.rb:73`）= `"variants/#{blob.key}/#{SHA256(variation.key)}"`——确定性，同参数必同 key。
+- `key`（`activestorage/app/models/active_storage/variant.rb:73`）= `"variants/#{blob.key}/#{SHA256(variation.key)}"`——确定性，同参数必同 key。
 - `processed?`（`:107`）就是 `service.exist?(key)`：**不做记录，直接问存储**。
 - `process`（`:111`）走 `blob.open { |input| variation.transform(input) { |out| service.upload(key, out, ...) } }`。
 - `VariantRecord` 只在"预处理"（`preprocessed`）时写，用来记 digest；不预处理时完全靠 `service.exist?`。
@@ -100,7 +100,7 @@ def processed?
 def process
 ```
 
-源码：`variant_with_record.rb:39-45`。
+源码：`activestorage/app/models/active_storage/variant_with_record.rb:39-45`。
 
 `variant_with_record` 是"记录感知"的变体：它先查 `variant_records`（按 `variation_digest` 唯一索引），
 有记录就直接用，没有才处理并写入。这样做的收益：
@@ -180,9 +180,9 @@ The probe shows identical keys for identical parameters, a false `processed?` be
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `variant.rb` | L73 | [查看](https://github.com/rails/rails/blob/v8.1.3/variant.rb#L73) |
+| `activestorage/app/models/active_storage/variant.rb` | L73 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/app/models/active_storage/variant.rb#L73) |
 | `activestorage/app/models/active_storage/variant.rb` | L73-L75 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/app/models/active_storage/variant.rb#L73-L75) |
 | `activestorage/app/models/active_storage/variant.rb` | L107-L113 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/app/models/active_storage/variant.rb#L107-L113) |
-| `variant_with_record.rb` | L39-L45 | [查看](https://github.com/rails/rails/blob/v8.1.3/variant_with_record.rb#L39-L45) |
+| `activestorage/app/models/active_storage/variant_with_record.rb` | L39-L45 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/app/models/active_storage/variant_with_record.rb#L39-L45) |
 
 <!-- source-index:end -->

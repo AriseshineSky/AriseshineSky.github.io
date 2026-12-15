@@ -17,10 +17,10 @@ description: >-
 
 ## TL;DR
 
-- `Service#url`（`service.rb:119`）、`url_for_direct_upload`（`:138`）、`headers_for_direct_upload`（`:143`）是三个抽象方法，由具体 service 实现。
-- **DiskService**（`disk_service.rb:86`）生成一个指向 `/rails/active_storage/disk/...` 的链接，带签名参数；
-- **S3Service**（`s3_service.rb:83`）生成 **presigned URL**，签名由 S3 校验，不经过 Rails；
-- 有效期来自 `ActiveStorage.service_urls_expire_in`（默认 **5 分钟**，`active_storage.rb:357`）。
+- `Service#url`（`activestorage/lib/active_storage/service.rb:119`）、`url_for_direct_upload`（`:138`）、`headers_for_direct_upload`（`:143`）是三个抽象方法，由具体 service 实现。
+- **DiskService**（`activestorage/lib/active_storage/service/disk_service.rb:86`）生成一个指向 `/rails/active_storage/disk/...` 的链接，带签名参数；
+- **S3Service**（`activestorage/lib/active_storage/service/s3_service.rb:83`）生成 **presigned URL**，签名由 S3 校验，不经过 Rails；
+- 有效期来自 `ActiveStorage.service_urls_expire_in`（默认 **5 分钟**，`activestorage/lib/active_storage.rb:357`）。
 - `service_urls_expire_in` 只影响 `service_url`/`url`，不影响 `rails_blob_path`（后者走应用路由 + 控制器鉴权）。
 - 两条路的权限模型不同：**签名 URL = 持有即可访问**；**代理路由 = 每次请求都过应用**。
 - 直传 URL 走 `url_for_direct_upload`，同样带签名与过期，且额外带 content-type/length/checksum 约束。
@@ -178,10 +178,6 @@ The probe prints the service class, a signed URL, the expiry setting, the app-pr
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
-| `service.rb` | L119 | [查看](https://github.com/rails/rails/blob/v8.1.3/service.rb#L119) |
-| `disk_service.rb` | L86 | [查看](https://github.com/rails/rails/blob/v8.1.3/disk_service.rb#L86) |
-| `s3_service.rb` | L83 | [查看](https://github.com/rails/rails/blob/v8.1.3/s3_service.rb#L83) |
-| `active_storage.rb` | L357 | [查看](https://github.com/rails/rails/blob/v8.1.3/active_storage.rb#L357) |
 | `activestorage/lib/active_storage/service.rb` | L119 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/lib/active_storage/service.rb#L119) |
 | `activestorage/lib/active_storage/service/disk_service.rb` | L86 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/lib/active_storage/service/disk_service.rb#L86) |
 | `activestorage/lib/active_storage/service/s3_service.rb` | L83 | [查看](https://github.com/rails/rails/blob/v8.1.3/activestorage/lib/active_storage/service/s3_service.rb#L83) |

@@ -179,7 +179,7 @@ rescue Exception => exception
   rescue_with_handler(exception) || raise
 ```
 
-源码：`instrumentation.rb:59-86`。
+源码：`actionpack/lib/action_controller/metal/instrumentation.rb:59-86`。
 
 由此得到三个常见问题的答案：
 
@@ -264,6 +264,6 @@ Three checks: the real ancestors order; the routable action set for a controller
 | `actionpack/lib/abstract_controller/base.rb` | L145-L152 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionpack/lib/abstract_controller/base.rb#L145-L152) |
 | `actionpack/lib/abstract_controller/base.rb` | L281-L288 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionpack/lib/abstract_controller/base.rb#L281-L288) |
 | `actionpack/lib/action_controller/base.rb` | L306-L311 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionpack/lib/action_controller/base.rb#L306-L311) |
-| `instrumentation.rb` | L59-L86 | [查看](https://github.com/rails/rails/blob/v8.1.3/instrumentation.rb#L59-L86) |
+| `actionpack/lib/action_controller/metal/instrumentation.rb` | L59-L86 | [查看](https://github.com/rails/rails/blob/v8.1.3/actionpack/lib/action_controller/metal/instrumentation.rb#L59-L86) |
 
 <!-- source-index:end -->
