@@ -356,6 +356,38 @@ EC 里跟 Fiber 走的东西，至少要包括：
 “这次 resume 该返回什么、下一步允许 resume 谁”的依据。把它们丢了，机器层能 `ret` 回去，
 Ruby 层却不知道自己在等什么。
 
+#### 恢复：`ret` 之后分四步交还控制权
+
+切走和切回走的是同一个 `coroutine_transfer`，只是 `rdi`/`rsi` 两个参数对调。恢复侧按顺序发生
+四件事：
+
+1. **换 `rsp`、弹寄存器、`ret`。** `movq (%rsi), %rsp` 之后，从目标栈上依次恢复
+   `rbp`/`rbx`/`r12`-`r15`，`addq $48, %rsp` 把寄存器块让出来，`movq %rdi, %rax` 把“谁切给我”
+   作为返回值交给调用点，最后 `ret` 把栈顶的返回地址弹进 `RIP`（`coroutine/amd64/Context.S:57-86`）。
+   栈顶此时有两类可能：
+   - 目标 Fiber 之前被切走过：返回地址是它上次停在 `fiber_setcontext` 里
+     `call coroutine_transfer` 的下一条指令，返回的 `from` 非 `NULL`；
+   - 目标是第一次运行：`coroutine_initialize` 预置的栈顶是入口 `fiber_entry`，`ret` 直接进去
+     （`coroutine/amd64/Context.h:152-214`）。
+2. **切 EC。** 新 Fiber 在 `fiber_entry` 里第一件事是 `fiber_restore_thread(thread, fiber)`
+   （`cont.c:1111`）；旧 Fiber 恢复时则由 `fiber_setcontext` 返回前的
+   `fiber_restore_thread(th, old_fiber)` 完成（`cont.c:1935`）。两者都落到 `ec_switch`
+   （`cont.c:1055`）：`th->ec = &fiber->cont.saved_ec`，同时更新 Ractor 的 current EC，并在主线程上
+   补一次 trap 中断。**EC 里的 `vm_stack`/`cfp`/`tag`/`errinfo`/`local_storage`/`storage` 不需要
+   逐字段恢复**——切走期间它们就躺在目标 Fiber 自己的 `saved_ec` 里，恢复只是把 `th->ec` 指回去。
+3. **交回 VM 循环。** 从 `fiber_setcontext` 返回到 `fiber_store` → `fiber_switch`
+   （`cont.c:2982`）。`fiber_switch` 摘下 `th->ec->fiber_ptr->cont.value` 作为这次
+   `resume`/`yield` 的返回值（`cont.c:3077-3078`），检查 `killed`，再返回到调用它的 Ruby 方法。
+   此时 `cfp->pc` 仍指向该 Fiber 上次停下的那条字节码，下一轮 `vm_exec` 从这里继续。
+4. **恢复调度语义与 GC 视野。** `fiber_switch` 尾部按 `current_fiber->blocking` 回补 `th->blocking`、
+   检查中断并触发 `RUBY_EVENT_FIBER_SWITCH`（`cont.c:3069-3075`）；`fiber_setcontext` 在切走前写入
+   旧 Fiber 的 `saved_ec.machine.stack_start/end`（`cont.c:1898-1914`），让 GC 在别的 Fiber 上运行时
+   知道该扫哪一段栈。新 Fiber 的 `stack_start` 在 `fiber_initialize_coroutine` 里就设好，`stack_end`
+   在它第一次被切走时更新。
+
+把这四步和上一节的保存清单对齐：`rsp` 是唯一写进结构体的机器字；6 个 callee-saved 和返回地址
+留在各自栈上；EC 和调度元数据原地不动，只换指针。
+
 #### 哪些东西故意不保存
 
 | 不保存 | 原因 |
@@ -384,6 +416,92 @@ Ruby 层却不知道自己在等什么。
 前四层里，1+2 是 `coroutine_transfer` 的四十行，3 是 `ec_switch` 换指针，4 是 `fiber_switch`
 的记账。把这三段分开读，就不会再把“保存寄存器”误当成“保存了整个程序状态”。
 
+### 3.2 Thread 切换：默认交给内核，M:N 复用同一套 `coroutine_transfer`
+
+Fiber 能把保存/恢复压缩成 7 个寄存器，是因为切换发生在同一个线程里、由一段汇编主动完成。
+Thread 要分两条路径看，而 4.1 里两条都在。
+
+#### 默认路径：1:1 dedicated pthread
+
+`native_thread_create`（`thread_sched.c:2298`）在 Ractor 没启用 M:N 时走
+`native_thread_create_dedicated`（`thread_sched.c:1938`）：它 `pthread_create` 一个原生线程
+（`thread_pthread.c:823`），机器栈由 pthread 提供；VM 栈另用 `ruby_xmalloc` 分配后交给
+`rb_ec_initialize_vm_stack`（`thread_sched.c:1949`、`vm.c:4216`）。线程入口 `nt_start`
+（`thread_sched.c:1978`）→ `call_thread_start_func_2`（`thread_sched.c:1962`）先用
+`native_thread_init_stack`（`thread_pthread.c:746`）记录机器栈上下界，再进入
+`thread_start_func_2`（`thread.c:703`）跑线程体。
+
+这条路径上，**CRuby 不保存也不恢复通用寄存器**：
+
+- 每个 Ruby 线程有自己的 pthread 栈和自己的 EC，C 栈根本不用换；
+- 让出执行权就是在 `thread_sched_wait_running_turn`（`thread_sched.c:716`）里阻塞于
+  `rb_native_cond_wait(cond, &sched->lock_)`（`thread_sched.c:794`），底层是 futex；内核在阻塞/唤醒
+  一个 pthread 时已经把 `rsp`、通用寄存器、XMM/YMM 状态和 futex 返回点全存好了；
+- 被唤醒后 `thread_sched_set_locked` 重新拿到 `sched->running` 令牌，`rb_ractor_thread_switch`
+  （`ractor_core.h:320`）把 Ractor 的 `running_ec` 指回 `th->ec`。真正的寄存器恢复发生在
+  futex 返回用户态的那一刻，不在 CRuby 代码里。
+
+切换前唯一显式保存的“机器状态”是 `RB_VM_SAVE_MACHINE_CONTEXT`（`internal/thread.h:20-25`）：
+
+```c
+#define RB_VM_SAVE_MACHINE_CONTEXT(th)                          \
+    do {                                                        \
+        FLUSH_REGISTER_WINDOWS;                                 \
+        setjmp((th)->ec->machine.regs);                         \
+        SET_MACHINE_STACK_END(&(th)->ec->machine.stack_end);    \
+    } while (0)
+```
+
+这里的 `setjmp` 不是为了之后 `longjmp` 回来，而是给 GC 一个能扫描寄存器的地方：`gc_mark_machine_context`
+先按 `machine.stack_start/end` 扫栈，再把 `machine.regs` 整个 `jmp_buf` 当 `VALUE` 数组扫一遍
+（`gc.c:3431-3449`）。C 编译器可以把活跃的 `VALUE` 只留在寄存器里，栈上找不到；`setjmp` 把
+这些寄存器溅到 `regs` 里，GC 才不会误回收。它出现在三个让出点：阻塞区入口（`thread.c:176` 的宏）、
+timeslice 到期（`thread.c:1685`）、`thread_sched_to_waiting_until_wakeup`（`thread_sched.c:1097`）。
+
+CRuby 侧真正保存的只有调度元数据：`sched->running` 令牌的转移、readyq 节点与 `is_ready`、等待原因
+`waiting_reason`（`thread_sched.h:90-104`）、线程状态 `th->status`、以及 `th->nt` 的归属
+（`native_thread_assign`，`thread_sched.c:1913`）。所以 1:1 线程切换的成本里，寄存器保存是内核
+附赠的，CRuby 付的是两次 futex 往返 + 调度器记账——这就是前面那 3 µs 的来源。
+
+#### M:N 路径：Thread 本身也跑在 coroutine 上
+
+`native_thread_create_shared`（`thread_sched_mn.c:1127`）不再一线程一 pthread：`nt_alloc_stack`
+从共享栈池取 vm_stack + machine_stack；`rb_ec_initialize_vm_stack` 重建 VM 栈；
+`coroutine_initialize(&tctx->co, co_start, machine_stack, machine_stack_size)` 并把
+`tctx->co.argument = th`（`thread_sched_mn.c:1139-1154`）；随后把线程挂上 readyq，等某个 shared
+native thread（SNT）的 `nt_shared_loop`（`thread_sched.c:2057`）来跑。
+
+它的切换直接复用 Fiber 的 `coroutine_transfer`：
+
+- **同 Ractor 直接交接**：`thread_sched_wait_running_turn` 里 `thread_sched_switch(th, next_th)`
+  （`thread_sched.c:833`）→ `thread_sched_switch0`（`thread_sched.c:1201`）→
+  `coroutine_transfer0(cth->sched.context, next_th->sched.context, false)`（`thread_sched.c:1219`）。
+  换 `rsp` 和 6 个 callee-saved，同时 `thread_sched_switch0` 里的 `ruby_thread_set_native(next_th)`
+  把 TLS（current EC 与 native thread 指针）改指下一个线程（`thread_pthread.c:387-405`）。
+- **让回调度循环**：`coroutine_transfer0(th->sched.context, nt->nt_context, false)`
+  （`thread_sched.c:847`）切回 `nt_shared_loop` 的上下文，SNT 再挑下一个可跑的 Ractor/线程，用
+  `thread_sched_switch0(nt->nt_context, next_th, nt, false)`（`thread_sched.c:2083`）切进去。
+- **首次运行**：`coroutine_initialize` 预置的栈顶让 `ret` 落进 `co_start`（`thread_sched_mn.c:1089`），
+  它做与 `fiber_entry` 几乎相同的事——`thread_sched_set_locked`、加入 running 集合、解锁，然后
+  `call_thread_start_func_2(th)`（`thread_sched_mn.c:1104-1109`）；结束时最后一次
+  `coroutine_transfer0(&tctx->co, tctx->nt->nt_context, true)` 把控制权和栈交还 SNT 回收
+  （`thread_sched_mn.c:1121`）。
+
+所以 M:N 下 **Thread 切换在机器层的保存/恢复清单与 Fiber 完全一致**：旧上下文的 `rsp` 写回它自己的
+`context->stack_pointer`，6 个 callee-saved 和返回地址留在旧线程的机器栈上，目标线程的 `rsp` 从
+它的 `context` 读出。差别在三处：每个 Thread 有独立的 `th->ec`，切换时只换 TLS 里的 current EC
+指针和 `th->nt` 归属；调度元数据多了 running 令牌、readyq、`waiting_reason`、SNT 归属；机器栈和
+VM 栈都来自池，线程结束后归还。
+
+| | Fiber | Thread（1:1） | Thread（M:N） |
+| --- | --- | --- | --- |
+| 机器栈 | Fiber 栈池，切换即换 | pthread 自带的栈 | 线程栈池，切换即换 |
+| 谁保存寄存器 | `coroutine_transfer`（6 个 callee-saved + 返回地址在栈上，只写回 `rsp`） | 内核（futex 阻塞/唤醒） | `coroutine_transfer`，与 Fiber 相同 |
+| CRuby 显式保存 | `rsp`、机器栈扫描区间 | `setjmp` 的 `jmp_buf`（给 GC）、`stack_end`、调度元数据 | 同 Fiber 的 `rsp` + 调度元数据 + TLS 指针 |
+| 谁恢复 | `ret` 回调用点或 `fiber_entry` | futex 返回用户态 | `ret` 回 `thread_sched_switch0` 调用点或 `co_start` |
+| 换 EC？ | `th->ec = &fiber->cont.saved_ec` | 不换（每个线程自己的 EC），只更新 Ractor 的 `running_ec` | 不换 EC，更新 TLS current EC 与 `th->nt` |
+| 内核参与 | 无 | 有（futex 阻塞/唤醒，调度器选核） | 无（只在 SNT 空闲/切换 Ractor 时才有系统调用） |
+
 ## 四、状态机在保护什么
 
 `fiber_status` 只有四个值（`cont.c:268`），状态图也简单：
@@ -396,7 +514,7 @@ Fiber.new → CREATED ──resume──→ RESUMED ──yield/transfer──�
 ```
 
 真正有意思的是 `prev`、`resuming_fiber`、`yielding` 这三个字段——它们不是状态机的一部分，
-而是**resume 图的拓扑约束**。`Fiber#resume` 在切换前先做五项检查（`cont.c:3231`）：
+而是**resume 图的拓扑约束**。`Fiber#resume` 在切换前先做六项检查（`cont.c:3231-3254`）：
 
 ```c
 if (argc == -1 && FIBER_CREATED_P(fiber))        rb_raise(rb_eFiberError, "cannot raise exception on unborn fiber");
@@ -404,6 +522,10 @@ else if (FIBER_TERMINATED_P(fiber))              rb_raise(rb_eFiberError, "attem
 else if (fiber == current_fiber)                 rb_raise(rb_eFiberError, "attempt to resume the current fiber");
 else if (fiber->prev != NULL)                    rb_raise(rb_eFiberError, "attempt to resume a resumed fiber (double resume)");
 else if (fiber->resuming_fiber)                  rb_raise(rb_eFiberError, "attempt to resume a resuming fiber");
+else if (fiber->prev == NULL &&
+         (!fiber->yielding && fiber->status != FIBER_CREATED)) {
+                                                 rb_raise(rb_eFiberError, "attempt to resume a transferring fiber");
+}
 ```
 
 为什么"double resume"必须报错？因为非对称 resume 隐含一条**树**结构：每个被 resume 的 fiber
@@ -608,76 +730,24 @@ Thread handoff (Queue)             3170.2 ns/switch
 
 ## 源码索引
 
-对照版本：[`ruby/ruby@e83592ba14`](https://github.com/ruby/ruby/tree/e83592ba14)。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+对照版本：[`ruby/ruby@e83592ba14`](https://github.com/ruby/ruby/tree/e83592ba14)（ruby 4.1.0dev）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
 
-| 文件 | 位置 | 源码 |
+| 文件 | 引用位置 | 源码 |
 | --- | --- | --- |
-| `vm_core.h` | L894-L896 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_core.h#L894-L896) |
-| `vm_core.h` | L956-L967 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_core.h#L956-L967) |
-| `vm_core.h` | L1090 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_core.h#L1090) |
-| `vm_core.h` | L1090-L1151 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_core.h#L1090-L1151) |
-| `vm_core.h` | L1142-L1151 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_core.h#L1142-L1151) |
-| `vm_core.h` | L1191 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_core.h#L1191) |
-| `cont.c` | L236 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L236) |
-| `cont.c` | L268 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L268) |
-| `cont.c` | L281 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L281) |
-| `cont.c` | L491 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L491) |
-| `cont.c` | L730 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L730) |
-| `cont.c` | L1014 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1014) |
-| `cont.c` | L1054-L1081 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1054-L1081) |
-| `cont.c` | L1055 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1055) |
-| `cont.c` | L1088 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1088) |
-| `cont.c` | L1480 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1480) |
-| `cont.c` | L1529-L1541 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1529-L1541) |
-| `cont.c` | L1667-L1676 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1667-L1676) |
-| `cont.c` | L1742 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1742) |
-| `cont.c` | L1863-L1888 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1863-L1888) |
-| `cont.c` | L1894 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1894) |
-| `cont.c` | L1898-L1914 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1898-L1914) |
-| `cont.c` | L1970 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1970) |
-| `cont.c` | L2106 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2106) |
-| `cont.c` | L2311-L2331 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2311-L2331) |
-| `cont.c` | L2546-L2563 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2546-L2563) |
-| `cont.c` | L2547 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2547) |
-| `cont.c` | L2793 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2793) |
-| `cont.c` | L2835-L2840 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2835-L2840) |
-| `cont.c` | L2852 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2852) |
-| `cont.c` | L2915 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2915) |
-| `cont.c` | L2951-L2965 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2951-L2965) |
-| `cont.c` | L2969 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2969) |
-| `cont.c` | L2982 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2982) |
-| `cont.c` | L3000 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L3000) |
-| `cont.c` | L3040-L3044 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L3040-L3044) |
-| `cont.c` | L3040-L3059 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L3040-L3059) |
-| `cont.c` | L3064 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L3064) |
-| `cont.c` | L3117 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L3117) |
-| `cont.c` | L3202 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L3202) |
-| `cont.c` | L3209 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L3209) |
-| `cont.c` | L3231 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L3231) |
-| `cont.c` | L3609 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L3609) |
-| `coroutine/amd64/Context.S` | L29-L80 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/coroutine/amd64/Context.S#L29-L80) |
-| `coroutine/amd64/Context.S` | L38-L68 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/coroutine/amd64/Context.S#L38-L68) |
-| `coroutine/amd64/Context.h` | L20 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/coroutine/amd64/Context.h#L20) |
-| `coroutine/amd64/Context.h` | L110-L133 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/coroutine/amd64/Context.h#L110-L133) |
-| `coroutine/amd64/Context.h` | L152 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/coroutine/amd64/Context.h#L152) |
-| `coroutine/amd64/Context.h` | L152-L214 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/coroutine/amd64/Context.h#L152-L214) |
-| `coroutine/amd64/Context.h` | L176-L213 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/coroutine/amd64/Context.h#L176-L213) |
-| `gc.c` | L2903 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/gc.c#L2903) |
-| `gc.c` | L2926 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/gc.c#L2926) |
-| `vm.c` | L3873 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L3873) |
-| `vm.c` | L4216 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L4216) |
-| `thread_pthread.c` | L794 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/thread_pthread.c#L794) |
-| `thread_pthread.c` | L823 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/thread_pthread.c#L823) |
-| `thread_sched.c` | L107-L109 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/thread_sched.c#L107-L109) |
-| `thread_sched.c` | L555 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/thread_sched.c#L555) |
-| `thread_sched.c` | L716 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/thread_sched.c#L716) |
-| `thread_sched.c` | L2298 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/thread_sched.c#L2298) |
-| `thread_sched.c` | L2530 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/thread_sched.c#L2530) |
-| `scheduler.c` | L543 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/scheduler.c#L543) |
-| `scheduler.c` | L770-L789 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/scheduler.c#L770-L789) |
-| `scheduler.c` | L856 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/scheduler.c#L856) |
-| `thread_sched_mn.c` | L1127 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/thread_sched_mn.c#L1127) |
-| `thread.c` | L578-L581 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/thread.c#L578-L581) |
+| `vm_core.h` | L894-L896、L956-L967、L1090、L1090-L1151、L1142-L1151、L1191 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_core.h#L894-L896) |
+| `cont.c` | L236、L268、L281、L491、L730、L1014、L1054-L1081、L1055、L1088、L1111、L1480、L1529-L1541、L1667-L1676、L1742、L1863-L1888、L1894、L1898-L1914、L1935、L1970、L2106、L2311-L2331、L2546-L2563、L2547、L2793、L2835-L2840、L2852、L2915、L2951-L2965、L2969、L2982、L3000、L3040-L3044、L3040-L3059、L3064、L3069-L3075、L3077-L3078、L3117、L3202、L3209、L3231、L3231-L3254、L3609 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L236) |
+| `coroutine/amd64/Context.S` | L29-L80、L38-L68、L57-L86 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/coroutine/amd64/Context.S#L29-L80) |
+| `coroutine/amd64/Context.h` | L20、L110-L133、L152、L152-L214、L176-L213 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/coroutine/amd64/Context.h#L20) |
+| `thread_sched.c` | L107-L109、L555、L716、L794、L833、L847、L1097、L1201、L1219、L1913、L1938、L1949、L1962、L1978、L2057、L2083、L2298、L2530 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/thread_sched.c#L107-L109) |
+| `thread_pthread.c` | L387-L405、L746、L794、L823 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/thread_pthread.c#L387-L405) |
+| `vm.c` | L3873、L4216 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L3873) |
+| `thread.c` | L176、L578-L581、L703、L1685 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/thread.c#L176) |
+| `ractor_core.h` | L320 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/ractor_core.h#L320) |
+| `internal/thread.h` | L20-L25 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/internal/thread.h#L20-L25) |
+| `gc.c` | L2903、L2926、L3431-L3449 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/gc.c#L2903) |
+| `thread_sched.h` | L90-L104 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/thread_sched.h#L90-L104) |
+| `thread_sched_mn.c` | L1089、L1104-L1109、L1121、L1127、L1139-L1154 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/thread_sched_mn.c#L1089) |
+| `scheduler.c` | L543、L770-L789、L856 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/scheduler.c#L543) |
 
 <!-- source-index:end -->
 
