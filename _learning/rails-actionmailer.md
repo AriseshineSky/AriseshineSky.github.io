@@ -40,7 +40,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    真正要记住的是这 20 行里哪七个名字来自 Action Mailer、哪八个来自 AbstractController/Action View。
    值得单独记一笔的是 `UrlFor`：它**不在**类体里，是 Railtie 在 `ActiveSupport.on_load(:action_mailer)` 里 include 的，
    所以裸 `require "action_mailer"` 时 mailer 里根本没有 `url_for`，"mailer 能用命名路由"完全是 railties 接线接出来的。
-   `PROTECTED_IVARS` 那句也说明 layout 状态走的是控制器那套：`@_action_has_layout` 被加进受保护变量，视图里读不到它。(待写)
+   `PROTECTED_IVARS` 那句也说明 layout 状态走的是控制器那套：`@_action_has_layout` 被加进受保护变量，视图里读不到它。（[已发布：Base 的继承链](/posts/actionmailer-base-inheritance/)）
    - `actionmailer/lib/action_mailer/base.rb:477` — `class Base < AbstractController::Base`，下面 20 行全是 include
    - `actionmailer/lib/action_mailer/base.rb:488` — `include AbstractController::Rendering`：`render`/`lookup_context` 从这里来
    - `actionmailer/lib/action_mailer/base.rb:497` — `include ActionView::Layouts`：layout 查找的唯一来源
@@ -119,7 +119,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    `ActionMailer::Base.deliver_mail`，`deliver.action_mailer` 事件就在那里发——payload 里的 `mail`/`message_id`/`to`/`from`
    来自 `set_payload_for_mail`，`LogSubscriber#deliver` 消费它并区分"Delivered"/"Failed"/"Skipped"（`perform_deliveries` 为 false 时）。
    interceptor/observer 则是**纯转发**：`register_interceptor` 直接调 `Mail.register_interceptor`，
-   ActionMailer 自己不维护列表也不跑它们——前者在发送前改 message，后者在发送后拿到 message 做记录。(待写)
+   ActionMailer 自己不维护列表也不跑它们——前者在发送前改 message，后者在发送后拿到 message 做记录。（[已发布：投递方式与拦截器](/posts/actionmailer-delivery-methods/)）
    - `actionmailer/lib/action_mailer/delivery_methods.rb:19` — `class_attribute :delivery_method, default: :smtp`
    - `actionmailer/lib/action_mailer/delivery_methods.rb:21` — `add_delivery_method :smtp, Mail::SMTP, ...`（30/33/37 行是 file/sendmail/test）
    - `actionmailer/lib/action_mailer/delivery_methods.rb:57` — `wrap_delivery_behavior`：`mail.delivery_handler = self` + 合并 settings
@@ -136,7 +136,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    再交给 `preview_interceptors`（默认 `InlinePreviewInterceptor`，把 `src="cid:..."` 换成 `data:` URL，
    因为浏览器里没有 `cid`）——注意它走的是 `previewing_email` 而不是 `delivering_email`，两套拦截器互不影响。
    `/rails/mailers` 路由不在 `config/routes.rb` 里：railtie 的 `after_initialize` 只在 `show_previews` 为真
-   （development 默认）时 `prepend` 三条 `internal: true` 的路由，生产环境里这三条根本不存在。(待写)
+   （development 默认）时 `prepend` 三条 `internal: true` 的路由，生产环境里这三条根本不存在。（[已发布：参数化 mailer](/posts/actionmailer-parameterized/)）
    - `actionmailer/lib/action_mailer/parameterized.rb:106` — `with(params)`：返回 `Parameterized::Mailer.new(self, params)`
    - `actionmailer/lib/action_mailer/parameterized.rb:130` — `Parameterized::MessageDelivery < ActionMailer::MessageDelivery`
    - `actionmailer/lib/action_mailer/parameterized.rb:144` — 重写 `enqueue_delivery`：多传一个 `params:`
