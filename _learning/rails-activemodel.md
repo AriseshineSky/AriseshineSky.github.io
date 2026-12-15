@@ -86,7 +86,7 @@ Active Model 不是"没有数据库的 Active Record"。它更准确的定位是
 7. `SecurePassword` 与 `has_secure_password`：setter 只在非空时才 `BCrypt::Password.create`，
    成本取 `BCrypt::Engine.cost`（bcrypt 的 `DEFAULT_COST` 是 12，测试里用 `min_cost` 压到 `MIN_COST`）；
    `authenticate_<attribute>` 的设计是**返回 `self` 或 `false`**，不是抛异常也不是返回布尔——
-   这样 `user.authenticate(pw)&.profile` 能直接串起来，同时保留 `if user.authenticate(pw)` 的写法。(待写)
+   这样 `user.authenticate(pw)&.profile` 能直接串起来，同时保留 `if user.authenticate(pw)` 的写法。（[已发布：has_secure_password](/posts/activemodel-secure-password/)）
    - `activemodel/lib/active_model/secure_password.rb:125` — `has_secure_password(attribute, validations:, reset_token:)` 的开关
    - `activemodel/lib/active_model/secure_password.rb:206` — 成本选择：`min_cost ? MIN_COST : BCrypt::Engine.cost`
    - `activemodel/lib/active_model/secure_password.rb:223` — `authenticate_<attribute>` 的 `digest.present? && ... && self`

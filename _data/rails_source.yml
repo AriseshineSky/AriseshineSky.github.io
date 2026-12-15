@@ -26,7 +26,7 @@ components:
       question: "谁按什么顺序创建并配置这些东西，最后怎么挂到 Rack 上" }
   - { order: 7,  slug: rails-activesupport, gem: activesupport, loc: 31467, files: 289, chapters: 8, done: 8, posts: [activesupport-concern, activesupport-callbacks, activesupport-time-zones, activesupport-core-ext, activesupport-notifications, activesupport-current-attributes, activesupport-cache-fetch, activesupport-message-verifier],
       question: "Rails 的语言扩展层：Concern、Notifications、Inflector、缓存、时间与并发原语" }
-  - { order: 8,  slug: rails-activemodel, gem: activemodel, loc: 8655, files: 73, chapters: 7, done: 6, posts: [activemodel-errors, activemodel-dirty-changes, activemodel-attribute-declaration, activemodel-model-api, activemodel-type-system, activemodel-validations, activemodel-attribute-set-dirty],
+  - { order: 8,  slug: rails-activemodel, gem: activemodel, loc: 8655, files: 73, chapters: 7, done: 7, posts: [activemodel-secure-password, activemodel-errors, activemodel-dirty-changes, activemodel-attribute-declaration, activemodel-model-api, activemodel-type-system, activemodel-validations, activemodel-attribute-set-dirty],
       question: "不碰数据库的模型层：属性、校验、回调、脏检查、序列化" }
   - { order: 9,  slug: rails-activerecord, gem: activerecord, loc: 67692, files: 397, chapters: 8, done: 8,
       posts: [activerecord-save-and-sql-count, activerecord-base-module-assembly, activerecord-sql-round-trip, activerecord-connection-pool, activerecord-relation-arel, activerecord-transactions-callbacks, activerecord-associations-preloading, activerecord-attribute-types, activerecord-migrations-schema, activerecord-query-cache-locks],
@@ -35,7 +35,7 @@ components:
       question: "HTTP 进来的那一侧：路由、中间件、控制器、请求/响应与参数" }
   - { order: 11, slug: rails-actionview, gem: actionview, loc: 19780, files: 122, chapters: 7, done: 7, posts: [actionview-base, actionview-helpers, actionview-template-compilation, actionview-template-lookup, actionview-view-context, actionview-output-safety, actionview-fragment-caching],
       question: "模板怎么变成 HTML：ERB 编译、模板查找、helper、partial 与缓存" }
-  - { order: 12, slug: rails-activejob, gem: activejob, loc: 4797, files: 54, chapters: 8, done: 1, posts: [activejob-perform-later],
+  - { order: 12, slug: rails-activejob, gem: activejob, loc: 4797, files: 54, chapters: 8, done: 3, posts: [activejob-perform-later, activejob-queue-adapters, activejob-retry-discard],
       question: "作业的抽象与适配器：序列化、重试、队列前缀，以及它把什么留给了后端" }
   - { order: 13, slug: rails-actionmailer, gem: actionmailer, loc: 2689, files: 23, chapters: 7, done: 1, posts: [actionmailer-delivery-pipeline],
       question: "邮件作为控制器：模板、布局、附件、拦截器与投递" }

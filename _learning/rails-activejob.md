@@ -69,7 +69,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    `perform`，只会在 `Instrumentation#halted_callback_hook` 里留下 `payload[:aborted] = true` 让日志能解释"为什么什么都没干"。
    异常侧是 `ActiveSupport::Rescuable` 的分层：`retry_on` 在 `executions < attempts` 时用 `determine_delay` 算延迟再
    `retry_job`（`ensure` 里还会把 `scheduled_at`/`queue_name`/`priority` 还原回去，避免重试污染当前实例），
-   次数用完且没给块就原样 `raise` 交还后端，`discard_on` 则只 `instrument :discard` 加 `run_after_discard_procs`，不再往外抛。(待写)
+   次数用完且没给块就原样 `raise` 交还后端，`discard_on` 则只 `instrument :discard` 加 `run_after_discard_procs`，不再往外抛。（[已发布：retry_on 与 discard_on](/posts/activejob-retry-discard/)）
    - `activejob/lib/active_job/callbacks.rb:28` — `define_callbacks :perform` / `:enqueue`：都带 `skip_after_callbacks_if_terminated: true`（类级的 `:execute` 在 `activejob/lib/active_job/callbacks.rb:24`）
    - `activejob/lib/active_job/exceptions.rb:64` — `retry_on(*exceptions, wait: 3.seconds, attempts: 5, jitter: JITTER_DEFAULT)`：`executions_for` 计数 + `determine_delay`
    - `activejob/lib/active_job/exceptions.rb:171` — `determine_delay`：`:polynomially_longer` 是 `executions**4 + jitter + 2`；注：文档注释写"默认 15%"，代码里 `retry_jitter` 的默认值是 `0.0`（`activejob/lib/active_job/exceptions.rb:11`）
@@ -82,7 +82,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    `fallback_policy: :caller_runs`，所以长作业会挤死短作业；`shutdown` 只是 `executor.shutdown` 加一次
    `wait_for_termination`，这正是"优雅关闭"在这套代码里的全部含义。`InlineAdapter` 把 `serialize` 之后立刻
    `Base.execute`（连延迟都不支持，`enqueue_at` 直接 `NotImplementedError`），`TestAdapter` 则把 hash 收进
-   `enqueued_jobs` 数组，`perform_enqueued_jobs` 为真时才真的执行。(待写)
+   `enqueued_jobs` 数组，`perform_enqueued_jobs` 为真时才真的执行。（[已发布：Queue adapter](/posts/activejob-queue-adapters/)）
    - `activejob/lib/active_job/queue_adapters/abstract_adapter.rb:9` — `AbstractAdapter`：`enqueue`/`enqueue_at` 抛 `NotImplementedError`，`stopping?` 读 `@stopping`
    - `activejob/lib/active_job/queue_adapters/async_adapter.rb:63` — `JobWrapper`：构造时 `provider_job_id = SecureRandom.uuid` 并 `job.serialize`，`perform` 里 `Base.execute`
    - `activejob/lib/active_job/queue_adapters/inline_adapter.rb:14` — `InlineAdapter#enqueue`：`Base.execute(job.serialize)`，同步执行完才返回，`enqueue_at` 直接 `NotImplementedError`
