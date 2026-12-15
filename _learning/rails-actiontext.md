@@ -63,7 +63,7 @@ Ruby 3.3.8）。与 Active Record 不同，它的模型（`RichText`、`Encrypte
    而 `to_s` 是 `to_rendered_html_with_layout`——先 `render layout: "action_text/contents/content"` 把正文套进
    `<div class="trix-content">`，再经过 sanitize 与附件渲染，所以 `to_s` 慢、`to_html` 快，两者输出也不同。
    `to_plain_text` 则是"先替换附件、再转纯文本"：`render_attachments(with_full_attributes: false)` 把每个附件节点
-   换成它的纯文本表示，剩下的交给 `PlainTextConversion`。(待写)
+   换成它的纯文本表示，剩下的交给 `PlainTextConversion`。（[已发布：Action Text 的 Content](/posts/actiontext-content/)）
    - `actiontext/lib/action_text/content.rb:24` — `class Content` 与它 include 的三个模块
    - `actiontext/lib/action_text/content.rb:40` — `initialize`：`options.with_defaults! canonicalize: true` 的两条分支
    - `actiontext/lib/action_text/content.rb:132` — `to_plain_text`：`render_attachments(with_full_attributes: false, &:to_plain_text).fragment.to_plain_text`

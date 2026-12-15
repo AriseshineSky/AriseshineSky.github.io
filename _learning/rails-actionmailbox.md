@@ -77,7 +77,7 @@ Router 也**没有** `route_to_mailbox` / `route_to` 这种双终点 API（只�
    这里还有一个顺序上的副作用：blob 是在 `create!` 的**参数求值时**就上传完成的，所以撞上唯一索引时
    记录没有写成、返回 `nil`，但刚上传的那个 blob 已经存在了——重复投递留下的是孤儿 blob，
    要靠 Active Storage 自己的未引用 blob 清理来收尾，而不是靠这行 `rescue`。
-   另外 `processed?`（`delivered? || failed? || bounced?`）是后面所有清理逻辑的唯一判据。(待写)
+   另外 `processed?`（`delivered? || failed? || bounced?`）是后面所有清理逻辑的唯一判据。（[已发布：入站邮件入库](/posts/actionmailbox-ingress-persistence/)）
    - `actionmailbox/app/models/action_mailbox/inbound_email.rb:30` — `has_one_attached :raw_email, service: ActionMailbox.storage_service`
    - `actionmailbox/app/models/action_mailbox/inbound_email/message_id.rb:16` — `create_and_extract_message_id!(source, **options)`：checksum → message_id → `create!`
    - `actionmailbox/app/models/action_mailbox/inbound_email/message_id.rb:17` — `SHA1.hexdigest(source)` 先算，`extract_message_id` 失败才 `generate_missing_message_id`
@@ -157,7 +157,7 @@ Router 也**没有** `route_to_mailbox` / `route_to` 这种双终点 API（只�
    （反向代理改写了 host 就会全 401）。`ActionMailbox::Relayer` 的口令侧同样只有 Basic。
    最后一句关于附件的实话：`mail_ext` 不是附件扩展，它只是给 `Mail::Message` 补了 `recipients` / `*_addresses` /
    `from_source` 的 CRLF 规范化、以及 `Mail::Address` 的 `==` 与 `wrap`——附件根本不需要"支持"，它就是原文里的 MIME part，
-   跟着整封 `source` 一起进了 blob，`mail.attachments` 是 Mail gem 解析出来的视图。(待写)
+   跟着整封 `source` 一起进了 blob，`mail.attachments` 是 Mail gem 解析出来的视图。（[已发布：入站邮件的安全](/posts/actionmailbox-ingress-security/)）
    - `actionmailbox/app/controllers/action_mailbox/base_controller.rb:6` — `skip_forgery_protection`：上游不带 CSRF token
    - `actionmailbox/app/controllers/action_mailbox/base_controller.rb:22` — `authenticate_by_password`：用户名固定 `actionmailbox`，密码为空 `raise ArgumentError`
    - `actionmailbox/app/controllers/action_mailbox/ingresses/mailgun/inbound_emails_controller.rb:97` — `secure_compare signature, expected_signature`，随后才是 `recent?`

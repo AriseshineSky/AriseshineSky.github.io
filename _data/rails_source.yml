@@ -43,7 +43,7 @@ components:
       question: "长连接的连接对象、频道、广播与订阅适配器" }
   - { order: 15, slug: rails-activestorage, gem: activestorage, loc: 3752, files: 48, chapters: 7, done: 4, posts: [activestorage-blob-attachment-variant, activestorage-upload-unfurl, activestorage-direct-upload-protocol, activestorage-service-urls],
       question: "附件从上传到服务：blob/attachment/variant、直传与代理" }
-  - { order: 16, slug: rails-actiontext, gem: actiontext, loc: 1746, files: 27, chapters: 7, done: 1, posts: [actiontext-rich-text],
+  - { order: 16, slug: rails-actiontext, gem: actiontext, loc: 1746, files: 27, chapters: 7, done: 2, posts: [actiontext-content, actiontext-rich-text],
       question: "富文本：Trix 内容、blob 挂载、渲染与附件处理" }
-  - { order: 17, slug: rails-actionmailbox, gem: actionmailbox, loc: 734, files: 22, chapters: 7, done: 1, posts: [actionmailbox-inbound-email],
+  - { order: 17, slug: rails-actionmailbox, gem: actionmailbox, loc: 734, files: 22, chapters: 7, done: 3, posts: [actionmailbox-inbound-email, actionmailbox-ingress-persistence, actionmailbox-ingress-security],
       question: "入站邮件：路由、转发到控制器、Active Storage 落盘与处理" }
