@@ -82,7 +82,7 @@ Ruby 3.3.8）。与 Active Record 不同，它的模型（`RichText`、`Encrypte
    blob 的 signed_id 用；校验侧 `from_attachable_sgid` 把 `RecordNotFound` 吞成 `nil` 的是私有方法
    `attachable_from_sgid`，所以"附件被删了"表现为 missing 而不是 500。真正把节点写回去的是
    `render_attachments`：它 `fragment.replace(Attachment.tag_name)`，顺手把节点上的 `content` 属性 sanitize 一遍，
-   block 的返回值决定替换成什么——渲染、纯文本、Trix HTML 三条路都复用这一个方法。(待写)
+   block 的返回值决定替换成什么——渲染、纯文本、Trix HTML 三条路都复用这一个方法。（[已发布：附件替换的四级回退](/posts/actiontext-attachment-resolution/)）
    - `actiontext/lib/action_text/content.rb:87` — `attachables`：`attachment_nodes.map { |node| Attachable.from_node(node) }`
    - `actiontext/lib/action_text/attachable.rb:31` — `from_node` 的四级 fallback（sgid → ContentAttachment → RemoteImage → MissingAttachable）
    - `actiontext/lib/action_text/attachable.rb:79` — `attachable_sgid`：`to_sgid(expires_in: nil, for: LOCATOR_NAME)`
@@ -101,7 +101,7 @@ Ruby 3.3.8）。与 Active Record 不同，它的模型（`RichText`、`Encrypte
    `Rails::HTML4::Sanitizer.safe_list_sanitizer` 的名单，再**追加** `action-text-attachment`、`figure`、`figcaption`
    与 `Attachment::ATTRIBUTES` 全部属性名；`ActionText::ContentHelper.allowed_tags=` 与 `scrubber=` 是留给宿主收缩或
    放宽这个边界的入口；`config.action_text.sanitizer_vendor` 换的是 sanitizer 实现，而名单派生自
-   `sanitizer.class`，所以换了 vendor 名单会跟着一起换。(待写)
+   `sanitizer.class`，所以换了 vendor 名单会跟着一起换。（[已发布：渲染边界与 sanitize](/posts/actiontext-rendering-sanitize/)）
    - `actiontext/app/helpers/action_text/tag_helper.rb:36` — `rich_textarea_tag(name, value = nil, options = {}, &block)`
    - `actiontext/app/helpers/action_text/tag_helper.rb:49` — `hidden_field_tag(name, value.try(:to_trix_html) || value, id: options[:input], form: form)`
    - `actiontext/app/helpers/action_text/content_helper.rb:14` — `render_action_text_content`：先渲染附件，再 `sanitize_action_text_content`

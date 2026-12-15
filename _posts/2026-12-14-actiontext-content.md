@@ -21,7 +21,7 @@ description: >-
 - `canonicalize: false` 时直接 `Fragment.wrap(content)`——用于"不要动我的 HTML"的场景。
 - 转换方法都委托给 fragment：`blank?`/`present?`/`html_safe` 走 `to_html`（`:26`），避免带上布局。
 - `links`（`:56`）抽所有 `<a href>`；`attachables`（`:87`）按标签解析 sgid；`to_plain_text`（`:131`）走节点分派。
-- `to_html`（`:139`）/ `to_s`（`:158`）是输出边界：一个给渲染，一个给纯字符串（存储时用）。
+- `to_html`（`:139`）= **原始 fragment 输出**；`to_s`（`:158`）= **经 partial + layout 渲染并 sanitize 的结果**——两者不是同一层。
 
 <details markdown="1">
 <summary>English</summary>
@@ -141,20 +141,22 @@ def to_html
 def to_s
 ```
 
-源码：`actiontext/lib/action_text/content.rb:139`。
+源码：`actiontext/lib/action_text/content.rb:139-141`、`actiontext/lib/action_text/content.rb:158-160`。
 
-| 方法 | 输出 | 什么时候用 |
+| 方法 | 输出 | 何时用 |
 | --- | --- | --- |
-| `to_html` | 经渲染器（含附件替换、布局） | 视图里 `rich_text_area`/`@post.body` |
-| `to_s` | 原始 HTML 字符串 | 存储、比较、序列化 |
+| `to_html` | fragment 的原始 HTML（不渲染 partial、不 sanitize） | `as_json`、比较 |
+| `to_s` | 经 `action_text/contents/content` partial + layout **渲染并 sanitize** | 视图输出、`RichText#to_s` |
 
-注意 `RichText#to_s` 是 `delegate :to_s, to: :body`，所以 `post.body.to_s` 实际调用 `Content#to_s`——
-存库时存的就是这个字符串（[富文本那篇](/posts/actiontext-rich-text/)的 `body` 列）。
+所以"`to_s` 是原始字符串"是错的：它的文档例子明确写着
+`<div onclick='action()'>safe<script>unsafe</script></div>` → `<div>safeunsafe</div>`。
+真正的原始输出是 `to_html`；`RichText` 的 `body` 列存的是编辑器的 `to_trix_html`
+（[富文本那篇](/posts/actiontext-rich-text/)），也不是 `to_s`。
 
 <details markdown="1">
 <summary>English</summary>
 
-`to_html` renders (with attachments and layout), `to_s` returns the raw HTML used for storage and comparison.
+`to_html` is the raw fragment output (no partial, no sanitising), while `to_s` renders through the content partial and layout, which is where sanitising happens.
 
 </details>
 
@@ -193,9 +195,9 @@ The probe inspects the fragment, shows invalid sgids being skipped, that predica
 | --- | --- | --- |
 | 附件列表为空 | sgid 无效或被删 | 检查签名密钥与 blob |
 | 同样的附件两种结构 | 绕过了规范化 | 别自己拼 HTML；用 `Content.new` 默认路径 |
-| 搜索里出现标签 | 用了 `to_s` | 用 `to_plain_text` |
+| 搜索里出现标签 | 用了 `to_html`/`as_json` | 用 `to_plain_text` |
 | `blank?` 对纯空白为 true | 委托 `to_html` | 符合预期；要判原始字符串用 `to_s.blank?` |
-| 渲染缺布局 | 用了 `to_s` | 用 `to_html` |
+| 输出没 sanitize | 用了 `to_html` | 用 `to_s`（走 partial 渲染） |
 
 <details markdown="1">
 <summary>English</summary>
@@ -227,6 +229,7 @@ The probe inspects the fragment, shows invalid sgids being skipped, that predica
 | `actiontext/lib/action_text/content.rb` | L33-L39 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/content.rb#L33-L39) |
 | `actiontext/lib/action_text/content.rb` | L42-L49 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/content.rb#L42-L49) |
 | `actiontext/lib/action_text/content.rb` | L56 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/content.rb#L56) |
-| `actiontext/lib/action_text/content.rb` | L139 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/content.rb#L139) |
+| `actiontext/lib/action_text/content.rb` | L139-L141 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/content.rb#L139-L141) |
+| `actiontext/lib/action_text/content.rb` | L158-L160 | [查看](https://github.com/rails/rails/blob/v8.1.3/actiontext/lib/action_text/content.rb#L158-L160) |
 
 <!-- source-index:end -->

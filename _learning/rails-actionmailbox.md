@@ -116,7 +116,7 @@ Router 也**没有** `route_to_mailbox` / `route_to` 这种双终点 API（只�
    `before_processing` 里一旦 `bounce_with`（它先 `bounced!` 再 `deliver_later`），
    **`process` 与所有 `after_processing` 都不会跑**，这就是框架推荐的"前置条件不满足就弹回去"写法，
    也是为什么 `after_processing` 里放"清理/统计"是不可靠的。异常路径则由 `ActiveSupport::Rescuable` 兜：
-   类级 `rescue_from` 命中就交给 handler（handler 里通常写 `bounced!`），没命中就继续往外抛给 Active Job 重试。(待写)
+   类级 `rescue_from` 命中就交给 handler（handler 里通常写 `bounced!`），没命中就继续往外抛给 Active Job 重试。（[已发布：从队列到 process](/posts/actionmailbox-queue-routing-incineration/)）
    - `actionmailbox/app/models/action_mailbox/inbound_email/routable.rb:12` — `after_create_commit :route_later, if: :pending?`
    - `actionmailbox/app/jobs/action_mailbox/routing_job.rb:10` — `perform` 只调 `inbound_email.route`，路由本身不再分派到别的 job
    - `actionmailbox/lib/action_mailbox/base.rb:83` — `perform_processing`：instrument → `track_status_of_inbound_email` → `run_callbacks :process`
