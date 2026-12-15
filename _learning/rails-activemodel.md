@@ -68,7 +68,7 @@ Active Model 不是"没有数据库的 Active Record"。它更准确的定位是
    结构；`added?` 用 `strict_match?` 连 `options` 一起比，`of_kind?` 只看 kind 不看 options。
    消息文本不是存在 error 里的，而是查表时现算：`generate_message` 按
    `errors.models.<model>.attributes.<attr>.<type>` → `errors.models.<model>.<type>` →
-   `errors.messages.<type>` → 全局 `errors.attributes/messages` 逐级回退。(待写)
+   `errors.messages.<type>` → 全局 `errors.attributes/messages` 逐级回退。（[已发布：Errors 对象](/posts/activemodel-errors/)）
    - `activemodel/lib/active_model/errors.rb:339` — `add(attribute, type = :invalid, **options)`，`:base` 无特殊分支
    - `activemodel/lib/active_model/errors.rb:369` — `added?`：symbol 走 `strict_match?`，字符串走 `messages_for`
    - `activemodel/lib/active_model/errors.rb:392` — `of_kind?`：symbol 走 `where(attribute, type)`
@@ -77,7 +77,7 @@ Active Model 不是"没有数据库的 Active Record"。它更准确的定位是
 6. Dirty/Changes：脏检查不存快照，而是每个 `Attribute` 记住自己的 `original_attribute`，比较就是
    "现在的值 vs 原值"；`changes_applied` 把当前 tracker 整个挪到 `mutations_before_last_save`，
    再 `forget_attribute_assignments` 把原值改写为"数据库值"（`forgetting_assignment`），
-   于是 `changed?` 立刻变假而 `previous_changes` 有内容。`attribute_was` 读的就是这条链的末端。(待写)
+   于是 `changed?` 立刻变假而 `previous_changes` 有内容。`attribute_was` 读的就是这条链的末端。（[已发布：Dirty/Changes](/posts/activemodel-dirty-changes/)）
    - `activemodel/lib/active_model/dirty.rb:382` — `mutations_from_database`：有 `@attributes` 用 `AttributeMutationTracker`，否则 `ForcedMutationTracker`
    - `activemodel/lib/active_model/dirty.rb:272` — `changes_applied` 的三步：finalize / 迁移 / 置 nil
    - `activemodel/lib/active_model/dirty.rb:305` — `attribute_was` 转发到 `original_value`
