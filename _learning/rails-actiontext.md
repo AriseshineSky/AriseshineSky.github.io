@@ -120,7 +120,7 @@ Ruby 3.3.8）。与 Active Record 不同，它的模型（`RichText`、`Encrypte
    两者都不做 sanitize，可执行内容的边界一律在上一章的 `content_helper.rb` 里。用 Fragment 直接验一下
    `"<h1>Hi</h1><div>a</div><ul><li>x</li><li>y</li><ol><li>z</li></ol></ul><blockquote>q</blockquote><figcaption>c</figcaption>"`，
    纯文本得到 `"Hi\n\na\n• x\n• y\n\n  1. z\n\n“q”\n\n[c]"`：`h1` 两个换行、`div` 一个换行、嵌套 `ol` 前面
-   还多一个换行、嵌套 `li` 缩进两格、`blockquote` 包弯引号、`figcaption` 包方括号，而末尾的换行被 `chomp("")` 吃掉。(待写)
+   还多一个换行、嵌套 `li` 缩进两格、`blockquote` 包弯引号、`figcaption` 包方括号，而末尾的换行被 `chomp("")` 吃掉。（[已发布：纯文本转换](/posts/actiontext-plain-text-conversion/)）
    - `actiontext/lib/action_text/plain_text_conversion.rb:9` — `node_to_plain_text`：`BottomUpReducer` + `remove_trailing_newlines`
    - `actiontext/lib/action_text/plain_text_conversion.rb:40` — `plain_text_for_block`：`h1`/`p` 追加 `"\n\n"` 的那条规则
    - `actiontext/lib/action_text/plain_text_conversion.rb:82` — `plain_text_for_li_node`：bullet、缩进与行尾换行

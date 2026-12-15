@@ -129,7 +129,7 @@ Ruby 3.3.8）。与 Active Record 不同，Active Storage 的模型与控制器�
    mupdf 落成 tempfile），Transformer 才真正改像素
    （`ImageProcessingTransformer#process` 校验方法名与参数后交给 `image_processing`）。
    `Variation#transform` 在这一层套了 `transform.active_storage` 事件，所以数"一次变体处理跑了几次 ImageMagick"
-   只能靠订阅这个事件，不能靠 `service.upload` 的次数。(待写)
+   只能靠订阅这个事件，不能靠 `service.upload` 的次数。（[已发布：变体的 key 与 processed?](/posts/activestorage-variants/)）
    - `activestorage/app/models/active_storage/variant.rb:67` — `def processed`：`process unless processed?`
    - `activestorage/app/models/active_storage/variant.rb:73` — `key`：`variants/<blob.key>/<SHA256(variation.key)>`
    - `activestorage/app/models/active_storage/variation.rb:79` — `digest`：`SHA1.base64digest Marshal.dump(transformations)`
@@ -148,7 +148,7 @@ Ruby 3.3.8）。与 Active Record 不同，Active Storage 的模型与控制器�
    `after_destroy_commit :purge_dependent_blob_later`，它读第 2 章那条反射里的 `dependent` 选项——
    默认 `:purge_later`，改成 `dependent: :destroy` 就只删附件留 blob。镜像同理：
    `mirror_later` 只在 service 响应 `mirror_later` 时才动手，`MirrorService#mirror` 会先跳过已经存在的目标，
-   再把剩下的 `upload` 并发跑掉并统一 `value!`。(待写)
+   再把剩下的 `upload` 并发跑掉并统一 `value!`。（[已发布：路由与清理](/posts/activestorage-routes-cleanup/)）
    - `activestorage/lib/active_storage/engine.rb:124` — `ActiveStorage.routes_prefix = app.config.active_storage.routes_prefix || "/rails/active_storage"`
    - `activestorage/config/routes.rb:5` — `get "/blobs/redirect/:signed_id/*filename" => "active_storage/blobs/redirect#show"`
    - `activestorage/app/controllers/active_storage/representations/base_controller.rb:13` — `set_representation`：`@blob.representation(params[:variation_key]).processed`
