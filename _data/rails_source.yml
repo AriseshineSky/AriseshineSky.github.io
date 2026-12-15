@@ -35,11 +35,11 @@ components:
       question: "HTTP 进来的那一侧：路由、中间件、控制器、请求/响应与参数" }
   - { order: 11, slug: rails-actionview, gem: actionview, loc: 19780, files: 122, chapters: 7, done: 7, posts: [actionview-base, actionview-helpers, actionview-template-compilation, actionview-template-lookup, actionview-view-context, actionview-output-safety, actionview-fragment-caching],
       question: "模板怎么变成 HTML：ERB 编译、模板查找、helper、partial 与缓存" }
-  - { order: 12, slug: rails-activejob, gem: activejob, loc: 4797, files: 54, chapters: 8, done: 3, posts: [activejob-perform-later, activejob-queue-adapters, activejob-retry-discard],
+  - { order: 12, slug: rails-activejob, gem: activejob, loc: 4797, files: 54, chapters: 8, done: 5, posts: [activejob-perform-later, activejob-queue-adapters, activejob-retry-discard, activejob-queue-naming, activejob-testing],
       question: "作业的抽象与适配器：序列化、重试、队列前缀，以及它把什么留给了后端" }
   - { order: 13, slug: rails-actionmailer, gem: actionmailer, loc: 2689, files: 23, chapters: 7, done: 2, posts: [actionmailer-delivery-pipeline, actionmailer-templates-attachments, actionmailer-preview-interceptors],
       question: "邮件作为控制器：模板、布局、附件、拦截器与投递" }
-  - { order: 14, slug: rails-actioncable, gem: actioncable, loc: 4204, files: 45, chapters: 7, done: 2, posts: [actioncable-connection-channel, actioncable-channel-lifecycle],
+  - { order: 14, slug: rails-actioncable, gem: actioncable, loc: 4204, files: 45, chapters: 7, done: 3, posts: [actioncable-broadcasting, actioncable-connection-channel, actioncable-channel-lifecycle],
       question: "长连接的连接对象、频道、广播与订阅适配器" }
   - { order: 15, slug: rails-activestorage, gem: activestorage, loc: 3752, files: 48, chapters: 7, done: 4, posts: [activestorage-blob-attachment-variant, activestorage-upload-unfurl, activestorage-direct-upload-protocol, activestorage-service-urls],
       question: "附件从上传到服务：blob/attachment/variant、直传与代理" }

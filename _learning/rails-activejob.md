@@ -48,7 +48,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    "哪些 key 原本是 Symbol"记进 `_aj_symbol_keys`/`_aj_ruby2_keywords`（这决定了出队后 `{tags: [...]}` 还是
    `{"tags" => [...]}`）。反过来，`deserialize` 会给任何异常统一包成 `DeserializationError`，而
    `GlobalID::Locator.locate` 意味着**出队时要重新查一次数据库**：记录被删了，作业就死在反序列化这一步，
-   这也是 `discard_on ActiveJob::DeserializationError` 成为标配的原因。(待写)
+   这也是 `discard_on ActiveJob::DeserializationError` 成为标配的原因。（[已发布：perform_later 之后](/posts/activejob-perform-later/)）
    - `activejob/lib/active_job/arguments.rb:34` — `Arguments.serialize`：`arguments` 本身就是数组，参数列表与嵌套数组进的是同一个 `serialize_argument`
    - `activejob/lib/active_job/arguments.rb:38` — `serialize_argument`：`nil/true/false/Integer/Float` 直通，`Symbol` 走序列化器，`GlobalID::Identification` 走 GlobalID
    - `activejob/lib/active_job/arguments.rb:159` — `serialize_hash_key`：保留 key 与非 String/Symbol 的 key 都抛 `SerializationError`（"不能入队"的具体清单在这里）
@@ -58,7 +58,7 @@ Ruby 3.3.8）。文中所有 `path:line` 都按该版本用 `sed -n` 逐行核�
    它只做三件事：跑 `:execute` 回调、`deserialize(job_data)`（`safe_constantize` 找不到类就抛 `UnknownJobClassError`，
    参数还原是**惰性**的，出队后只把 `serialized_arguments` 挂在实例上）、然后 `job.perform_now`。8.1 的 `execute`
    里已经**没有** instrumentation 了：`perform.active_job` 由 `Instrumentation#perform_now` 在实例侧发，
-   `:execute` 这个回调环现在只剩 railtie 挂的 reloader 包装（以及测试里的断言用）。(待写)
+   `:execute` 这个回调环现在只剩 railtie 挂的 reloader 包装（以及测试里的断言用）。（[已发布：perform_later 之后](/posts/activejob-perform-later/)）
    - `activejob/lib/active_job/execution.rb:26` — `execute(job_data)`：`Callbacks.run_callbacks(:execute)` 里 `deserialize` + `perform_now`
    - `activejob/lib/active_job/execution.rb:45` — `perform_now`：`executions += 1` → `deserialize_arguments_if_needed` → `_perform_job`，异常先给 `rescue_with_handler`
    - `activejob/lib/active_job/execution.rb:65` — `_perform_job`：`ExecutionContext[:job] = self`，`run_callbacks :perform` 里才真正 `perform(*arguments)`
