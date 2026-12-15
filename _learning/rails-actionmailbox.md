@@ -95,7 +95,7 @@ Router 也**没有** `route_to_mailbox` / `route_to` 这种双终点 API（只�
    `:help` → `HelpMailbox`、`:forwards` → `ForwardsMailbox`，注册表是常量解析本身。
    那 `Router#route` 的两种结局是什么？命中就 `mailbox.receive(inbound_email)`；**没命中先把信标成 `bounced!`
    再抛 `RoutingError`**——异常是给日志和重试看的，状态是给数据库看的，这一步没有静默成功的可能，
-   所以"忘了写 `routing :all`"在生产上表现为一堆 bounced 记录加一个 500。(待写)
+   所以"忘了写 `routing :all`"在生产上表现为一堆 bounced 记录加一个 500。（[已发布：路由 DSL](/posts/actionmailbox-routing-dsl/)）
    - `actionmailbox/lib/action_mailbox/routing.rb:9` — `cattr_accessor :router, default: ActionMailbox::Router.new`：路由表挂在类属性上，`add_routes` 只追加
    - `actionmailbox/lib/action_mailbox/router.rb:25` — `route`：命中 `mailbox.receive`，否则 `inbound_email.bounced!` 再 `raise RoutingError`
    - `actionmailbox/lib/action_mailbox/router/route.rb:16` — `match?` 的 `case address`：`:all` / `String` / `Regexp` / `Proc` / 可 `match?` 对象
@@ -137,7 +137,7 @@ Router 也**没有** `route_to_mailbox` / `route_to` 这种双终点 API（只�
    "30 天前的此刻"而是"30 天前那一天的**结束**"，所以实际保留期在 30 天到 31 天之间波动，
    而且**懒删除**：只有 job 真的跑到才会判断，积压的队列会让记录活得更久。
    销毁走 `destroy!`，而 `has_one_attached` 默认 `dependent: :purge_later`，所以 blob 会被一并清掉
-   （实际是一个后台 purge 任务，不是同步删除）——这是"原文不进数据库"设计的必要配套。(待写)
+   （实际是一个后台 purge 任务，不是同步删除）——这是"原文不进数据库"设计的必要配套。（[已发布：生命周期与清理](/posts/actionmailbox-lifecycle-cleanup/)）
    - `actionmailbox/app/models/action_mailbox/inbound_email.rb:31` — `enum :status, %i[ pending processing delivered failed bounced ]`
    - `actionmailbox/app/models/action_mailbox/inbound_email/incineratable.rb:10` — `after_update_commit :incinerate_later` 的三重条件 `incinerate && status_previously_changed? && processed?`
    - `actionmailbox/app/jobs/action_mailbox/incineration_job.rb:18` — `set(wait: ActionMailbox.incinerate_after).perform_later`，`discard_on ActiveRecord::RecordNotFound`
@@ -175,7 +175,7 @@ Router 也**没有** `route_to_mailbox` / `route_to` 这种双终点 API（只�
    `after_create_commit :route_later, if: :pending?`，**测试里造出来的信默认不是 pending**，
    所以不会往队列里塞 `RoutingJob`——这是为了测试不依赖 Active Job 适配器，代价是你不主动
    `route`/`receive_...` 就永远等不到处理；想测"入库即入队"那条路，必须显式传 `status: :pending`。
-   自己写 `ActionMailbox::TestCase` 时 `include ActionMailbox::TestHelper` 已经做好，直接继承即可。(待写)
+   自己写 `ActionMailbox::TestCase` 时 `include ActionMailbox::TestHelper` 已经做好，直接继承即可。（[已发布：测试入站邮件](/posts/actionmailbox-testing/)）
    - `actionmailbox/lib/action_mailbox/test_helper.rb:9` — `create_inbound_email_from_fixture(fixture_name, status: :processing)`：`file_fixture(...).read` 后转发
    - `actionmailbox/lib/action_mailbox/test_helper.rb:63` — `create_inbound_email_from_mail`：`Mail.new` 加 `mail[:bcc].include_in_headers = true`
    - `actionmailbox/lib/action_mailbox/test_helper.rb:72` — `create_inbound_email_from_source`：唯一真正落库的方法，`status` 默认 `:processing`
