@@ -1,6 +1,6 @@
 # 01 · 两种元数据哲学：glibc 的 chunk 与 musl 的 group
 
-> 对照：glibc **2.44**（`malloc/malloc.c` 6 106 行）、musl **mallocng**（`src/malloc/mallocng/`：`malloc.c` 387 +
+> 对照：glibc **2.44**（`malloc/malloc.c` 5 326 行）、musl **mallocng**（`src/malloc/mallocng/`：`malloc.c` 387 +
 > `meta.h` 289 + `glue.h` 97 ≈ **773 行**）。行号以这两个版本为准。
 
 一个分配器只要回答四个问题：**元数据放哪、空闲怎么组织、尺寸怎么分档、什么时候合并**。
@@ -111,7 +111,7 @@ struct malloc_chunk {
 | **空闲怎么组织** | 128 bins + fastbin + 每线程 tcache | 每 size class 的 active 队列（48 个）+ group 内位图 |
 | **尺寸怎么分档** | 16 B 线性到 1008，之后对数分组 | ≈1.25 倍几何级数（单位 16 B） |
 | **什么时候合并** | tcache/fastbin 延迟，`malloc_consolidate` 触发 | 组全空即回收（没有跨组碎片问题） |
-| **代码量** | 6 106 行 | 773 行 |
+| **代码量** | 5 326 行 | 773 行 |
 | **阈值** | 128 KiB（动态可调） | 131052 B（编译期常量） |
 | **线程扩展** | tcache + 多 arena，扩展好、内存易"倍增" | 无 per-thread 缓存，靠 group 锁，高并发争用明显 |
 | **可观测性** | `mallinfo2`/`malloc_info`/`malloc_stats`/`mtrace` | 基本只有 `malloc_usable_size` |

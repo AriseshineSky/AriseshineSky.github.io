@@ -7,7 +7,7 @@ group: systems
 ---
 
 同一个问题（怎么把字节给出去、怎么收回来）在三种设计里怎么变形。**不是 API 文档，而是源码级结构对照 +
-可复现实验**：glibc 2.44 的 `malloc.c`（6 106 行）、musl mallocng（核心 773 行）、jemalloc（`src/*.c` 24 328 行）。
+可复现实验**：glibc 2.44 的 `malloc.c`（5 326 行）、musl mallocng（核心 773 行）、jemalloc 5.2.1（`src/*.c` 24 328 行）。
 
 ## 分章笔记（仓库内）
 
@@ -16,8 +16,11 @@ group: systems
 1. [两种元数据哲学：glibc 的 chunk 与 musl 的 group](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/malloc-notes/01-chunk-vs-group.md) —
    musl 的 group/meta/位图与"指针前 4 B 的 index"、1.25 倍几何分档、`MMAP_THRESHOLD 131052`；
    glibc 的 16 B 头 + 边界标签、四级 bin、tcache 延迟合并；四题对照表；"历史包袱"对应的三个真实约束
-2. [为什么叫堆，Linux 怎么管它](/posts/why-heap-linux-memory/) — 内核侧 VMA/buddy + chunk/bins 细节（文章）
-3. [jemalloc 与内存管理研究](/learning/jemalloc/) — 规模化分配器的十篇源码笔记
+2. [内存归还：jemalloc 的衰减与 glibc 的 trim](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/malloc-notes/02-memory-return.md) —
+   `free` 之后内存停在哪、何时还给内核：jemalloc 的 `dirty` 衰减（200 epoch / 默认 10 s）、
+   glibc 的 `munmap`/`malloc_trim`/`systrim`、musl 的整组归还；四组对照表 + 400 MiB 实测
+3. [为什么叫堆，Linux 怎么管它](/posts/why-heap-linux-memory/) — 内核侧 VMA/buddy + chunk/bins 细节（文章）
+4. [jemalloc 与内存管理研究](/learning/jemalloc/) — 规模化分配器的十篇源码笔记
 
 ## 怎么用这个专栏
 
