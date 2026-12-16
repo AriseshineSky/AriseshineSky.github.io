@@ -230,7 +230,7 @@ Everything in `_data/` is auto-loaded. This repo has `authors.yml`, `contact.yml
 
 ```yaml
 sky:
-  name: Sky Zhao
+  name: Sky
   url: https://github.com/AriseshineSky
 ```
 
