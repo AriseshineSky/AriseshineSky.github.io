@@ -73,10 +73,10 @@ comments:
     repo:
     issue_term:
   giscus:
-    repo: AriseshineSky/blog-comments
-    repo_id: R_kgDOHMJD5g
+    repo: AriseshineSky/AriseshineSky.github.io
+    repo_id: R_kgDOHjm-5w
     category: Announcements
-    category_id: DIC_kwDOKwaIcc4CbIv0
+    category_id: DIC_kwDOHjm-584DNoO3
     mapping:
     strict:
     input_position:
