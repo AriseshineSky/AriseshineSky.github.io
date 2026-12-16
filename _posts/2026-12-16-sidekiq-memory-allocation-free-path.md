@@ -425,6 +425,54 @@ Five readings:
 
 </details>
 
+### 8.1 生产对照：一个真实导入 worker 的内存曲线
+
+最小 job 能把机制对上数字，但真实 worker 长什么样？下面是一个生产 Rails 应用的导入类 Sidekiq 进程（已脱敏）：单进程 3 线程，容器内存上限 4 GiB，job 耗时 p50 约 3.7 秒、p99 约 7.4 秒。数字来自容器监控里的**不可回收内存**，不是 RSS，也没有同期的 `GC.stat`。
+
+> 版本与正文不同：生产是 Ruby 3.4.11、Sidekiq 7.3.10、Rails 8.1.4，并通过 `LD_PRELOAD` 加载 jemalloc（按基础镜像的发行版推断为 5.3.0）。所以这里只对照现象，不套用正文的源码行号。Ruby 3.4 的 `GC.stat` 也没有 `heap_tomb_pages`，对应地要看 `heap_empty_pages`。
+{: .prompt-info }
+
+| 阶段 | 不可回收内存 | 说明 |
+| --- | --- | --- |
+| 启动后 10 分钟内 | 约 650–745 MiB | 大部分是 Rails 启动本身 |
+| 开始跑 job 约 20 分钟 | 约 800–940 MiB | 预热：代码路径、连接、缓存、堆页陆续到位 |
+| 再持续负载约 7 小时 | 再涨约 100 MiB | 斜率明显变缓，但没有完全走平 |
+| 负载停止，CPU 归零 15 分钟 | 914 → 919 MiB | 没有下降 |
+
+三条读数：
+
+1. **job 停了，内存没有跟着降。** 空闲 15 分钟远超 jemalloc 默认 10 秒的 decay 窗口。一个合理的解释是：没有新的分配，Ruby 就没有机会触发 GC；没开 `background_thread` 时，jemalloc 的 decay 也要靠分配和释放来推进。但这是推断，只凭容器监控分不清内存留在活对象、GC 空闲页还是分配器里。
+2. **"空闲就不降"也不是定律。** 同一服务的另一个实例，曾在几乎空闲时从约 1256 MiB 降到约 1010 MiB。
+3. **长寿命实例会继续涨。** 有一个实例在 3.6 天里从约 690 MiB 涨到约 1420 MiB，主要涨在有负载的时段，空闲时大体持平。这条曲线**不能**证明泄漏：对象滞留、堆碎片和缓存增长都可能画出同样的形状。
+
+另外，其中一个容器还有约 210 MiB 可回收内存（主要是 page cache），这就是 7.3 节说的"cgroup 内存不等于 RSS"。
+
+要把第 3 条钉到某一层，需要每分钟按**进程**采一组数：RSS、`heap_live_slots`、`heap_free_slots`、`heap_eden_pages`，加上 jemalloc 的 `allocated/active/resident`。按 job 记录前后差值不太可靠，因为多个线程共用一个进程，别的 job 的分配也会算进来。
+
+<details markdown="1">
+<summary>English · Production comparison: the memory curve of a real import worker</summary>
+
+This is an anonymized import-type Sidekiq process from a production Rails app: one process, 3 threads, a 4 GiB container limit, job durations of about 3.7 s at p50 and 7.4 s at p99. The numbers are **non-evictable container memory**, not RSS, and there is no matching `GC.stat` data.
+
+Versions differ from the body of this post: Ruby 3.4.11, Sidekiq 7.3.10, Rails 8.1.4, and jemalloc through `LD_PRELOAD` (5.3.0, inferred from the base image's distribution). Compare the behavior, not the source line numbers. `GC.stat` in Ruby 3.4 has no `heap_tomb_pages`; look at `heap_empty_pages` instead.
+
+| Phase | Non-evictable memory | Note |
+| --- | --- | --- |
+| First 10 minutes after boot | about 650–745 MiB | mostly Rails boot itself |
+| About 20 minutes into jobs | about 800–940 MiB | warm-up: code paths, connections, caches, heap pages |
+| About 7 more hours of load | about 100 MiB more | much slower growth, but not fully flat |
+| Load stopped, CPU at zero for 15 minutes | 914 → 919 MiB | no drop |
+
+1. **The jobs stopped and memory did not follow.** Fifteen idle minutes is far beyond jemalloc's default 10-second decay window. A plausible explanation is that without allocations Ruby has no occasion to start a GC, and without `background_thread` jemalloc's decay is also driven by allocation and free activity. This is an inference: container metrics alone cannot tell live objects, free GC pages and allocator slack apart.
+2. **"Idle never shrinks" is not a law either.** Another instance of the same service fell from about 1256 to about 1010 MiB while nearly idle.
+3. **Long-lived instances keep growing.** One went from about 690 to about 1420 MiB over 3.6 days, mostly during load and roughly flat when idle. That curve does **not** prove a leak: retained objects, heap fragmentation and cache growth can all draw the same shape.
+
+One container also held about 210 MiB of evictable memory (mostly page cache), which is section 7.3's point that cgroup memory is not RSS.
+
+To pin the third reading to a layer, sample once a minute **per process**: RSS, `heap_live_slots`, `heap_free_slots`, `heap_eden_pages`, plus jemalloc's `allocated/active/resident`. Per-job deltas are less reliable because threads share one process, so other jobs' allocations are counted too.
+
+</details>
+
 ## 九、要做什么：按层排查
 
 看到现象先别改 GC 参数。按下面顺序把问题钉到一层：
