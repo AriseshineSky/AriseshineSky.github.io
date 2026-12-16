@@ -15,7 +15,8 @@ Active Record 的 API，而是收集三类可以对照读的一手材料：
 3. **公开演讲与 Rails 官方文档**：把案例落回 ActiveRecord / PostgreSQL 的机制。
 
 查询日期：2026-12-16。所有链接均按当时可访问状态核对；GitHub、Shopify 等不是开源应用本身，
-但它们的工程博客或开源组件足够细，单独标出。
+但它们的工程博客或开源组件足够细，单独标出。配套总结文章：
+[Rails 单体的数据库瓶颈：开源样本、工程复盘与 talk 阅读地图](/posts/rails-database-scaling-reading-map/)。
 
 ## 先读这四篇
 

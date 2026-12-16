@@ -88,6 +88,15 @@ GitLab 是规模最大的公开 Rails 单体之一，数据库文档几乎可以
 - [Partitioning](https://docs.gitlab.com/development/database/partitioning/) — 大表按时间/范围分区；
 - 源码入口：`lib/gitlab/database.rb` 以及 `Gitlab::Database::*` 系列（例如 `db-lab` 工具）。
 
+**核心结论**：GitLab 的做法不是"先拆微服务"，而是把数据库行为写成可评审的规则：
+
+- GitLab.com 实际跑在 `main` / `ci` / `sec` 多个数据库上，单库/多库可以通过配置演进，
+  应用层按连接/角色选择，而不是在业务代码里散落跨库查询；
+- 大表变更不能靠一个 migration 硬改：先加约束/索引（必要时 `CONCURRENTLY`、`NOT VALID`），
+  再用 batched background migration 分批回填/清理，过程可暂停、可观察、可重试；
+- 分区是表级治理工具，不是性能银弹：先确认查询模式能裁剪分区，再处理分区维护与外键；
+- `db-lab`、查询规范与数据库评审把"慢查询/N+1/锁等待"变成合并前的检查项。
+
 **适合怎么读**：把它的文档当 checklist，对照你当前项目的 migration、外键、索引和连接池配置；
 不要一开始就读所有源码。先挑"多库"和"分区"两篇，带着问题去读 `database.rb` 的组织方式。
 
@@ -101,6 +110,17 @@ Canvas LMS 是大型开源 Rails 应用，PostgreSQL 主库加上 `switchman` �
   多 shard 配置长什么样；
 - [`canvas-lms/AGENTS.md`](https://github.com/instructure/canvas-lms/blob/master/AGENTS.md) —
   仓库级架构说明里对 sharding 的入口描述。
+
+**核心结论**：Switchman 把"分片"做成 ActiveRecord 的扩展，而不是另起一套 DAO：
+
+- 数据库服务器定义在 `database.yml`，shard 元数据存在"默认 shard"的一张表里；默认 shard 是
+  `database.yml` 中 test/development/production 指向的那个库，跨 shard 的公共表可以留在默认 shard；
+- 支持多个 shard 类别（例如按租户、按时间或其他维度）、运行时创建 shard、以及同一台 PostgreSQL
+  上通过 schema 承载多个 shard；
+- 查询基础设施会自动推断应该去哪个 shard 执行，并做必要的分片键/外键转换；关联支持跨 shard
+  引用，甚至多 shard 关联；
+- 代价是：跨 shard JOIN/事务仍然受限，业务代码必须知道"当前默认 shard 是哪一个"，并且 shard
+  迁移、备份、连接池都要单独治理。
 
 **适合怎么读**：如果你要做"同一个 Rails 应用，多租户/多 shard，但不想一开始拆服务"，先读
 Switchman 的 README 和 Canvas 的 shard 配置，再看 Rails 自己后来内置的多数据库/role 路由
@@ -118,6 +138,15 @@ Discourse 是另一个公开的长时间运行 Rails 单体，它的公开材料
 - [Sam Saffron: Off the Rails（RedDotRuby 2015）](https://www.youtube.com/watch?v=aP5NNkzb4og) —
   较老但经典的 talk：Discourse 在哪里扩展/绕过 Rails 默认路径，MiniProfiler 和查询优化的思路。
 
+**核心结论**：Discourse 的材料更像"长期运行 Rails 单体的维护手册"：
+
+- PostgreSQL 大版本升级要按工作负载和扩展兼容性逐项评估，并用实际查询性能与延迟验证，
+  不能只看版本号；
+- 性能改进是持续过程：先建立可重复的基准和 profiler（MiniProfiler、慢查询日志），再逐项消除
+  N+1、缺索引和热点路径；
+- 大量 Rails 工程问题最终落在"哪些查询不该由 ORM 生成、哪些结果应该缓存/预计算"，
+  而不是换一个数据库。
+
 **适合怎么读**：把 Discourse 当作"没有超大流量、但长期运行、查询模式复杂"的 Rails 单体的样本；
 重点关注它的慢查询定位方式、缓存/预计算、以及 PostgreSQL 版本升级前后的指标。
 
@@ -127,6 +156,15 @@ Mastodon 的官方文档 [Scaling up your server](https://docs.joinmastodon.org/
 Rails/Puma/Sidekiq 与 PostgreSQL 连接数的关系：`DB_POOL`、流式服务连接、PgBouncer 与只读副本的位置。
 第三方长文 [Scaling Mastodon: The Compendium](https://hazelweakly.me/blog/scaling-mastodon/)
 把连接池、PgBouncer、PostgreSQL 参数和容量估算串起来，适合在你被"连接数打满"卡住时读。
+
+**核心结论**：
+
+- 连接预算是乘法题：Web 进程数 × Puma 线程数 + Sidekiq 并发 + 流式/其他服务，每一路都要算进
+  PostgreSQL 的 `max_connections` 或 PgBouncer 池；`DB_POOL` 不能只按单进程线程数拍脑袋；
+- 应用侧连接池与 PgBouncer 的连接模式必须一致：transaction pooling 下要评估 prepared statement
+  兼容性，session 固定连接会限制复用；
+- 读多写少时先加只读副本并确认路由/一致性窗口，再考虑分片；
+- 同步/流式服务（streaming）是独立的连接消耗方，不能和 Web 共用一套无上限的连接预算。
 
 ### 2.5 Rails 框架自己：读文档不如读这三个文件
 
@@ -145,24 +183,45 @@ Rails 的数据库抽象不只在指南里，真正影响你线上行为的是�
 功能面重点关注：`load_async`（并发加载查询）、`strict_loading`（提前暴露 N+1）、`insert_all` / `upsert_all`
 （批量写）、`disable_joins`（跨库关联）、role + replica 路由。
 
+**核心结论**：Rails 把"多库"拆成两个正交概念：**role**（writing / reading / custom）决定连哪个库，
+**shard**（默认/分片）决定数据在哪个水平分片；`database_selector.rb` 负责按 HTTP method、时间窗口
+和写操作把查询切到 replica，`connection_pool.rb` 把连接和线程一一租借并负责回收。很多线上事故
+不是"数据库慢"，而是 `pool` 小于实际线程数、或 `connected_to` 块漏包导致查询跑错角色。
+
 ## 三、不是开源应用，但复盘写得最细的三家公司
 
 这三家的应用代码不开源，但工程博客/开源组件足够具体；**把它们当设计案例，不要当可直接抄的代码**。
 
-### 3.1 GitHub：垂直分区与跨 cluster 关联
+### 3.1 GitHub：虚拟分区 → 物理分区 → 跨 cluster 关联
+
+原始架构和多数 Rails 应用一样：一个主 MySQL cluster `mysql1` 存用户、仓库、issue、PR 等大部分数据，
+再靠只读副本和 ProxySQL 分担读流量。随着规模增长，每次扩容都变成"换更大的机器"，
+任何影响 `mysql1` 的故障都会影响全站。2019 年他们开始分区改造：
 
 - [Partitioning GitHub’s relational databases to handle scale](https://github.blog/engineering/infrastructure/partitioning-githubs-relational-databases-scale/) —
-  先做"虚拟分区"（schemas/tables 归组），再做物理迁移；同一套逻辑最终反哺 Rails：
-  `has_many` 的 `disable_joins` 就是这条路线的产物。
+  第一步不是拆库，而是**虚拟分区**：把经常一起 JOIN/事务的表归成一个 schema domain，记录在
+  `db/schema-domains.yml`，再用 SQL linter 检查每个表有 domain、查询/事务不跨 domain；
+  边界稳定后再做物理迁移（垂直 sharding 工具移动表组，尽量不停机）。文中给的结果是：
+  原先 `mysql1` 所在主机在 2021 年负载下降约 **50%**。
 - [Adding support for cross-cluster associations to Rails 7](https://github.blog/developer-skills/application-development/adding-support-cross-cluster-associations-rails-7/) —
-  当关联对象在不同数据库/cluster 时，ActiveRecord 怎么拆查询。
+  表被拆到不同 cluster 后，ActiveRecord 的跨 cluster 关联需要拆成多次查询；这最终推动了 Rails 的
+  `has_many` 的 `disable_joins` 与跨 cluster association 支持。
 - [Upgrading GitHub.com to MySQL 8.0](https://blog.github.com/engineering/infrastructure/upgrading-github-com-to-mysql-8-0/) —
   GitHub 用 Vitess 做水平分片的背景；如果你只关注 Rails，读前两篇更直接。
+
+**对单体的启发**：先画清楚"哪些表必须待在同一事务/同一个 JOIN 里"，用 lint/测试固化边界，
+再谈物理拆库；否则拆完只会把 JOIN 变成 N+1 或分布式事务。
 
 ### 3.2 Shopify：podding（按租户分片）与在线 shard 均衡
 
 - [A Pods Architecture To Allow Shopify To Scale](https://shopify.engineering/a-pods-architecture-to-allow-shopify-to-scale) —
-  纵向升配走到尽头后，按 shop 分片；一个 pod 是一组应用/缓存/数据库的组合。
+  2015 年纵向升配走到尽头，只能按 shop 分片；但单纯分片又带来新问题：代码里到处是
+  `Sharding.with_each_shard`，任一 shard 故障都会拖垮跨 shard 操作。2016 年他们改成 **pod**：
+  一个 pod 是一组 shop + 一套完全隔离的数据存储；应用服务器、job worker、负载均衡可以共享，
+  但一次请求/工作单元只能落在一个 pod，不允许跨 pod 操作。
+- 路由靠负载均衡器里的 **Sorting Hat**：按规则把请求匹配到 pod 并加 header，应用服务器按 header
+  连接对应 pod 的数据库；每个 pod 绑定一对数据中心（active + recovery），**Pod Mover** 可在约一分钟内
+  把一个 pod 迁到恢复中心且不丢请求/任务。
 - [Shard Balancing: Moving Shops Confidently with Zero-Downtime at Terabyte-scale](https://shopify.engineering/mysql-database-shard-balancing-terabyte-scale) —
   分片之后的运维：热点 shard 怎么在线迁移。
 - [Under Deconstruction: The State of Shopify’s Monolith](https://shopify.engineering/shopify-monolith) —
@@ -172,11 +231,16 @@ Rails 的数据库抽象不只在指南里，真正影响你线上行为的是�
 - 开源组件：**Trilogy**（MySQL 客户端）与 ActiveRecord adapter；对应 talk 是下面的
   [RailsConf 2023: Migrating Shopify’s Core Rails Monolith to Trilogy](https://www.youtube.com/watch?v=tHiIhZPKClI)。
 
+**对单体的启发**：分片不是"数据库层改个路由"，它会把故障域、部署、灾备和代码边界一起改掉；
+Shopify 先接受分片，再补隔离（pod）、路由（Sorting Hat）和迁移工具（Pod Mover），顺序值得参考。
+
 ### 3.3 Instacart：一个 Rails 单体拆到多个 Postgres
 
 - [Scaling at Instacart: Distributing Data Across Multiple Postgres Databases with Rails](https://tech.instacart.com/scaling-at-instacart-distributing-data-across-multiple-postgres-databases-with-rails-13b1e4eba202) —
   不是"微服务化"，而是在 Rails 单体内部按业务域拆成多个 PostgreSQL 数据库；适合对照
-  GitHub 的垂直分区和 GitLab 的 `main`/`ci`/`sec` 多库。
+  GitHub 的垂直分区和 GitLab 的 `main`/`ci`/`sec` 多库。核心取舍是：**先保留单体代码库和部署，
+  只把数据按领域切开**，用应用内的连接/模型选择路由，减少一次跨库事务和拆分服务的成本；
+  代价是跨领域查询要做应用层 join 或接受最终一致。
 
 另外，[GitLab: Scaling the GitLab database](https://about.gitlab.com/blog/scaling-the-gitlab-database/)
 虽然写于 2017 年，但把"单主 + 只读副本 + PgBouncer，先不分片"的早期路径讲得很清楚，适合当历史基线。
@@ -192,6 +256,11 @@ Rails 的数据库抽象不只在指南里，真正影响你线上行为的是�
 | Rails World 2026 | **Sharding Is Hard: Let’s Make It Easier!** — Tess Griffin | [Session](https://rubyonrails.org/world/2026/sessions/sharding) · [摘要](https://blog.superails.com/rails-world-2026-sharding-is-hard-let-s-make-it-easier) | 单库超出最大机器后，Rails/Postgres 水平分片的落地步骤：选 key、路由、事务边界 |
 | RedDotRuby 2015 | **Off the Rails** — Sam Saffron | [YouTube](https://www.youtube.com/watch?v=aP5NNkzb4og) | 较老但经典：Discourse 在哪些地方扩展/绕过 Rails 默认路径做性能 |
 | RailsConf 2020 | **Monoliths Between Microservices** — Vladimir Dementyev | [YouTube](https://www.youtube.com/watch?v=P6IXPM3zFTw) | 反方视角：先把单体模块化，而不是把数据库问题变成分布式问题 |
+
+这些演讲可以按一条主线串起来：**先把查询和迁移做对（Andrew Atkinson）→ 再把数据库客户端和连接层
+换稳（Shopify Trilogy）→ 需要多库/读写分离时用 Rails 自己的多库抽象（Eileen Uchitelle）→ 单库真的
+到顶后再分片（Tess Griffin）**；Sam Saffron 与 Vladimir Dementyev 的两个 talk 则提醒你：性能优化
+常常是先改掉 Rails 默认路径里不合适的部分，而模块化单体是分片/拆服务的前置条件，不是替代品。
 
 ## 五、按症状选材料
 
@@ -217,6 +286,25 @@ Rails 的数据库抽象不只在指南里，真正影响你线上行为的是�
    （如果连接数是当前问题）。
 5. **落回自己的应用**：用 `EXPLAIN` 看三条最慢查询、统计一次请求的 SQL 条数、核对
    `pool` 与线程数、确认 replica 路由；再判断下一步是索引/查询修复、读写分离、垂直拆库还是分片。
+
+## 七、落回自己的应用：数据库治理清单
+
+把上面的案例收成一张自查表，按顺序做，不要一上来就分片：
+
+1. **量清楚负载**：每个接口的 SQL 条数/耗时、`EXPLAIN` 看最慢的三条查询、连接池等待时间、
+   主从延迟；没有这组数字，后面所有"优化"都是猜。
+2. **修查询和索引**：先消除 N+1（`strict_loading`、`includes`/`preload`、`load_async`）和缺失索引，
+   再谈缓存/预计算；注意 `WHERE` 条件、排序、分页是否符合索引顺序。
+3. **核对连接预算**：Puma 线程 + Sidekiq 并发 + 流式服务分别需要多少连接；`database.yml` 的 `pool`
+   是否覆盖线程数；是否用 PgBouncer 及它的 pooling 模式；数据库 `max_connections` 还有多少余量。
+4. **确认读写分离**：`database_selector.rb`/`connected_to(role: :reading)` 是否真正生效；写后读是否
+   需要固定在主库；从库延迟是否会让用户看到旧数据。
+5. **治理大表与迁移**：大表加索引用 `CONCURRENTLY` + `disable_ddl_transaction!`；加约束先 `NOT VALID`
+   再 `VALIDATE`；批量回填放后台迁移，设置 `lock_timeout`/`statement_timeout`，准备回滚。
+6. **再考虑多库/分区/分片**：先按领域垂直拆库或按时间分区；只有当单库/单表确实超出机器上限，
+   才按租户/业务键分片，并同时设计路由层、跨分片查询/事务策略、在线迁移与 shard 均衡。
+7. **最后才是架构边界**：模块化单体先把领域边界写进代码和测试，服务拆分解决的是组织与部署边界，
+   不会自动解决数据库扩容问题。
 
 > 这份列表是持续维护的：新增材料时同时更新
 > [Rails 单体的数据库管理 · 阅读地图](/learning/rails-database/) 和本文的对应小节。
