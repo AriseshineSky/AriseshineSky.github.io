@@ -9,7 +9,7 @@ description: >-
 ---
 
 > 素材：`activesupport` 8.1.3（本机 gem）。行号以 **rails 8.1.3** 为准。
-> 相关：[Callbacks](/learning/rails-activesupport/)（同一套元编程手法的另一半）、[Rails 源码地图](/learning/rails-source-map/)。
+> 相关：[Callbacks](/learning/rails-activesupport/)（同一套元编程手法的另一半）、[Rails 源码地图](/learning/rails-source-map/)、[Ruby 的 include、extend、prepend 与方法查找链](/posts/ruby-include-extend-prepend-lookup/)（前置的模块与查找链）。
 
 Rails 里几乎每个 `module X extend ActiveSupport::Concern` 都长一个样：`included do ... end`、`class_methods do ... end`、再 `include` 别的 concern。
 这套写法之所以能工作，全靠 `append_features` 里的两份逻辑：**依赖收集**与**依赖展开**。

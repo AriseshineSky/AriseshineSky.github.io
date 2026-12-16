@@ -56,3 +56,9 @@ ruby -v                                   # 4.0.3 +PRISM
 ruby --dump=insns -e 'a = [1,2].map { |x| x * 2 }'
 ruby -e 'p RubyVM::InstructionSequence.of(method(:puts)).class'   # C 方法没有 ISeq
 ```
+
+## 延伸阅读
+
+- [Ruby 的 include、extend、prepend 与方法查找链](/posts/ruby-include-extend-prepend-lookup/) ——
+  从用户层看 `ancestors` / `singleton_class` / `super` / `ActiveSupport::Concern` 的 `extend` 规则，
+  和本栏目的 iclass 源码篇互为表里

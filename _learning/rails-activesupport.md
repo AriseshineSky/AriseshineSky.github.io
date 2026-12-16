@@ -31,7 +31,7 @@ Notifications、CurrentAttributes、Cache、MessageVerifier、TimeZone 这些独
    extend `ClassMethods`、再 `class_eval` 收集好的 `included` 块。`included`/`class_methods` 分别登记
    block 与生成 `ClassMethods` 模块，`concerning` 只是 `const_set` + `extend Concern` + `include` 的语法糖；
    入口 `activesupport/lib/active_support/concern.rb:129`、`activesupport/lib/active_support/concern.rb:158`、
-   `activesupport/lib/active_support/concern.rb:209`、`activesupport/lib/active_support/core_ext/module/concerning.rb:114` （[已发布：Concern 的三段式](/posts/activesupport-concern/)）
+   `activesupport/lib/active_support/concern.rb:209`、`activesupport/lib/active_support/core_ext/module/concerning.rb:114` （[已发布：Concern 的三段式](/posts/activesupport-concern/)；前置：[include/extend/prepend 与方法查找链](/posts/ruby-include-extend-prepend-lookup/)）
 2. **`Callbacks`** —— `define_callbacks` 用 `module_eval` 现场生成 `_run_<name>_callbacks` 与
    `_run_<name>_callbacks!`，链非空时把前者 alias 成后者，所以"没注册回调"的路径只是一次空方法调用；
    8.1.3 里已经没有老版本的 `__run_callbacks__`，执行入口是 `run_callbacks`。`compile` 从链尾往头注入，
