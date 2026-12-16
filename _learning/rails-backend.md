@@ -87,5 +87,6 @@ Rails 后端的一层（OS、数据库、分布式、软件工程）。
 ## 相关专栏
 
 - [GitLab 学习笔记](/learning/gitlab/) — DDD、六边形、整洁架构与 GitLab 写用例拆解
+- [Rails 单体的数据库管理 · 阅读地图](/learning/rails-database/) — GitLab / Canvas / Discourse / Mastodon 与扩容案例、talk
 - [Sidekiq 从入门到精通](/learning/sidekiq/)、[生产队列取证手册](/learning/sidekiq-forensics/)
 - [软件工程与架构](/categories/engineering/) — 工程流程与跨语言对比

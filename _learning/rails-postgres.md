@@ -108,6 +108,8 @@ ActiveRecord::Base.connection.supports_nulls_not_distinct?
 
 三个返回值就能确定你面对的是哪个版本、哪些迁移 DSL 可用、哪些要退化成 SQL。
 
+数据库瓶颈、分库分片与一线公司案例见 [Rails 单体的数据库管理 · 阅读地图](/learning/rails-database/)。
+
 <!-- source-index:begin -->
 
 ## 源码索引
