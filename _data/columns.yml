@@ -64,6 +64,18 @@
     - { slug: operations, title: 运维与部署 }
     - { slug: tuning, title: 调优与排错 }
 
+# 2.55：Redis 是 Rails/Sidekiq 架构里最常与 DB 并列的一层，紧跟 Sidekiq
+- slug: redis
+  title: Redis 深度研究
+  icon: fas fa-bolt
+  order: 2.55
+  blurb: 五篇把 Redis 还原成内存数据结构服务器：应用场景与局限、为什么快以及和谁比、单线程命令执行与多核/I/O 线程、SET NX PX 到 Redlock 的分布式锁、Sentinel 与 Cluster 的分片/路由/故障转移。
+  topics:
+    - { slug: basics, title: 场景与边界 }
+    - { slug: performance, title: 性能与线程 }
+    - { slug: locking, title: 锁与一致性 }
+    - { slug: cluster, title: 集群与高可用 }
+
 # 2.7：suckless core 的三个"外部件"（mksh / musl / one true awk），紧跟 Sidekiq
 - slug: suckless
   title: suckless 与小工具
