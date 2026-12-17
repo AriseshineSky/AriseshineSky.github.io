@@ -106,3 +106,7 @@ B 站的 AI 字幕需要登录才能取到，因此笔记**以官方讲义为唯
 
 M1–M9 的实验记录（每讲笔记只做"应读哪一讲"，真正的实验过程值得单独写）、
 上面 xv6 实验的逐步笔记、`ptrace` 与 `epoll` 的实测数据。
+
+配套长文：[Linux 的阻塞/非阻塞 IO、CPU 等待与调度](/posts/linux-blocking-nonblocking-io-cpu-scheduling/) ——
+把 wait queue、epoll/io_uring、futex 自旋/睡眠锁、EEVDF 调度、P-state/C-state 与 cgroup 限流串起来，
+附观测命令速查与后端掌握程度清单。

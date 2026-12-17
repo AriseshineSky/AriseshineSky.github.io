@@ -152,5 +152,5 @@ python3 tools/fandeng_index.py           # 重渲染 fandeng-notes/90-video-inde
 
 ---
 
-专栏入口：[樊登读书笔记](/learning/fandeng/)。八个主题页 + 794 行全量索引，
+专栏入口：[樊登读书笔记](/learning/fandeng/)。八个主题页 + [精选阅读指南](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/fandeng-notes/09-reading-guide.md) + 794 行全量索引，
 每条卡片都标了 `[字幕]` / `[目录]`。

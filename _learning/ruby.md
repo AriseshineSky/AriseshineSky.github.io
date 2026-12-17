@@ -65,3 +65,6 @@ ruby -e 'p RubyVM::InstructionSequence.of(method(:puts)).class'   # C 方法没�
 - [class_eval、instance_eval、module_eval 的区别](/posts/ruby-class-eval-instance-eval-module-eval/) ——
   `def`/`define_method`/`attr_accessor` 在类上下文与单例上下文分别落到哪张方法表，
   block/string 常量作用域、`instance_exec`/`class_exec`，以及 Rails 里 Concern/routes/模板编译的真实用法
+- [线程本地变量：每个线程一份的全局变量](/posts/what-are-thread-local-variables/) ——
+  从 `errno`、`_Thread_local`、`ThreadLocal` 讲到 x86-64 的 TLS 块与 `%fs`/`%gs`，
+  以及 Ruby 里 `Thread.current[]`（fiber-local）与 `thread_variable_*`（thread-local）的区别和线程池串值修复

@@ -32,7 +32,17 @@ group: reading
 7. [人文、历史与经典](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/fandeng-notes/06-humanities.md) — 41 条：经纬华夏、袁隆平的世界、郭德纲讲三国、论语 22 条、相信
 8. [健康与生活](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/fandeng-notes/07-health.md) — 32 条：癌症密码、睡眠、跑步、人格障碍、抑郁与内耗
 9. [读书方法与演讲对谈](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/fandeng-notes/08-method.md) — 22 条：高效阅读 12 讲、拆书示范、樊登×刘润 2 小时、鲁豫采访
+9. [精选阅读指南](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/fandeng-notes/09-reading-guide.md) — 四条按时间排的路线（读书方法 / 自我 / 商业 / 人文健康）、十部长片清单、按问题查主题，以及「一本书三问」模板与 6 个示例
 10. [全量视频索引](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/fandeng-notes/90-video-index.md) — 794 条按主题分组，带链接、时长、长片／切片标注（生成，不手改）
+
+## 怎么开始：三条最短路线
+
+- **先学会怎么读（约 1.7h）**：[高效阅读（1）](https://youtu.be/CZmgbIE88sg) → [笔记](https://youtu.be/dH1h-FaW32o) → [拆书示范](https://youtu.be/cRssZ8qRN4M)
+- **先看自我/情绪（约 2.2h）**：[《我可能错了》合集](https://youtu.be/pQz4Skw6QlI) → [《活学》合集](https://youtu.be/8foU2eOVE6I)
+- **先看商业/投资（约 3.5h）**：[盖洛威](https://youtu.be/x17V-L5p3zI) → [大道至简](https://youtu.be/nkD8K0h9qXA) → [一如既往](https://youtu.be/CID8wIzyjjY) → [马斯克宝典](https://youtu.be/HycDE_RiIEo)
+
+更多路线、十部长片、按问题查主题与「一本书三问」见
+[精选阅读指南](https://github.com/AriseshineSky/AriseshineSky.github.io/blob/master/fandeng-notes/09-reading-guide.md)。
 
 ## 两条硬约定
 

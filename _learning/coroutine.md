@@ -33,6 +33,10 @@ group: systems
    以及 Shopify BFCM 2025 Falcon 迁移的真实收益、事故与公开 talk/blog
 8. 三语言对照与选型 —— 8 组基准 + 生产事故清单 + 决策树
 
+**专题**：[CPU 眼里的进程、线程、Fiber 切换](/posts/cpu-perspective-process-thread-fiber-switch/) ——
+从硬件视角看寄存器、内核栈、页表/CR3/TLB、TLS、FPU/SIMD 与缓存：进程 vs 线程 vs Fiber 的直接/间接成本、
+公开 benchmark 与 talk（Eli Bendersky、Tsuna、lmbench、OSTEP、Samuel Williams、Paul Turner、Brendan Gregg）。
+
 ## 实测基线（第 1 篇）
 
 同一台机器（i7-10700 / Linux 6.18.49 / gcc 16.2.1 / Python 3.14.7 / Ruby 3.3.8），每次切换的纳秒数：

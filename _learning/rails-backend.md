@@ -190,7 +190,7 @@ GitLab 是公开资料最全的大型 Rails 单体之一，`doc/development/` �
 | 表单对象、验证、属性赋值 | [Active Model](/learning/rails-activemodel/) + [ActiveModel::Model 是什么](/posts/activemodel-model-api/) |
 | ActiveRecord 查询/事务/连接池 | [Active Record 源码研究](/learning/rails-activerecord/) + [Rails 与 PostgreSQL](/learning/rails-postgres/) |
 | 数据库变慢、N+1、扩容、分片 | [Rails 单体的数据库管理](/learning/rails-database/) + [New Relic 数据库画像](/posts/newrelic-rails-db/) |
-| runner / Rake / 后台迁移怎么写 | 本页第六节 6.1–6.3 + [Sidekiq](/learning/sidekiq/) + [Active Job](/learning/rails-activejob/) |
+| runner / Rake / 后台迁移怎么写 | [Rails 的 runner、Rake task 与 cron job](/posts/rails-runner-rake-cron/) + 本页第六节 6.1–6.3 + [Sidekiq](/learning/sidekiq/) + [Active Job](/learning/rails-activejob/) |
 | Sidekiq 失败/内存/延迟 | [Sidekiq 从入门到精通](/learning/sidekiq/) + [生产队列取证](/learning/sidekiq-forensics/) + [Sidekiq 内存路径](/posts/sidekiq-memory-allocation-free-path/) |
 | 容器 OOM、RSS 不降、内存归还 | [cgroup v2](/posts/cgroup-v2-explained/) + [jemalloc](/learning/jemalloc/) + [分配器笔记](/learning/malloc/) |
 | 线上错误与性能复盘 | [生产可观测性](/learning/observability/) + [生产环境错误图谱](/learning/prod-errors/) |

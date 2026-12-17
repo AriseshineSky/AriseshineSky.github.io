@@ -80,6 +80,7 @@ checkpoint 3 的发送方要同时满足"收到多少确认就发多少"和"尽�
 | [Sidekiq 并发与 fetch](/posts/sidekiq-concurrency-and-fetch/) | `BRPOP` 阻塞在 TCP 上，长连接与 keepalive 的选择直接影响任务延迟 |
 | [Kamal 部署](/posts/kamal-2-12-deploy-internals/) | 部署链路的每一跳都是"封装 + 转发"，讲义 13–14 讲链路层与 TLS 的历史包袱 |
 | [Hotwire 离线与 Service Worker](/posts/hotwire-offline-service-workers/) | HTTP 缓存与重传策略在浏览器侧的落点 |
+| [互联网基础设施 2026 现状报告](/posts/internet-infrastructure-2026-report/) | 从 IP/TCP 到云、CDN、DNS、CA 层的市场集中度与公开数据口径 |
 
 ## 待整理队列
 
