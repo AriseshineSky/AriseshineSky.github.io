@@ -62,3 +62,6 @@ ruby -e 'p RubyVM::InstructionSequence.of(method(:puts)).class'   # C 方法没�
 - [Ruby 的 include、extend、prepend 与方法查找链](/posts/ruby-include-extend-prepend-lookup/) ——
   从用户层看 `ancestors` / `singleton_class` / `super` / `ActiveSupport::Concern` 的 `extend` 规则，
   和本栏目的 iclass 源码篇互为表里
+- [class_eval、instance_eval、module_eval 的区别](/posts/ruby-class-eval-instance-eval-module-eval/) ——
+  `def`/`define_method`/`attr_accessor` 在类上下文与单例上下文分别落到哪张方法表，
+  block/string 常量作用域、`instance_exec`/`class_exec`，以及 Rails 里 Concern/routes/模板编译的真实用法

@@ -28,7 +28,9 @@ group: systems
 6. [Ruby Fiber 的 C 层解剖：cont.c 里的栈、状态机与线程边界](/posts/ruby-fiber-c-internals/) ——
    `rb_fiber_t` 的字段、栈池与守卫页、`coroutine_transfer` 的四十行、resume 图的三个不变量；
    与 Thread 的六项 C 层对照（创建 1.4 µs vs 28 µs、切换 95 ns vs 3.1 µs、12 KiB vs 20 KiB）
-7. Ruby：Scheduler 与 async/falcon —— 钩子覆盖面、`io_wait` 实现、C 扩展盲区
+7. [Ruby Fiber 生态实战：Scheduler、Async、Falcon 与 Rails 全链路](/posts/ruby-fiber-ecosystem-rails-falcon/) ——
+   钩子覆盖面、`io_wait` 实现、Rails `isolation_level = :fiber`、PostgreSQL/MySQL/Redis/HTTP/日志/C 扩展的阻塞点，
+   以及 Shopify BFCM 2025 Falcon 迁移的真实收益、事故与公开 talk/blog
 8. 三语言对照与选型 —— 8 组基准 + 生产事故清单 + 决策树
 
 ## 实测基线（第 1 篇）
