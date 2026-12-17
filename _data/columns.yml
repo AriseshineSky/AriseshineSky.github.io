@@ -53,7 +53,7 @@
   title: Sidekiq 从入门到精通
   icon: fas fa-layer-group
   order: 2.5
-  blurb: 十篇读通 Sidekiq 8.1：从第一个 Worker 到 client / Redis / server 三段架构、at-least-once 语义、Redis 里的五种数据结构、并发与 fetch、定时与中间件、信号与部署、内存与队列调优，以及一条 job 从 BRPOP 到 munmap 的内存申请/释放全路径。每章对照官方 wiki（英文原文，钉访问日期）与本机 8.1.8 源码行号，Pro/Enterprise 单独给能力对照；中文正文，每节末附英文折叠块。
+  blurb: 十一篇读通 Sidekiq 8.1：从第一个 Worker 到 client / Redis / server 三段架构、at-least-once 语义、Redis 里的五种数据结构、并发与 fetch、定时与中间件、信号与部署、内存与队列调优、一条 job 从 BRPOP 到 munmap 的内存申请/释放全路径，以及「Sidekiq 会丢任务吗」的七条丢失路径与可控边界。每章对照官方 wiki（英文原文，钉访问日期）与本机 8.1.8 源码行号，Pro/Enterprise 单独给能力对照；中文正文，每节末附英文折叠块。
   topics:
     - { slug: basics, title: 入门与集成 }
     - { slug: internals, title: 架构与源码 }

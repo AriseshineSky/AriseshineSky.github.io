@@ -1,7 +1,7 @@
 ---
 title: Sidekiq 从入门到精通
 icon: fas fa-layer-group
-blurb: 十篇读通 Sidekiq 8.1：client / Redis / server 三段架构、at-least-once 语义、五种 Redis 数据结构、并发与 fetch、定时与中间件、信号与部署、内存与队列调优，以及一条 job 从 BRPOP 到 munmap 的内存申请/释放全路径。中文正文 + 英文折叠对照，每一条默认值都能回查到官方 wiki 或本机 8.1.8 源码。
+blurb: 十一篇读通 Sidekiq 8.1：client / Redis / server 三段架构、at-least-once 语义、五种 Redis 数据结构、并发与 fetch、定时与中间件、信号与部署、内存与队列调优、一条 job 从 BRPOP 到 munmap 的内存申请/释放全路径，以及「Sidekiq 会丢任务吗」的七条丢失路径与可控边界。中文正文 + 英文折叠对照，每一条默认值都能回查到官方 wiki 或本机 8.1.8 源码。
 order: 19
 group: rails
 ---
@@ -56,6 +56,9 @@ wiki 没有版本号，所以日期就是它的版本。会话中提到的 8.0 �
     `BRPOP` 回复 → `JSON.parse` → RVALUE slot 与 64 KB 页 → `xmalloc`→`malloc`→`mmap`→缺页；
     释放侧的 `Processor` 清引用、GC 惰性清扫与整页 `munmap`、glibc/jemalloc 的 tcache/arena/decay；
     配最小 job 实测「RSS 15→55→16 MB，但 GC 堆页 26→34 不降」与 80 万短命对象的整页归还
+11. [Sidekiq 会丢任务吗：七条丢失路径与可控边界](/posts/sidekiq-lose-jobs/) —
+    BasicFetch 的 BRPOP 无 ack、TERM/强杀/OOM、Redis 重启与异步复制、retry/schedule 的 ZREM→push 窗口、
+    dead 10,000/180 天截断、`retry: false`/中间件吞异常、入队超时与 outbox 兜底
 
 ## 怎么读
 
@@ -63,6 +66,7 @@ wiki 没有版本号，所以日期就是它的版本。会话中提到的 8.0 �
 - **准备上线**：第 3 + 7 章，重点是把 TERM 超时与幂等写成 checklist。
 - **线上已经出问题**：第 8 章的排错表 → 第 5 章看并发 → 第 4 章用 `Sidekiq::API` 自己查 Redis。
 - **想追一个 job 的内存去了哪**：第 9 + 10 章；第 10 章按申请三段、释放三段拆到 `GC.stat` 与分配器参数。
+- **担心任务丢失/重复**：第 3 + 11 章；第 11 章把七条丢失路径对到源码，并给效率 Job 与不能丢 Job 的边界。
 - **要对着一个真实生产实例取证**：[生产队列取证手册](/learning/sidekiq-forensics/) ——
   五层只读清单（意图 / 进程 / Redis / 日志 / 时间序列）、三个静默泄漏的识别法，以及两个可以直接跑的探针脚本。
 

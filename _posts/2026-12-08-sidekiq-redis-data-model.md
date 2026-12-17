@@ -11,6 +11,7 @@ description: >-
 > 本栏目第 4 篇 · 素材：[Using Redis](https://github.com/sidekiq/sidekiq/wiki/Using-Redis)、[Job Format](https://github.com/sidekiq/sidekiq/wiki/Job-Format)、[API](https://github.com/sidekiq/sidekiq/wiki/API)、[Monitoring](https://github.com/sidekiq/sidekiq/wiki/Monitoring)、[Memory](https://github.com/sidekiq/sidekiq/wiki/Memory)、[Problems and Troubleshooting](https://github.com/sidekiq/sidekiq/wiki/Problems-and-Troubleshooting)，访问日期 2026-12-08（wiki commit `28cef14`）。
 > 专栏导航：[Sidekiq 从入门到精通](/learning/sidekiq/)。
 > 源码：`sidekiq` 标签 `v8.1.8`，正文里的 `file:line` 均以此版本为准。
+> 任务会不会因为这些 key 消失而丢失：见 [Sidekiq 会丢任务吗](/posts/sidekiq-lose-jobs/)。
 
 Using Redis 页第一句是 "Sidekiq uses Redis to store all of its job and operational data"，然后直接跳到 `REDIS_URL` 与 `maxmemory-policy`，全文没列过一个 key。API 页按对象讲，`Queue`、`ScheduledSet`、`RetrySet`、`DeadSet`、`ProcessSet`、`Stats` 各一段，也没说这些对象背后是什么 Redis 类型。于是最常见的排障动作——连上 Redis 敲 `KEYS '*'`——没有文档可对照。
 
