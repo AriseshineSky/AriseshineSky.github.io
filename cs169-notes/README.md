@@ -33,6 +33,7 @@ UC Berkeley **CS169A: Introduction to Software Engineering**（2026 秋季）的
 | [10-agile-teams.md](./10-agile-teams.md) | two-pizza team、Scrum/XP 实践、velocity 与可持续节奏、回顾会、分支/PR/rebase、CI 与 staging、五 R |
 | [11-design-patterns.md](./11-design-patterns.md) | 模式的代价（viscosity/immobility/repetition/complexity）、SOLID、Extract Class、Template Method/Strategy/Decorator、DIP、Observer、何时不该用模式 |
 | [12-devops.md](./12-devops.md) | PaaS/IaaS、操作指标、三层扩容、缓存与索引、N+1、CI/CD 与环境、feature flag、回滚、应用层安全、监控 |
+| [appendix-rspec-keywords.md](./appendix-rspec-keywords.md) | `describe`/`let`/`it`/`double` 的谱系：BDD、xUnit、Meszaros 替身分类；RSpec 三个 gem 的分工；Rails 里 Minitest 与 `rspec-rails` 的约定边界 |
 
 ## 按学习目标走的路线
 
