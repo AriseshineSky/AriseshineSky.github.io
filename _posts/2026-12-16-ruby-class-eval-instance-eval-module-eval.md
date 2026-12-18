@@ -351,14 +351,70 @@ klass2 = Class.new
 
 ### 4.3 参数：block 参数成为方法参数，且**没有 tricks**
 
-Ruby 官方文档里的原话是"`define_method` is treated the same as method definition. The defined method has no tricks."（`proc.c:209-233`）——意思是**传进去的 block 是宽松的 proc 也没用**，生成的方法一律严格：
+先把两个词说清楚，后面的表才看得懂。
+
+**arity（元数）**是一个可调用对象"声明要几个参数"，`Proc#arity` / `Method#arity` 返回它：
+固定 n 个必选参数时返回 `n`；有可选参数或 `*rest` 时返回 `-(必选数 + 1)`，负号表示"至少这么多、上不封顶或可省略"。
+
+```ruby
+lambda { |a, b| }.arity        # => 2
+lambda { |a, b = 1| }.arity    # => -2   至少 1 个
+proc   { |*a| }.arity          # => -1   0 个以上
+proc   { |a, b = 1| }.arity    # => 1    注意：非 lambda 的 proc 不按 -(n+1) 报
+```
+
+**严格性**说的是：实参个数和 arity 对不上时，**报错还是将就**。Ruby 里有两套规则：
+
+| 调用时的情况 | 宽松（普通 `proc`、block） | 严格（`lambda`、`def` 方法） |
+| --- | --- | --- |
+| 少传：`f.call(1)`（声明了 a、b 两个参数） | 补 `nil`：`[1, nil]` | `ArgumentError (given 1, expected 2)` |
+| 多传：`f.call(1, 2, 3)` | 多余的丢掉：`[1, 2]` | `ArgumentError (given 3, expected 2)` |
+| 只传一个数组：`f.call([1, 2])` | **自动拆开**：`a = 1, b = 2` | `ArgumentError (given 1, expected 2)` |
+
+block 之所以默认宽松，是为了 `each`/`map` 好用：`[[1, 2], [3, 4]].each { |a, b| }` 能直接拆数组，少给一个参数也不报错。
+方法则必须严格，否则调用方传错参数会被悄悄吞掉。
+
+`define_method` 的"**没有 tricks**"就是指：不管你交给它的是宽松的 proc 还是 block，**生成的方法一律走严格规则**，和 `def` 一样。实测（Ruby 3.3.8）：
+
+```ruby
+pr = proc { |a, b| [a, b] }
+k  = Class.new
+k.define_method(:m, pr)
+o  = k.new
+
+pr.call(1)                          # => [1, nil]          proc 本身仍然宽松
+o.m(1)                              # ArgumentError (given 1, expected 2)
+o.m(1, 2, 3)                        # ArgumentError (given 3, expected 2)
+o.m([1, 2])                         # ArgumentError (given 1, expected 2) 不再自动拆数组
+pr.lambda?                          # => false
+o.method(:m).to_proc.lambda?        # => true             变成方法后就是 lambda 语义
+```
+
+注意被改变的是**新方法**，传进去的 `pr` 对象本身不受影响，`pr.call(1)` 照样返回 `[1, nil]`。
+
+最容易踩到的地方是把这种方法再当 block 用，丢掉了"自动拆数组"：
+
+```ruby
+add = proc { |a, b| a + b }
+k.define_method(:add, add)
+
+[[1, 2], [3, 4]].map(&add)                 # => [3, 7]
+[[1, 2], [3, 4]].map(&o.method(:add))      # ArgumentError (given 1, expected 2)
+
+k.define_method(:add2) { |(a, b)| a + b }  # 想要拆数组，就在参数里显式写解构
+[[1, 2], [3, 4]].map(&o.method(:add2))     # => [3, 7]
+```
+
+（`Hash#map` 是例外：当 block 的 arity 大于 1 时，它会把键值拆成两个实参传，所以 `{x: 1}.map(&o.method(:m))` 返回 `[[:x, 1]]`；但 `Hash#each` 仍把 `[k, v]` 当单个数组 yield，`{x: 1}.each(&o.method(:m))` 会报 `ArgumentError`。上面 `add` 里做的是 `a + b`，对符号键本来就会在方法体内抛 `NoMethodError`，不能用来测这条规则。）
+
+Ruby 官方文档里的原话是"`define_method` is treated the same as method definition. The defined method has no tricks."（`proc.c:209-233`）——意思是**传进去的 block 是宽松的 proc 也没用**，生成的方法一律严格。下表是各种参数写法的实测结果：
 
 | 写法 | 结果（实测） |
 | --- | --- |
-| `define_method(:m) { \|a, b\| }` | `arity == 2`，只传 1 个 → `ArgumentError` |
-| `define_method(:m) { \|a = 5\| }` | 可选参数：`m` → 5，`m(2)` → 2 |
-| `define_method(:m) { \|a, k: 7\| }` | 关键字参数可用；`parameters` 为 `[[:req, :a], [:key, :k]]` |
-| `define_method(:m, proc { \|a, b\| })` | **仍然严格**：`ArgumentError`（这才是 "no tricks" 的含义） |
+| <code>define_method(:m) { &#124;a, b&#124; }</code> | `arity == 2`，只传 1 个 → `ArgumentError` |
+| <code>define_method(:m) { &#124;a = 5&#124; }</code> | 可选参数：`m` → 5，`m(2)` → 2 |
+| <code>define_method(:m) { &#124;a, k: 7&#124; }</code> | 关键字参数可用；`parameters` 为 `[[:req, :a], [:key, :k]]` |
+| <code>define_method(:m, proc { &#124;a, b&#124; })</code> | **仍然严格**：`ArgumentError`（这才是 "no tricks" 的含义） |
 | `instance_method(:m).arity` | 与 `def` 一致（`|a, b = 2, k: 3|` → `-2`） |
 
 所以"block 是宽松的、所以 define_method 也宽松"是**错的**；反过来，"block 里的默认值/关键字参数会被保留"是**对的**。
@@ -414,7 +470,7 @@ C.new.respond_to?(:x, true)         # => true
 | 方法名来源 | 源码里写死 | 运行时计算（字符串/符号） |
 | `yield` | ✅ | ❌ `SyntaxError: Invalid yield` |
 | 隐式 `super` | ✅ | ❌ `RuntimeError`，必须显式传参 |
-| arity 严格性 | 由参数列表决定 | 同左（block 的宽松性被丢弃） |
+| arity 严格性（参数个数不对时报错还是将就，见 4.3） | 严格：少传、多传都 `ArgumentError` | 同样严格：即使传入的是宽松的 `proc`，生成的方法也是 lambda 语义，不补 `nil`、不丢多余参数、不自动拆数组 |
 | `return` | 从方法返回 | 从方法返回 |
 | `__method__` | 方法名 | 方法名（实测 `:who`） |
 | 重定义警告（`$VERBOSE=true`） | 有 | 有（两种方式都会警告） |
@@ -450,7 +506,7 @@ p k.new.takes_block { :ok }          # => :ok
 
 Its reason to exist is closure capture: the body sees local variables, which `def` cannot do. Capture is by variable, not by value — hence the `for` loop trap (`[3,3,3]`) versus `each` (`[1,2,3]`).
 
-Parameter semantics come from Ruby's rule that "define_method is treated the same as method definition; the defined method has no tricks" (`proc.c:209-233`): a lenient `proc` still produces a strict method, though default values and keyword parameters survive.
+Parameter semantics come from Ruby's rule that "define_method is treated the same as method definition; the defined method has no tricks" (`proc.c:209-233`): a lenient `proc` still produces a strict method, though default values and keyword parameters survive. "Arity" is how many arguments a callable declares (`-(required + 1)` when optional or rest parameters exist); "strictness" is what happens on a mismatch: a plain proc pads with `nil`, drops extras and auto-splats a single array, while a lambda or method raises `ArgumentError`. A method made by `define_method` follows the strict rule (its `to_proc.lambda?` is `true`), so `[[1, 2]].map(&obj.method(:add))` fails where `map(&add_proc)` works; write `|(a, b)|` to destructure explicitly.
 
 Four traps: `yield` is a parse-time `SyntaxError: Invalid yield`, so take `|&blk|`; implicit `super` raises `RuntimeError` (`vm_insnhelper.c:5139-5143`), so pass arguments explicitly; `return` inside the body returns from the method rather than raising `LocalJumpError`; and visibility defaults to public, so use `private :name` afterwards (inside `class_eval`, a preceding `private` does apply, because cref and self coincide there).
 
@@ -619,7 +675,7 @@ Concern's included block runs through `base.class_eval`; ActiveStorage's `has_on
 | `C.instance_eval { private; def h; end }` | **私有类方法**：`C.respond_to?(:h)` 为 false，只能 `C.send(:h)` | 想让实例方法私有，用 `class_eval` + `private` |
 | `C.instance_eval { def a; end; alias_method :b, :a }` | `NameError`：`alias_method` 找的是实例方法 | 用 `C.singleton_class.class_eval { alias_method :b, :a }` |
 | 用 `C.singleton_methods` 判断类方法是否存在 | 私有单例方法**不会出现**在这里 | 用 `respond_to?` + `singleton_class.private_method_defined?` |
-| `define_method(:x) { yield }` | 解析期 `SyntaxError: Invalid yield` | 改为 `define_method(:x) { \|&blk\| blk.call }` |
+| `define_method(:x) { yield }` | 解析期 `SyntaxError: Invalid yield` | 改为 <code>define_method(:x) { &#124;&amp;blk&#124; blk.call }</code> |
 | `define_method(:x) { super }` | `RuntimeError`：不支持隐式 super | 显式写 `super()` 或 `super(args)` |
 | `define_method(:x, obj.method(:m))` | `TypeError`：已绑定的 Method 不能用 | 用 `Klass.instance_method(:m)`（UnboundMethod） |
 | 在 `for` 循环里 `define_method` 捕获循环变量 | 所有方法都返回最后一个值（`[3,3,3]`） | 用 `each`，或在循环体内先赋给局部变量 |
