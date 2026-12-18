@@ -12,6 +12,7 @@ description: >-
 
 > 素材：`rails/rails` v8.1.4.1（当前稳定版）的 Active Storage 源码；gem 版本抓自 rubygems.org API（2026-12-12）。
 > 前一篇是全景：[Rails 资源管理全景](/posts/rails-asset-pipelines-2026/)，本篇只谈"很多张商品图"这一种。
+> 实战案例：[百万 SKU 的 Spree 店铺前端资源体检](/posts/spree-storefront-asset-audit/)（运营图绕过缩放服务、商品卡无 srcset）。
 > 站内相关：[Kamal 部署](/posts/kamal-2-12-deploy-internals/)（预编译与镜像）、[Solid Cable 4.1](/posts/solid-cable-4-1-internals/)（后台任务通道）。
 
 "头像"和"商品图"看起来都是 `has_one_attached`，实际是两个工程问题。头像是一张图、一个用户、几乎不变；商品图是**笛卡尔积**：

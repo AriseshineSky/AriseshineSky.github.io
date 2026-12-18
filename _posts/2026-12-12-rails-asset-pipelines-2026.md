@@ -10,6 +10,7 @@ description: >-
 ---
 
 > 版本口径：Rails **8.1.4.1**（2026-11-04）。文中所有 gem 版本与发布日期抓自 rubygems.org API（2026-12-12），累计下载量仅作体量参考——老库天然更高。
+> 实战案例：[百万 SKU 的 Spree 店铺前端资源体检](/posts/spree-storefront-asset-audit/)。
 > 站内相关：[Turbo 学习笔记](/learning/turbo/)、[Hotwire 源码精读](/learning/hotwire/)、[Kamal 2.12 部署内幕](/posts/kamal-2-12-deploy-internals/)、[Herb 进 Rails 8.2](/posts/herb-rails-8-2-erb-compiler/)。
 
 "Rails 的资产管线"这个问题之所以年年都能吵起来，是因为它把四件不同的事塞进了一个词：**设计资源怎么发、JS/CSS 怎么编、用户上传怎么存、图片怎么裁**。四件事的答案没有任何关系，混在一起讨论就必然得出"要么全用 Node，要么全不用"这种假两难。
