@@ -29,17 +29,19 @@ C.instance_eval { self } # => C
 
 ## TL;DR
 
-| API | 可调用对象 | 块内 `self` | `def foo` 定义到 | 块内 `define_method`/`attr_accessor` | 字符串形式 | 传参 |
+| API | 可调用对象 | 块内 `self` | `def foo` 定义到 | 块内 `define_method`/`attr_*`/`include` | 字符串形式 | 传参 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `class_eval` | 类/模块 | 接收者 | 接收者的**实例方法** | 接收者的实例方法 | ✅ | block 收接收者 |
 | `module_eval` | 类/模块 | 接收者 | 接收者的实例方法 | 接收者的实例方法 | ✅ | block 收接收者 |
-| `instance_eval` | **任意对象** | 接收者 | 接收者的**单例方法**（类接收者 → 类方法） | 若接收者是类/模块，则是**实例方法**（因为 `define_method` 是 Module 的方法） | ✅ | block 收接收者 |
+| `instance_eval` | **任意对象** | 接收者 | 接收者的**单例方法**（类接收者 → 类方法） | 若接收者是类/模块，则是**实例方法**（它们是 Module 的方法，作用于 `self`） | ✅ | block 收接收者 |
 | `instance_exec` | 任意对象 | 接收者 | 接收者的单例方法 | 同上 | ❌ | 传自定义参数 |
 | `class_exec` / `module_exec` | 类/模块 | 接收者 | 接收者的实例方法 | 接收者的实例方法 | ❌ | 传自定义参数 |
 
 - **`class_eval` 和 `module_eval` 是同一个方法**：`Module.instance_method(:class_eval) == Module.instance_method(:module_eval)` 为 `true`；只是按接收者类型选名字更自然。
 - **`class_eval`/`module_eval` 是"改类体上下文"**；**`instance_eval` 是"改任意对象的单例上下文"**。
-- 在类对象上调用 `instance_eval { def x; end }` 会定义类方法，但 `instance_eval { define_method(:x) {} }` 会定义实例方法——这是最常见的坑。
+- **一条规则**：`def` 看 **definee**（`class_eval` 时是类本身，`instance_eval` 时是单例类），而 `define_method`/`attr_*`/`include`/`alias_method` 是普通方法调用，看 **`self`**。所以在类对象上 `instance_eval { def x }` 是类方法，`instance_eval { define_method(:x) }` 是实例方法。
+- **只有 `instance_eval`/`instance_exec` 会让 `self` 与 definee 分叉**（`class_eval` 和 `singleton_class.class_eval` 里两者指向同一个对象）——坑只出在这一族 API 上。机制上它们与 `class_eval` 只差一个 `singleton` 布尔（见 3.1）。
+- 连带的三个坑：`private` 也跟 definee 走（`instance_eval { private; def x }` 是**私有类方法**）；`alias_method` 跟 `self` 走（无法给刚定的类方法起别名）；私有单例方法不出现在 `singleton_methods` 里。
 - `instance_eval`/`class_eval` 的 block 形式保留**定义 block 时的词法常量作用域**；string 形式按接收者的命名空间查常量（Ruby 3.3.8 实测，见第三节）。
 - 优先用 block + `define_method`/`class_exec`/`instance_exec`；string eval 只在必须生成整段代码时用，并传 `__FILE__`/`__LINE__`。
 
@@ -153,61 +155,100 @@ All forms set `self` to the receiver, so `@x` is an instance variable on the rec
 
 </details>
 
-## 三、核心区别：`def` 定义到哪张方法表
+## 三、一条规则：`def` 看 definee，方法调用看 `self`
 
-```ruby
-class C; end
+这一节只需要记住一件事：**`self` 和"方法定义到哪张表"不是同一个东西**。三个概念经常被混成一团：
 
-C.class_eval do
-  def im = :im            # 实例方法
-  def self.cm = :cm       # C 的类方法
-end
+| 概念 | 由谁决定 | `class_eval` 时 | `instance_eval` 时 | 影响什么 |
+| --- | --- | --- | --- | --- |
+| `self` | 接收者 | 类 `C` | 类 `C`（相同！） | 裸方法调用、`@ivar`、常量查找起点 |
+| **definee / cref** | `class_eval` 传"类本身"，`instance_eval` 传"`C` 的单例类" | `C` | `singleton_class(C)` | **`def`**、无参的 `private`/`public`/`protected` |
+| `Module.nesting` | block **定义处**的词法作用域 | 不变 | 不变（`instance_eval` 里仍是定义处的 `[]`） | 常量查找（block 形式） |
 
-C.instance_eval do
-  def icm = :icm          # C 的类方法（单例方法）
-  def self.icsm = :icsm   # 也是 C 的类方法
-end
+在类对象上调用这两个 API，`self` **完全一样**（都是 `C`），差的是 definee。所以"为什么 `def` 跑到类方法去了"的答案不在 `self` 上，而在 cref 上。
 
-p C.instance_methods(false)       # [:im]
-p C.singleton_methods(false)      # [:icm, :cm, :icsm]
-p [C.new.im, C.cm, C.icm, C.icsm] # [:im, :cm, :icm, :icsm]
+### 3.1 机制：同一个函数，一个布尔参数
+
+CRuby 里 `class_eval` 和 `instance_eval` 走的是同一条路，只差一个 `singleton` 标志（`vm_eval.c:2339-2341`、`vm_eval.c:2408-2410`）：
+
+```c
+/* Module#class_eval / #module_eval */
+return specific_eval(argc, argv, mod,  FALSE, ...);   /* vm_eval.c:2408-2410 */
+
+/* BasicObject#instance_eval */
+return specific_eval(argc, argv, self, TRUE,  ...);   /* vm_eval.c:2339-2341 */
 ```
 
-为什么 `C.instance_eval { def icm }` 变成类方法？
+`specific_eval` 把 block 交给 `yield_under(self, singleton, ...)`（`vm_eval.c:2276-2280`），后者用这个布尔去 push 新的 cref（`vm_eval.c:2237`）：
 
-- `class_eval`/`module_eval` 把接收者当作**类体**，`def` 写入接收者的实例方法表；
-- `instance_eval` 把接收者当作**普通对象**，`def` 写入接收者的**单例类**；`C` 是类对象，所以 `C` 的单例方法就是 `C.foo`；
-- 对普通对象调用 `Object.new.instance_eval { def hi = :hi }`，同样定义的是该对象的单例方法。
-
-### 3.1 真正的坑：`instance_eval` 里的 `define_method` / `attr_accessor`
-
-```ruby
-class E; end
-
-E.instance_eval do
-  def via_def = :singleton_method
-  define_method(:via_define_method) { :instance_method }
-  attr_accessor :via_attr
-end
-
-p E.respond_to?(:via_def)             # true  ← def 定义成类方法
-p E.new.respond_to?(:via_def)         # false
-
-p E.respond_to?(:via_define_method)   # false
-p E.new.respond_to?(:via_define_method) # true ← define_method 定义了实例方法
-p E.respond_to?(:via_attr)            # false
-p E.new.respond_to?(:via_attr)        # true ← attr_accessor 定义了实例方法
+```c
+cref = vm_cref_push(ec, self, ep, TRUE, singleton);
 ```
 
-原因：
+`singleton = TRUE` 时 cref 落在 `C` 的单例类上，`def` 就写进单例方法表；`FALSE` 时落在 `C` 上，写进实例方法表。**这一个布尔就是"坑"的全部来源。**
 
-- `def` 是关键字，使用 `instance_eval` 的"定义方法目标"= 接收者的单例类；
-- `define_method`、`attr_accessor` 是**普通方法调用**，receiver 是 `self`（即 `E` 这个类对象）；
-  `E.define_method(:x)` / `E.attr_accessor :x` 本来就是定义 `E` 的实例方法，所以在 `instance_eval` 里也一样。
+顺带说明另外两件事的来源：`class_eval` 与 `module_eval` 在 C 里注册的是同一个函数（`vm_eval.c:2902-2903`），所以它们永远等价；`instance_eval` 注册在 `BasicObject` 上（`vm_eval.c:2885`），因此任何对象都有。
 
-### 3.2 想定义类方法/类级配置，用 `class << self`
+### 3.2 判定表（Ruby 3.3.8 实测）
 
-如果目标是给类定义类方法、类级 `attr_accessor`，`class << self` 更不容易出错：
+下面的"落到"列由 `instance_methods(false)` / `singleton_methods(false)` 实际打印得出，不是推演：
+
+| 写法 | 落到 | 说明 |
+| --- | --- | --- |
+| `C.class_eval { def a; end }` | `C#a` | 实例方法 |
+| `C.instance_eval { def a; end }` | `C.a` | **单例方法**（类方法），cref = 单例类 |
+| `C.instance_exec { def a; end }` | `C.a` | 与上一行同一路径 |
+| `C.class_eval { define_method(:a) {} }` | `C#a` | 方法调用，作用于 `self` = C |
+| `C.instance_eval { define_method(:a) {} }` | `C#a` | **最常见的坑**：仍作用于 `self` = C |
+| `C.singleton_class.class_eval { def a; end }` | `C.a` | 此时 self 与 cref 都是单例类 |
+| `C.singleton_class.class_eval { define_method(:a) {} }` | `C.a` | 两者一致，所以不坑 |
+| `C.class_eval { def self.a; end }` | `C.a` | `def self.` 显式指定 |
+| `C.instance_eval { def self.a; end }` | `C.a` | `self` 就是 C |
+| `C.class_eval { define_singleton_method(:a) {} }` | `C.a` | 显式接收者，跨上下文稳定 |
+| `C.class_eval { attr_accessor :x }` | `C#x` / `C#x=` | 实例访问器 |
+| `C.instance_eval { attr_accessor :x }` | `C#x` / `C#x=` | **坑**：不是类级访问器 |
+| `C.instance_eval { include M }` | `M` 进 `C` 的实例方法链 | `C.new.m` 可用；不是"扩展 C 自己" |
+| `C.instance_eval { def a; end; alias_method :b, :a }` | `NameError` | `alias_method` 在 `C` 上找**实例方法** `a`，找不到 |
+
+一句话总结这张表：**`def` 跟 cref 走，其余全部跟 `self` 走。**
+
+### 3.3 三个连带陷阱
+
+**① `private` 也跟 cref 走，所以能"私有化"类方法——但 `define_method` 不受它管。**
+
+```ruby
+class A; end
+A.instance_eval { private; def h = :h }
+A.respond_to?(:h)                            # false
+A.singleton_class.private_method_defined?(:h) # true
+A.send(:h)                                   # :h
+
+class B; end
+B.instance_eval { private; define_method(:h) { :h } }
+B.private_instance_methods(false)            # []（define_method 走后仍是 public）
+B.public_instance_methods(false)             # [:h]
+```
+
+原因就是 3.1 的 cref：无参 `private` 修改的是**当前 cref 的默认可见性**，只对随后由 `def` 定义的方法生效；而 `define_method` 是对 `self` 的普通调用，落在 `C` 上，按 `C` 自己的默认可见性（public）定义。
+
+**② `alias_method` 跟 `self` 走，不能给刚 `def` 出来的类方法起别名。** 要别名类方法，得把上下文换到单例类：
+
+```ruby
+C.instance_eval { def a; end; alias_method :b, :a }  # NameError: undefined method `a'
+C.singleton_class.class_eval { alias_method :b, :a } # 正确
+```
+
+**③ 被 `private` 定义成私有的单例方法，`singleton_methods` 里看不见。** `A.singleton_methods(false)` 返回 `[]`，但方法确实存在。判断"到底定义没定义"要用 `respond_to?`（私有方法返回 false）配合 `singleton_class.private_method_defined?`，或直接 `send` 试一下。这条会让"我明明定义了"的排查走偏一整轮。
+
+### 3.4 三条正确写法
+
+| 目标 | 写法 | 不要用 |
+| --- | --- | --- |
+| 定义**实例**方法 | `class_eval` + `def` 或 `define_method` | `instance_eval` + `def` |
+| 定义**类**方法 / 类级 `attr_accessor` | `class << self` 内部；或 `def self.x`；或 `define_singleton_method(:x)` | `instance_eval` + `attr_accessor` |
+| 让一段 block 以某个对象为 `self` 求值（DSL） | `instance_eval` / `instance_exec`，块里**只调方法、不写 `def`** | 在 DSL 块里 `def` |
+
+`class << self` 之所以"不坑"，是因为它把 `self` 和 cref **同时**换成单例类，3.2 表里的两个概念重新对齐了：
 
 ```ruby
 class Config
@@ -218,20 +259,27 @@ class Config
 end
 
 Config.timeout = 30
-p Config.timeout    # 30
-p Config.load!      # :loaded
-p Config.new.respond_to?(:timeout) # false
+Config.timeout                     # 30
+Config.new.respond_to?(:timeout)   # false
 ```
 
-这里 `class << self` 把 `self` 换成单例类，`attr_accessor` 作为普通方法调用在单例类上，所以定义的是单例方法（类方法）。
-对比 `Config.instance_eval { attr_accessor :timeout }`：`self` 仍是 `Config` 类对象，`Config.attr_accessor` 定义的是实例方法。
+对比 `Config.instance_eval { attr_accessor :timeout }`：`self` 仍是 `Config` 类对象，得到的是**实例访问器** `Config#timeout`。
 
-<details markdown="1">
-<summary>English · Where does `def` go?</summary>
+### 3.5 一段自检代码
 
-On a class receiver, `C.class_eval { def im }` defines an instance method and `C.class_eval { def self.cm }` a class method. `C.instance_eval { def icm }` defines a singleton method on `C` (a class method), because `def` inside `instance_eval` targets the receiver's singleton class. But `define_method`, `attr_accessor` and other Module methods called inside `instance_eval` are ordinary calls on `self` (`C`), so they define **instance methods** — `E.instance_eval { define_method(:x) }` makes `E.new.x`, not `E.x`. Use `class << self` to define class-level methods/accessors cleanly; `C.instance_eval { attr_accessor :x }` defines instance accessors.
+不确定某个上下文里发生了什么时，把两张方法表打印出来就够了（Ruby 3.3.8 实跑输出在注释里）：
 
-</details>
+```ruby
+k = Class.new
+k.instance_eval { def a; end; define_method(:b) {} }
+
+p k.instance_methods(false)                 # => [:b]
+p k.singleton_methods(false)                # => [:a]
+p k.new.respond_to?(:a), k.respond_to?(:b)  # => false, false（互相都调不到）
+p k.respond_to?(:a)                         # => true
+```
+
+`instance_methods` 里出现 `:b`、`singleton_methods` 里出现 `:a`——**同一段 `instance_eval` 里，两种定义进了两张表**。如果这个输出和你的预期不符，说明本节那条规则没套对，而不是 Ruby 有问题。
 
 ## 四、block 还是 string？
 
@@ -391,6 +439,9 @@ Concern's included block runs through `base.class_eval`; ActiveStorage's `has_on
 | `C.class_eval("...")` 未传 filename/lineno | 报错指向 `(eval)`，难以排查 | 传 `__FILE__, __LINE__ + 1`，或改用 block/define_method |
 | 在 `class_eval` block 中引用外层常量 | 按 block 定义处的词法作用域查找，不是按接收者类 | 需要接收者常量时用完整常量名或 string/显式查找 |
 | 在 `instance_eval` 中调用外部方法 | `self` 已变，裸方法调用找不到外层方法 | 把外层对象作为参数传入或使用 `instance_exec` |
+| `C.instance_eval { private; def h; end }` | **私有类方法**：`C.respond_to?(:h)` 为 false，只能 `C.send(:h)` | 想让实例方法私有，用 `class_eval` + `private` |
+| `C.instance_eval { def a; end; alias_method :b, :a }` | `NameError`：`alias_method` 找的是实例方法 | 用 `C.singleton_class.class_eval { alias_method :b, :a }` |
+| 用 `C.singleton_methods` 判断类方法是否存在 | 私有单例方法**不会出现**在这里 | 用 `respond_to?` + `singleton_class.private_method_defined?` |
 | 运行时反复 `class_eval` 重定义方法 | 方法重定义警告/并发风险/缓存失效 | 启动时定义；动态场景优先 `define_method` |
 | 用 `class_eval`/`instance_eval` 执行外部输入 | 代码注入 | 永远不要；这是 `eval` 家族的安全红线 |
 
@@ -400,6 +451,23 @@ Concern's included block runs through `base.class_eval`; ActiveStorage's `has_on
 `C.instance_eval { def foo }` defines a class method; `C.instance_eval { define_method(:foo) {} }` defines an instance method; use `class << self` for class-level accessors. Always pass filename/lineno to string eval or use block/define_method. Block constant lookup uses the block's lexical scope, not the receiver. `instance_eval` changes `self`, so bare method calls resolve on the receiver. Avoid redefining methods at runtime and never evaluate untrusted input.
 
 </details>
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`ruby/ruby@85ddef263a`](https://github.com/ruby/ruby/tree/85ddef263a)（CRuby 4.0.3（commit 85ddef263a））。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+
+| 文件 | 位置 | 源码 |
+| --- | --- | --- |
+| `vm_eval.c` | L2237 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2237) |
+| `vm_eval.c` | L2276-L2280 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2276-L2280) |
+| `vm_eval.c` | L2339-L2341 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2339-L2341) |
+| `vm_eval.c` | L2408-L2410 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2408-L2410) |
+| `vm_eval.c` | L2885 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2885) |
+| `vm_eval.c` | L2902-L2903 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2902-L2903) |
+
+<!-- source-index:end -->
 
 ## 参考
 
