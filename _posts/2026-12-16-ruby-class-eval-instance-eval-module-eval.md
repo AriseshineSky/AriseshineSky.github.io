@@ -42,6 +42,7 @@ C.instance_eval { self } # => C
 - **一条规则**：`def` 看 **definee**（`class_eval` 时是类本身，`instance_eval` 时是单例类），而 `define_method`/`attr_*`/`include`/`alias_method` 是普通方法调用，看 **`self`**。所以在类对象上 `instance_eval { def x }` 是类方法，`instance_eval { define_method(:x) }` 是实例方法。
 - **只有 `instance_eval`/`instance_exec` 会让 `self` 与 definee 分叉**（`class_eval` 和 `singleton_class.class_eval` 里两者指向同一个对象）——坑只出在这一族 API 上。机制上它们与 `class_eval` 只差一个 `singleton` 布尔（见 3.1）。
 - 连带的三个坑：`private` 也跟 definee 走（`instance_eval { private; def x }` 是**私有类方法**）；`alias_method` 跟 `self` 走（无法给刚定的类方法起别名）；私有单例方法不出现在 `singleton_methods` 里。
+- **`define_method` 与 `def` 的差别不是语法糖**：能捕获局部变量、方法名可运行时计算；但不能 `yield`（解析期 `SyntaxError: Invalid yield`）、不能隐式 `super`、且 block 的宽松 arity 会被丢弃（"no tricks"，`proc.c:209-233`）。详见第四节。
 - `instance_eval`/`class_eval` 的 block 形式保留**定义 block 时的词法常量作用域**；string 形式按接收者的命名空间查常量（Ruby 3.3.8 实测，见第三节）。
 - 优先用 block + `define_method`/`class_exec`/`instance_exec`；string eval 只在必须生成整段代码时用，并传 `__FILE__`/`__LINE__`。
 
@@ -214,7 +215,7 @@ cref = vm_cref_push(ec, self, ep, TRUE, singleton);
 
 ### 3.3 三个连带陷阱
 
-**① `private` 也跟 cref 走，所以能"私有化"类方法——但 `define_method` 不受它管。**
+**① `private` 也跟 cref 走，所以能"私有化"类方法——但它在 `instance_eval` 里管不到 `define_method`。**
 
 ```ruby
 class A; end
@@ -229,7 +230,20 @@ B.private_instance_methods(false)            # []（define_method 走后仍是 p
 B.public_instance_methods(false)             # [:h]
 ```
 
-原因就是 3.1 的 cref：无参 `private` 修改的是**当前 cref 的默认可见性**，只对随后由 `def` 定义的方法生效；而 `define_method` 是对 `self` 的普通调用，落在 `C` 上，按 `C` 自己的默认可见性（public）定义。
+准确的规则分两步，缺一步就会推错：
+
+1. 无参 `private` 修改的是**当前 cref 的默认可见性**；
+2. `def` 用 cref 的默认可见性，`define_method` 用 **`self` 那个类的**默认可见性。
+
+在 `instance_eval` 里两步指向不同的对象，所以出现上面那一幕（单例类被设成 private，`C` 没有）。而在 `class_eval` 里两者都是 `C`，于是 `private; define_method(:x)` **确实**得到私有实例方法：
+
+```ruby
+class D; end
+D.class_eval { private; define_method(:h) { :h } }
+D.private_instance_methods(false)  # => [:h]
+D.public_instance_methods(false)   # => []
+```
+
 
 **② `alias_method` 跟 `self` 走，不能给刚 `def` 出来的类方法起别名。** 要别名类方法，得把上下文换到单例类：
 
@@ -281,7 +295,170 @@ p k.respond_to?(:a)                         # => true
 
 `instance_methods` 里出现 `:b`、`singleton_methods` 里出现 `:a`——**同一段 `instance_eval` 里，两种定义进了两张表**。如果这个输出和你的预期不符，说明本节那条规则没套对，而不是 Ruby 有问题。
 
-## 四、block 还是 string？
+## 四、`define_method` 详解
+
+`define_method` 是"用数据定义方法"的唯一入口：方法名可以是运行时算出来的字符串，方法体可以是闭包。它和 `def` 的差别**不是语法糖**——下面每一条都实测于 Ruby 3.3.8，坑集中在前四条。
+
+### 4.1 签名、实参类型与返回值
+
+```ruby
+class C; end
+C.define_method(:a) { 1 }          # 直接调用即可：define_method 是 Module 的 public 方法
+C.define_method(:b, proc { 2 })    # 接受 Proc
+C.define_method(:c, lambda { 3 })  # 接受 lambda
+C.define_method(:d, C.instance_method(:a))  # 接受 UnboundMethod（owner 需兼容）
+```
+
+| 第二个实参 | 结果 |
+| --- | --- |
+| 不传（只给 block） | ✅ 正常 |
+| `proc { ... }` | ✅ 正常，但**宽松 arity 会被丢掉**（见 4.3） |
+| `lambda { ... }` | ✅ 正常 |
+| `SomeClass.instance_method(:m)` | ✅ 正常（`UnboundMethod`，owner 是目标类的祖先时可用） |
+| `obj.method(:m)` | ❌ `TypeError: bind argument must be a subclass of ...`——已绑定的 `Method` 不能跨无关类使用 |
+| `:to_s`（Symbol） | ❌ `TypeError` |
+
+返回值是**方法名符号**（`# => :a`）。另外 `define_method` 在 3.3.8 上是 `Module` 的 **public** 方法（`Module.public_method_defined?(:define_method) # => true`），所以 `C.define_method(:x) { }` 不需要 `send`；反倒是 `private`、`include` 这些是私有的，别把两者记混。
+
+### 4.2 闭包：它能捕获局部变量（`def` 不能）
+
+这是它存在的理由，也是它唯一的"超能力"：
+
+```ruby
+counter = 0
+klass = Class.new
+klass.define_method(:bump) { counter += 1 }
+klass.new.bump   # => 1
+klass.new.bump   # => 2
+counter          # => 2（方法体捕获的是同一个局部变量）
+```
+
+但捕获的是**变量**，不是"当时的值"。所以循环里生成方法有一个经典陷阱：
+
+```ruby
+klass = Class.new
+for i in 1..3
+  klass.define_method("f#{i}") { i }
+end
+[klass.new.f1, klass.new.f2, klass.new.f3]   # => [3, 3, 3]
+
+klass2 = Class.new
+(1..3).each { |i| klass2.define_method("g#{i}") { i } }
+[klass2.new.g1, klass2.new.g2, klass2.new.g3] # => [1, 2, 3]
+```
+
+`for` 不创建新作用域，三个 block 共享同一个 `i`；`each` 的 block 参数每次迭代都是新绑定。修法：用 `each`，或在循环体里先 `value = i` 再捕获 `value`。
+
+### 4.3 参数：block 参数成为方法参数，且**没有 tricks**
+
+Ruby 官方文档里的原话是"`define_method` is treated the same as method definition. The defined method has no tricks."（`proc.c:209-233`）——意思是**传进去的 block 是宽松的 proc 也没用**，生成的方法一律严格：
+
+| 写法 | 结果（实测） |
+| --- | --- |
+| `define_method(:m) { \|a, b\| }` | `arity == 2`，只传 1 个 → `ArgumentError` |
+| `define_method(:m) { \|a = 5\| }` | 可选参数：`m` → 5，`m(2)` → 2 |
+| `define_method(:m) { \|a, k: 7\| }` | 关键字参数可用；`parameters` 为 `[[:req, :a], [:key, :k]]` |
+| `define_method(:m, proc { \|a, b\| })` | **仍然严格**：`ArgumentError`（这才是 "no tricks" 的含义） |
+| `instance_method(:m).arity` | 与 `def` 一致（`|a, b = 2, k: 3|` → `-2`） |
+
+所以"block 是宽松的、所以 define_method 也宽松"是**错的**；反过来，"block 里的默认值/关键字参数会被保留"是**对的**。
+
+### 4.4 四个只能靠实测知道的坑
+
+**① `yield` 不能用——而且是解析期就炸。**
+
+```ruby
+class C
+  define_method(:x) { yield }   # SyntaxError: Invalid yield
+end
+```
+
+在新方法里要接 block，必须写成 `|&blk|` 然后 `blk.call`。这条错在没有运行时提示，只有语法错误，很容易让人以为"定义写错了"。
+
+**② 隐式 `super` 不支持，必须显式传参。**
+
+```ruby
+RuntimeError: implicit argument passing of super from method defined by
+define_method() is not supported. Specify all arguments explicitly.
+```
+
+（`vm_insnhelper.c:5139-5143`）所以 `super` 要写成 `super()` 或 `super(name)`；想"原样转发"只能手写参数列表。
+
+**③ `return` 是从**方法**返回，不是抛 `LocalJumpError`。**
+
+```ruby
+C.define_method(:r) { return 1 }
+C.new.r    # => 1
+```
+
+这和"普通 proc 里 `return` 会 `LocalJumpError`"的记忆冲突，但在 `define_method` 里 `return` 的语义就是方法返回。
+
+**④ 可见性：默认 public，`private def` 那套写法在这里不成立。**
+
+```ruby
+C.define_method(:x) { 1 }
+C.private_instance_methods(false)   # => []
+C.send(:private, :x)                # 定义之后再改
+C.private_instance_methods(false)   # => [:x]
+C.new.respond_to?(:x)               # => false
+C.new.respond_to?(:x, true)         # => true
+```
+
+注意 `class_eval { private; define_method(:x) {} }` 也是私有的（此时 `private` 与 `define_method` 都指向 `C`，见 3.3①）；只有在 `instance_eval` 里两者才会分叉。
+
+### 4.5 与 `def` 的对照
+
+| 维度 | `def` | `define_method` |
+| --- | --- | --- |
+| 捕获局部变量 | ❌ | ✅ |
+| 方法名来源 | 源码里写死 | 运行时计算（字符串/符号） |
+| `yield` | ✅ | ❌ `SyntaxError: Invalid yield` |
+| 隐式 `super` | ✅ | ❌ `RuntimeError`，必须显式传参 |
+| arity 严格性 | 由参数列表决定 | 同左（block 的宽松性被丢弃） |
+| `return` | 从方法返回 | 从方法返回 |
+| `__method__` | 方法名 | 方法名（实测 `:who`） |
+| 重定义警告（`$VERBOSE=true`） | 有 | 有（两种方式都会警告） |
+| 可见性 | `private def` 可用 | 定义后 `private :name` |
+| 定义到哪张表 | 看 **definee**（见第三节） | 看 **`self`**（见第三节） |
+| 调用开销 | 基准 | 本机 5M 次：0.133s vs 0.141s（+6%，无 YJIT） |
+
+最后两行是本文上半部分的落点：**同一个上下文里，`def` 和 `define_method` 会进不同的表**，原因就是前者看 cref、后者看 self。
+
+### 4.6 什么时候用哪个
+
+- **用 `define_method`**：方法名是算出来的（`"find_by_#{attr}"`）、批量生成一族方法、把已有方法"搬"到另一个类（`instance_method`）、在 `included`/`class_methods` 里按配置生成。
+- **用 `def`**：需要 `yield`、需要隐式 `super`、或方法体长到需要堆栈里能看出源码行号（`define_method` 的 block 位置也能定位，但可读性差）。
+- **两者都不合适**：需要生成整段带 `if`/`rescue` 的代码时，用字符串 `class_eval` 并传 `__FILE__, __LINE__`（见第五节）。
+
+### 4.7 自检片段
+
+```ruby
+k = Class.new
+k.define_method(:m) { |a, b = 2, kw: 3| [a, b, kw] }
+k.define_method(:takes_block) { |&blk| blk.call }
+
+p k.instance_method(:m).arity        # => -2
+p k.instance_method(:m).parameters   # => [[:req, :a], [:opt, :b], [:key, :kw]]
+p k.new.m(1)                         # => [1, 2, 3]
+p k.new.takes_block { :ok }          # => :ok
+```
+
+<details markdown="1">
+<summary>English · `define_method` in detail</summary>
+
+`define_method` takes a name plus a block, a `Proc`, a `lambda`, or an `UnboundMethod` (an already-bound `Method` raises `TypeError` unless the target class is compatible; a Symbol also raises). It returns the name symbol and, on 3.3.8, is a **public** method of `Module`, unlike the private `private`/`include`.
+
+Its reason to exist is closure capture: the body sees local variables, which `def` cannot do. Capture is by variable, not by value — hence the `for` loop trap (`[3,3,3]`) versus `each` (`[1,2,3]`).
+
+Parameter semantics come from Ruby's rule that "define_method is treated the same as method definition; the defined method has no tricks" (`proc.c:209-233`): a lenient `proc` still produces a strict method, though default values and keyword parameters survive.
+
+Four traps: `yield` is a parse-time `SyntaxError: Invalid yield`, so take `|&blk|`; implicit `super` raises `RuntimeError` (`vm_insnhelper.c:5139-5143`), so pass arguments explicitly; `return` inside the body returns from the method rather than raising `LocalJumpError`; and visibility defaults to public, so use `private :name` afterwards (inside `class_eval`, a preceding `private` does apply, because cref and self coincide there).
+
+Against `def`: closure yes/no, dynamic names, no `yield`, no implicit `super`, identical strictness and `__method__`, warnings on both under `$VERBOSE`, and — back to section 3 — `def` respects the definee while `define_method` respects `self`.
+
+</details>
+
+## 五、block 还是 string？
 
 ### 4.1 block 形式（首选）
 
@@ -323,7 +500,7 @@ Prefer block form: it keeps source locations/backtraces, captures closures, supp
 
 </details>
 
-## 五、`instance_eval` 与 DSL、私有方法
+## 六、`instance_eval` 与 DSL、私有方法
 
 `instance_eval` 的典型用途是**把一段 block 放到某个对象的上下文里执行**，让 block 里的裸方法调用都落到该对象上——
 这就是 Ruby DSL 的基本手法。
@@ -365,7 +542,7 @@ Rails 里的 `routes.rb` 就是典型：`draw` 把 block `instance_exec` 到 `Ma
 
 </details>
 
-## 六、`instance_exec` / `class_exec` / `module_exec`
+## 七、`instance_exec` / `class_exec` / `module_exec`
 
 `*_exec` 与 `*_eval` 的核心区别：**只能传 block，没有 string 形式；并把你给的参数传给 block**（而不是把接收者作为块参数）：
 
@@ -405,7 +582,7 @@ p D.new.sum # 3
 
 </details>
 
-## 七、Rails 源码里的真实用法
+## 八、Rails 源码里的真实用法
 
 | 场景 | 用法 | 链接 |
 | --- | --- | --- |
@@ -429,7 +606,7 @@ Concern's included block runs through `base.class_eval`; ActiveStorage's `has_on
 
 </details>
 
-## 八、踩坑清单
+## 九、踩坑清单
 
 | 写法 | 结果 | 建议 |
 | --- | --- | --- |
@@ -442,6 +619,10 @@ Concern's included block runs through `base.class_eval`; ActiveStorage's `has_on
 | `C.instance_eval { private; def h; end }` | **私有类方法**：`C.respond_to?(:h)` 为 false，只能 `C.send(:h)` | 想让实例方法私有，用 `class_eval` + `private` |
 | `C.instance_eval { def a; end; alias_method :b, :a }` | `NameError`：`alias_method` 找的是实例方法 | 用 `C.singleton_class.class_eval { alias_method :b, :a }` |
 | 用 `C.singleton_methods` 判断类方法是否存在 | 私有单例方法**不会出现**在这里 | 用 `respond_to?` + `singleton_class.private_method_defined?` |
+| `define_method(:x) { yield }` | 解析期 `SyntaxError: Invalid yield` | 改为 `define_method(:x) { \|&blk\| blk.call }` |
+| `define_method(:x) { super }` | `RuntimeError`：不支持隐式 super | 显式写 `super()` 或 `super(args)` |
+| `define_method(:x, obj.method(:m))` | `TypeError`：已绑定的 Method 不能用 | 用 `Klass.instance_method(:m)`（UnboundMethod） |
+| 在 `for` 循环里 `define_method` 捕获循环变量 | 所有方法都返回最后一个值（`[3,3,3]`） | 用 `each`，或在循环体内先赋给局部变量 |
 | 运行时反复 `class_eval` 重定义方法 | 方法重定义警告/并发风险/缓存失效 | 启动时定义；动态场景优先 `define_method` |
 | 用 `class_eval`/`instance_eval` 执行外部输入 | 代码注入 | 永远不要；这是 `eval` 家族的安全红线 |
 
@@ -460,12 +641,14 @@ Concern's included block runs through `base.class_eval`; ActiveStorage's `has_on
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
+| `proc.c` | L209-L233 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/proc.c#L209-L233) |
 | `vm_eval.c` | L2237 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2237) |
 | `vm_eval.c` | L2276-L2280 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2276-L2280) |
 | `vm_eval.c` | L2339-L2341 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2339-L2341) |
 | `vm_eval.c` | L2408-L2410 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2408-L2410) |
 | `vm_eval.c` | L2885 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2885) |
 | `vm_eval.c` | L2902-L2903 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2902-L2903) |
+| `vm_insnhelper.c` | L5139-L5143 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_insnhelper.c#L5139-L5143) |
 
 <!-- source-index:end -->
 
@@ -473,6 +656,7 @@ Concern's included block runs through `base.class_eval`; ActiveStorage's `has_on
 
 - [Ruby `Module#class_eval` / `class_exec` / `module_eval` / `module_exec` 文档](https://docs.ruby-lang.org/en/master/Module.html)
 - [Ruby `BasicObject#instance_eval` / `instance_exec` 文档](https://docs.ruby-lang.org/en/master/BasicObject.html)
+- [Ruby `Module#define_method` 文档](https://docs.ruby-lang.org/en/master/Module.html#method-i-define_method) — 参数形式与「no tricks」的说明
 - [Ruby 的 include、extend、prepend 与方法查找链](/posts/ruby-include-extend-prepend-lookup/)
 - [ActiveSupport::Concern：三段式到底在 append_features 里做了什么](/posts/activesupport-concern/)
 - 站内案例：[routes.draw](/posts/actionpack-routing-draw/)、[ActiveJob queue_as](/posts/activejob-queue-naming/)、[ActiveStorage has_one_attached](/posts/activestorage-has-one-attached/)、[ActionView 模板编译](/posts/actionview-template-compilation/)
