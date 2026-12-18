@@ -16,7 +16,7 @@ description: >-
 > 测量方式：2026-12-18 用 `curl` 拉公网首页与一个商品详情页（PDP），逐个请求资源记录响应头和字节数，再对照源码；
 > 真实用户数据来自 New Relic Browser（NerdGraph 只读 NRQL，2026-12-11 至 12-18）。
 > 和[前一篇 New Relic 文章](/posts/newrelic-rails-db/)一样，不写公司、域名与账号，自研代码不给链接；下文的 `assets.<site>`、`img.<site>` 是两个资源域名的代称。
-> 站内相关：[Rails 资源管理全景](/posts/rails-asset-pipelines-2026/)（理论版）、[商品图管理](/posts/product-image-management/)（图片专题）、[Turbo 学习笔记](/learning/turbo/)。
+> 站内相关：[Rails 资源管理全景](/posts/rails-asset-pipelines-2026/)（理论版）、[整页缓存](/posts/spree-full-page-cache/)（续篇）、[商品图管理](/posts/product-image-management/)（图片专题）、[Turbo 学习笔记](/learning/turbo/)。
 
 [全景篇](/posts/rails-asset-pipelines-2026/)讲的是"该怎么选"，这篇讲的是"一个真实店铺选完以后长什么样"。
 真实项目很少是教科书里的单一管线：Spree 3.x 的前台自带一套 jQuery + Sprockets 的 JS，新代码又想用 Vite、Tailwind 和 Stimulus，
