@@ -224,6 +224,18 @@
     - { slug: git, title: Git 与版本控制 }
     - { slug: ai-tools, title: AI 工具 }
 
+# 9.1：把编辑器操作单独成栏，归档到 /categories/neovim/
+- slug: neovim
+  title: Neovim 高级操作
+  icon: fas fa-keyboard
+  order: 9.1
+  blurb: 把 Neovim 的内置能力用成批处理工具：空缓冲区与保存、`:g`/`:normal`/宏/`argdo`/`bufdo`/`cdo` 批量编辑、Ex 范围与替换、marks/quickfix/LSP/terminal/session 工作流。
+  topics:
+    - { slug: buffers, title: 文件与缓冲区 }
+    - { slug: batch, title: 批量操作 }
+    - { slug: ex, title: Ex 与替换 }
+    - { slug: workflow, title: 导航与工作流 }
+
 - slug: misc
   title: 其它笔记
   icon: fas fa-box-archive

@@ -1,0 +1,34 @@
+# Neovim 高级操作 —— 版本、章节与素材登记表
+#
+# 这个文件是「Neovim 高级操作手册」专栏（/learning/neovim/）的唯一数据源：
+#   versions  基线版本与关键默认值（在本机 Neovim 上实测）
+#   chapters  四章的学习路径，status 决定它出现在"已写成"还是"待整理"
+#   sources   官方文档与 :help 主题（每章引用时给 URL + 访问日期）
+#
+# 新增一章：chapters 里把 status 改 done、填 post，然后按 docs/bilingual-post-template.md
+# 写 _posts/YYYY-MM-DD-<slug>.md，categories 用 [neovim, <columns.yml 里的 topic>]。
+#
+# 口径：命令行为以 Neovim 0.12.0（2026-12-18 实测，-u NONE）为准；功能/默认值随版本漂移，
+# 正文引用 `:help` 主题与官方文档 URL，不引行号。
+
+versions:
+  - { tag: v0.12.0, date: 2026-12-18, headline: "本专栏实测基线；默认 hidden 开启、undofile 关闭、swapfile 开启" }
+
+latest: "0.12.0（2026-12-18 实测）"
+
+chapters:
+  - { order: 1, slug: neovim-empty-buffer-and-save, title: "空缓冲区与保存：为什么 :w 会报 E32", topic: buffers, status: done, post: /posts/neovim-empty-buffer-and-save/, goal: "能解释 buffer / window / tabpage 的分工，并说清 E32、E13、E45、E212、E21 各自由什么造成、怎么修" }
+  - { order: 2, slug: neovim-batch-editing, title: "批量编辑：:g、:normal、宏与 argdo / bufdo / cdo", topic: batch, status: done, post: /posts/neovim-batch-editing/, goal: "能按“行 / 缓冲区 / 文件 / quickfix 条目”四层选对迭代命令，并在批量改写后安全落盘" }
+  - { order: 3, slug: neovim-ex-range-substitute, title: "Ex 范围与替换进阶：从 :s 到 \\zs、submatch 与外部过滤器", topic: ex, status: done, post: /posts/neovim-ex-range-substitute/, goal: "能写带范围和表达式的替换，用 \\zs / \\ze / 环视收窄匹配，并用 shell 过滤器处理整段文本" }
+  - { order: 4, slug: neovim-navigation-and-workflow, title: "导航与工作流：marks、寄存器、quickfix、LSP、terminal 与 session", topic: workflow, status: done, post: /posts/neovim-navigation-and-workflow/, goal: "能把跳转、寄存器、quickfix、LSP、终端、undo 与 session 串成一套不离开编辑器的流程" }
+
+sources:
+  - { title: "Neovim documentation", url: https://neovim.io/doc/user/, note: "官方用户手册入口；各章引用对应页面" }
+  - { title: ":help editing", url: https://neovim.io/doc/user/editing.html, note: "编辑命令、范围、替换与过滤器" }
+  - { title: ":help change", url: https://neovim.io/doc/user/change.html, note: "撤销、重做、重复与替换细节" }
+  - { title: ":help repeat", url: https://neovim.io/doc/user/repeat.html, note: ":global、:normal、:argdo、:bufdo、:cdo 等重复执行命令" }
+  - { title: ":help windows", url: https://neovim.io/doc/user/windows.html, note: "缓冲区、窗口与标签页" }
+  - { title: ":help quickfix", url: https://neovim.io/doc/user/quickfix.html, note: "quickfix、location list、:make 与 :vimgrep" }
+  - { title: ":help lsp", url: https://neovim.io/doc/user/lsp.html, note: "内置 LSP 客户端与默认映射" }
+  - { title: ":help terminal", url: https://neovim.io/doc/user/terminal.html, note: ":terminal 与终端模式按键" }
+  - { title: ":help options", url: https://neovim.io/doc/user/options.html, note: "hidden、undofile、swapfile、virtualedit、inccommand 等选项" }

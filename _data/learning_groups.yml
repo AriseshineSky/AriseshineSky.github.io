@@ -34,7 +34,7 @@
   title: 工具与 Agent
   icon: fas fa-terminal
   order: 6
-  blurb: pi agent 的配置、工作流与扩展——把工具变成系统。
+  blurb: pi agent 的配置、工作流与扩展，以及 Neovim 的高级编辑与批量操作——把工具变成系统。
 
 - key: reading
   title: 读书与生活
