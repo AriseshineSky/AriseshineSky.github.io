@@ -376,14 +376,128 @@ MAILTO=""
 
 - `cd /app`：cron 的默认目录是 `$HOME`，不是应用根。
 - 绝对路径 + 显式 PATH：`bundle`/`ruby` 都可能是版本管理器装的。
-- `flock -n`：**防止上一轮没跑完又起一轮**（比在 Ruby 里加锁更早生效，还没 boot 就挡住了）。
+- `flock -n`：**防止上一轮没跑完又起一轮**（比在 Ruby 里加锁更早生效，还没 boot 就挡住了）。用法与七个坑见 4.3.3。
 - `timeout 900`：卡死的任务要在 15 分钟后被杀掉，否则会一直占着锁。
 - `RAILS_ENV`：见上表。
 - `>> log 2>&1`：stdout 和 stderr 都进日志，失败有迹可循。
 
 **cron 不会替你做的事**：不重试、不告警"今天没跑"、不记录耗时、不允许重叠控制、不保证在部署完成后才跑。这五件事里，前四件在应用内调度器里是默认的，第五件需要你在部署脚本里处理。
 
-### 4.3.3 调度层的九个坑
+### 4.3.3 `flock`：一行 shell 与一行 Ruby，坑在别处
+
+**它保证什么。** `flock(2)` 是**建议锁（advisory）**，而且锁的粒度不是"文件路径"，是**打开的文件描述（open file description）**。三条推论决定了后面所有的用法与坑：
+
+1. 进程崩溃或被 kill 时，内核自动释放——所以它**不会**像 PID 文件那样留下"僵尸锁"；
+2. 锁文件**存在 ≠ 正在运行**；判断"有没有在跑"只能尝试加锁；
+3. 只在"都遵守同一约定"的进程间生效，防不了人手 `bin/rails runner` 跑一遍。
+
+**shell 用法**（Linux，util-linux 的 `flock(1)`）：
+
+```cron
+# 拿不到锁立刻退出（不排队）——cron 防重入的首选
+0 * * * * flock -n /tmp/app_cleanup.lock bundle exec rake app:cleanup
+
+# 最多等 30 秒，等不到才退出
+0 * * * * flock -w 30 /tmp/app_cleanup.lock bundle exec rake app:cleanup
+```
+
+要锁住一整段命令（多条命令共享一把锁）时，用 fd 形式，别把锁写在子命令里：
+
+```sh
+(
+  flock -n 9 || exit 75        # 75 = EX_TEMPFAIL，监控可据此区分"没跑"和"跑失败"
+  bundle exec rake app:cleanup
+  bundle exec rake app:notify
+) 9>/tmp/app_cleanup.lock
+```
+
+**macOS 上没有 `flock(1)`**（实测 `which flock` → 未找到，它是 util-linux 的命令）。本地照抄 cron 行会得到 "command not found"，很容易误判成"锁没生效"。本地要复现，用 Ruby 的 `File#flock` 包一层，或用 `shlock`/`mkdir` 做原子锁。
+
+**Ruby 用法**：核心三点——**非阻塞失败返回 `false`（不抛异常）**、**`File.open` 的 mode 别用 `"w"`**、**`close` 就释放（放 `ensure` 里）**。
+
+```ruby
+# lib/job_lock.rb
+class JobLock
+  # wait: 最多等待秒数；0 表示不排队，拿不到就返回 false
+  def self.run(name, wait: 0)
+    path = Rails.root.join("tmp", "#{name}.lock")
+    file = File.open(path, File::RDWR | File::CREAT, 0o644)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + wait
+
+    loop do
+      if file.flock(File::LOCK_EX | File::LOCK_NB)   # 成功返回 0，被占用返回 false
+        begin
+          file.truncate(0)                            # 写入当前 PID，便于人工排查
+          file.write("#{Process.pid}\n")
+          file.flush
+          yield
+        ensure
+          file.flock(File::LOCK_UN)
+        end
+        return true
+      end
+
+      return false if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+      sleep 0.2
+    end
+  ensure
+    file&.close                                       # close 即释放锁
+  end
+end
+```
+
+实测行为（Ruby 3.3.8 / macOS，括号里是对应的坑号）：
+
+```
+flock(LOCK_EX|LOCK_NB) 成功                => 0
+flock(LOCK_EX|LOCK_NB) 被占用              => false    # 不抛异常（坑 4 的前提）
+同一个 FD 重复加锁                          => 0        # 可重入
+同进程另开一个 FD 抢同一文件                 => false    # 会自己和自己抢（坑 1）
+两个线程共享同一个 File 对象                 => 都拿到 0 # 不是线程锁（坑 2）
+只读 FD 上取 LOCK_EX                        => 0        # 可以；网络文件系统另说（坑 6）
+```
+
+**七个坑**（前五个都能在本机复现）：
+
+| # | 坑 | 现象 | 修法 |
+| --- | --- | --- | --- |
+| 1 | 同进程两个 FD 抢同一文件 | 第二次 `flock` 返回 `false`，看起来"锁失效" | 同进程用 `Mutex`；`flock` 只管进程间 |
+| 2 | 两个线程共享同一个 `File` 对象 | **两个线程都拿到锁**，互斥完全失效 | 进程内互斥用 `Mutex`/`Concurrent::Map`，别指望 flock |
+| 3 | `File.open(path, "w")` | 内容是空的：`"w"` 会 truncate，写进去的 PID 丢了（**锁还在、内容没了**——实测持锁期间另一个 FD 打开 `"w"` 也能截断） | 用 `File::RDWR \| File::CREAT` |
+| 4 | 阻塞模式没有超时 | `flock(LOCK_EX)` 无限等；cron 每轮都排队，进程越堆越多 | `LOCK_NB` + 重试上限，或 shell 的 `-w` |
+| 5 | fork / `daemonize` 继承 fd | **父进程退出不释放锁**：子进程还持有同一个文件描述，只有它退出才真正释放（实测：父退出后另一个进程 `BLOCKED`，子退出后才 `ACQUIRED`） | 显式管理：子进程不要继承锁 fd，或在 fork 前后重新加锁 |
+| 6 | 放在 NFS / SMB 上 | 语义依实现与挂载参数而定，跨主机不可靠 | 跨机器去重改用 Redis `SET NX EX` 或数据库唯一键 |
+| 7 | 锁文件路径不稳定 / 不可写 | `Dir.mktmpdir`、`Tempfile` 每次新路径 → 等于没锁；不同用户跑同一任务 → `Errno::EACCES` 后**静默跳过** | 固定路径（`tmp/`）、固定属主；打开失败要 `abort` 而不是 `return` |
+
+还有一条不属于"坑"但必须知道：**锁是 advisory 的**。它能挡住"下一轮 cron"，挡不住"人手执行一次"，也挡不住另一个不用锁的脚本。
+
+**四种互斥机制的适用范围**（选错是更常见的错误）：
+
+| 机制 | 互斥范围 | 典型用途 |
+| --- | --- | --- |
+| `flock` | 单机、同一内核的进程之间 | cron / Rake / `rails runner` 防重入 |
+| `Mutex` | 单进程的线程之间 | 应用内共享状态 |
+| Redis `SET NX EX` | 跨机 | Sidekiq 唯一作业、多主机定时任务 |
+| 数据库唯一键 | 跨机且持久 | 业务幂等（同一天只发一次账单） |
+
+Sidekiq 场景要特别小心（见 4.5）：**并发 > 1 时，`flock` 只能挡住"同机的另一个进程"**；而 Sidekiq 的重试会主动制造并发——同一 job 的重试可能在另一个进程里跑。所以应用内调度器的重叠保护应该用**幂等键**，而不是 `flock`。
+
+<details markdown="1">
+<summary>English · flock: usage and seven traps</summary>
+
+`flock(2)` is an advisory lock on an **open file description**, not on a path. Consequences: the kernel releases it when the process dies (no stale lock files), the lock file's existence says nothing about whether the job is running, and it only constrains processes that agree to use it.
+
+Shell: `flock -n file cmd` to fail fast, `-w N` to wait, and the fd form (`( flock -n 9 ... ) 9>/path`) to lock a whole block. `flock(1)` is util-linux — **not present on macOS**, so copies of a cron line fail locally with "command not found".
+
+Ruby: `File.open(path, File::RDWR | File::CREAT, 0o644)` plus `flock(File::LOCK_EX | File::LOCK_NB)`, which returns `0` on success and **`false`** on contention (no exception). Close releases; re-locking the same fd is re-entrant.
+
+Seven traps, five reproducible locally: a second fd in the same process contends with the first; two threads sharing one `File` object both "acquire" it; `File.open(path, "w")` truncates even while the lock is held; blocking mode without a timeout stacks cron runs; a forked child inherits the fd so the parent's exit does not release the lock (measured: BLOCKED after the parent exits, ACQUIRED after the child does); NFS/SMB semantics vary, so use Redis or a unique key across hosts; and unstable or unwritable lock paths (Tempfile, per-user temp dirs, different owners) silently mean "no lock".
+
+Scope table: flock for single-host process exclusion, Mutex for threads, Redis `SET NX EX` across hosts, a DB unique key for durable idempotency. For Sidekiq, retries create concurrency across processes, so overlap control needs an idempotency key rather than flock.
+
+</details>
+
+### 4.3.4 调度层的九个坑
 
 | # | 坑 | 说明 |
 | --- | --- | --- |
@@ -588,6 +702,7 @@ Runner: keep scripts in repo, call services, add `CONFIRM`/`DRY_RUN`, explicit e
 
 ## 参考
 
+- [`flock(2)` 手册](https://man7.org/linux/man-pages/man2/flock.2.html)、[`flock(1)` util-linux](https://man7.org/linux/man-pages/man1/flock.1.html)（注意 macOS 默认没有 `flock(1)`）
 - Rails Guides：[The Rails Command Line](https://guides.rubyonrails.org/command_line.html)（runner / custom Rake tasks）、[Threading and Code Execution](https://guides.rubyonrails.org/threading_and_code_execution.html)
 - Rails 源码：`railties/lib/rails/commands/runner/runner_command.rb`、`railties/lib/rails/commands/rake/rake_command.rb`、`railties/lib/rails/command.rb`
 - GitLab：[Rails console / Rails Runner](https://docs.gitlab.com/administration/operations/rails_console/)、[Rake tasks](https://docs.gitlab.com/administration/raketasks/)、[Testing Rake tasks](https://docs.gitlab.com/development/testing_guide/testing_rake_tasks/)
