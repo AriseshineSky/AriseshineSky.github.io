@@ -54,6 +54,10 @@ description: >-
   它们能复用 worker、重试、进 dead/监控。
 - 决定顺序：**一次性 → runner；可复用运维命令 → rake；周期业务任务 → 应用调度器；系统级周期 → cron/systemd/K8s CronJob**；
   高频/长任务不要用"cron 每分钟 boot 一个 Rails"。
+- crontab 只认五个字段，且**日与周是"或"**（`0 3 1 * 1` 不是"1 号且周一"）；`%` 会变成换行
+  （`date +\%F`）、`PATH` 极简、`MAILTO=""` 才是"别发邮件"、注释不能跟在命令后面。
+- **Sidekiq 核心（8.1.8）没有 cron**；`sidekiq-cron` 2.4.0 用"每个进程轮询 + Redis `ZADD` 抢时间槽"
+  做去重，默认 30 秒一轮、漏跑超过 60 秒不补、无重叠保护——这三条决定了它不能当精确调度用。
 
 <details markdown="1">
 <summary>English</summary>
@@ -291,7 +295,8 @@ GitLab 的 [Testing Rake tasks](https://docs.gitlab.com/development/testing_guid
 | **systemd timer** | systemd OnCalendar | 任意命令（ExecStart） | 单机/主机服务，比 cron 有更好的日志/依赖/重启控制 |
 | **Kubernetes CronJob** | cron 表达式 schedule | 一次性 Pod 执行命令 | 容器化部署、云原生；注意与 Deployment 的 worker 区分 |
 | **Solid Queue recurring** | `config/recurring.yml` 的 `schedule:`（Rails 8 默认队列） | 入队 ActiveJob，由常驻 worker 执行 | 周期业务任务，要复用 worker、重试、可见性 |
-| **Sidekiq Cron**（`sidekiq-cron` gem） | cron/YAML 配置 | 把 job 推入 Sidekiq 队列，由 worker 执行 | 已有 Sidekiq 的 Rails 应用做周期任务 |
+| **Sidekiq 核心（8.1.8）** | 无 cron | 只有 scheduled set + poller，负责"到点的 job" | 不能直接写周期任务 |
+| **Sidekiq Cron**（`sidekiq-cron` 2.4.0） | cron/YAML 配置 | 把 job 推入 Sidekiq 队列，由 worker 执行；多进程靠 Redis `ZADD` 抢时间槽 | 已有 Sidekiq 的 Rails 应用做周期任务 |
 | **GitHub Actions / CI schedule** | workflow `on: schedule` | CI runner 执行命令 | 与 CI 相邻的定时任务、外部任务；不适合作为应用内主调度 |
 
 关键区别：**系统 cron 每次启动新进程（每次 boot Rails）**；**Solid Queue/Sidekiq Cron 把"周期触发"
@@ -323,26 +328,74 @@ bundle exec whenever --update-crontab
 注意：`whenever` 只是生成 crontab 行，**运行时仍受系统 cron 的环境限制**；部署时要重新
 `--update-crontab`，容器/K8s 里通常不适合靠 crontab 文件。
 
-### 4.3 直接用 crontab
+### 4.3 crontab：五个字段，和它不告诉你的九件事
+
+先说语法，五个字段分别是 **分、时、日、月、周**：
+
+```cron
+# ┌ 分 0-59
+# │ ┌ 时 0-23
+# │ │ ┌ 日 1-31
+# │ │ │ ┌ 月 1-12
+# │ │ │ │ ┌ 周 0-7（0 和 7 都是周日）
+# │ │ │ │ │
+  0 3 * * 1   cd /app && RAILS_ENV=production bin/rails runner lib/scripts/weekly.rb
+```
+
+字段支持 `*`、`a,b`、`a-b`、`*/n`、`a-b/n`。**日（DOM）与周（DOW）是"或"关系**：两个字段都不是 `*` 时，只要有一个匹配就执行——所以"每月 1 号且周三"没法直接写，要靠命令内部再判断一次。这是新手最常误读的一条。
+
+### 4.3.1 环境：cron 的 shell 几乎什么都没有
+
+`crontab(5)` 说得很清楚：`SHELL` 默认 `/bin/sh`，`HOME` 与 `LOGNAME` 来自 passwd，只有 `SHELL` 和 `HOME` 可以在 crontab 里覆盖。`PATH` 也极简（通常只有 `/usr/bin:/bin`）。落到 Rails 上就是四个必踩的坑：
+
+| 坑 | 现象 | 修法 |
+| --- | --- | --- |
+| Ruby 不是 rbenv/asdf 那个 | `bin/rails` 报 "ruby: No such file" 或版本不对 | 用绝对路径（`/home/app/.rbenv/shims/bin/rails`），或在命令里显式 `source` 版本管理初始化 |
+| 工作目录是 `$HOME` | `bin/rails` 找不到、`.env` 读不到 | 命令开头 `cd /app`，或写绝对路径 |
+| `RAILS_ENV` 没设 | 默认 development：连错库、debug 日志、甚至报 secret 缺失 | 显式 `RAILS_ENV=production`（或 `bin/rails runner -e production`） |
+| 输出没人看 | 失败静默，能跑一年没人知道 | 重定向到文件 + 轮转，或 `MAILTO=""` 明确关掉邮件 |
+
+`MAILTO` 值得单独说：不设它，cron 会把命令的输出用邮件发给 crontab 的 owner（很多机器没配 MTA，于是**输出直接丢失**）；设成空值 `MAILTO=""` 才是"别发邮件"。这两者的差别，是"以为有告警其实没有"的常见来源。
+
+还有一个纯语法坑：**命令里的 `%` 会被 cron 当成换行**，第一个 `%` 之后的内容会变成命令的 stdin。所以 `date +%F` 必须写成 `date +\%F`。
+
+### 4.3.2 一个能上生产的 crontab 行
 
 ```cron
 SHELL=/bin/bash
 PATH=/usr/local/bin:/usr/bin:/bin
+MAILTO=""
 
-# 每小时清理，flock 防重叠，RAILS_ENV 显式，工作目录固定
+# 每小时清理，flock 防重叠，RAILS_ENV 显式，工作目录固定，输出进日志
 0 * * * * cd /app && RAILS_ENV=production /usr/bin/flock -n /tmp/app_cleanup.lock \
-  bin/rails runner lib/scripts/cleanup.rb >> /var/log/app/cleanup.log 2>&1
+  /usr/bin/timeout 900 /home/app/.rbenv/shims/bundle exec rails runner lib/scripts/cleanup.rb \
+  >> /var/log/app/cleanup.log 2>&1
 ```
 
-必须显式处理：
+逐个解释为什么每一项都在：
 
-- `cd /app`：cron 的默认目录是 `$HOME`，不是应用根；
-- 绝对路径/完整 PATH；`bin/rails` 需要的 Ruby/Bundler 环境（rbenv/asdf 等初始化）；
-- `RAILS_ENV=production`（或 `-e production`）；
-- 日志重定向到文件/stdout，并配置日志轮转；
-- `flock`/Redis lock/DB advisory lock 防重入；
-- `timeout`/应用内 `statement_timeout` 防长期占锁；
-- 监控退出码与"多久没跑"的 dead-man's switch（cron 不会替你告警）。
+- `cd /app`：cron 的默认目录是 `$HOME`，不是应用根。
+- 绝对路径 + 显式 PATH：`bundle`/`ruby` 都可能是版本管理器装的。
+- `flock -n`：**防止上一轮没跑完又起一轮**（比在 Ruby 里加锁更早生效，还没 boot 就挡住了）。
+- `timeout 900`：卡死的任务要在 15 分钟后被杀掉，否则会一直占着锁。
+- `RAILS_ENV`：见上表。
+- `>> log 2>&1`：stdout 和 stderr 都进日志，失败有迹可循。
+
+**cron 不会替你做的事**：不重试、不告警"今天没跑"、不记录耗时、不允许重叠控制、不保证在部署完成后才跑。这五件事里，前四件在应用内调度器里是默认的，第五件需要你在部署脚本里处理。
+
+### 4.3.3 调度层的九个坑
+
+| # | 坑 | 说明 |
+| --- | --- | --- |
+| 1 | 日/周是"或" | `0 3 1 * 1` 不是"1 号且周一"，是"1 号**或**周一" |
+| 2 | `%` 变换行 | `date +%F` 要写 `date +\%F` |
+| 3 | 时区是主机的 | 容器里常是 UTC，于是"凌晨 3 点"变成北京时间 11 点 |
+| 4 | PATH 极简 | 版本管理器装的 ruby/gem 找不到 |
+| 5 | 无重叠保护 | 任务超时就会叠加；要 `flock`/`timeout` |
+| 6 | 无重试 | 失败就是失败，下一轮才再试 |
+| 7 | 无"没跑"告警 | 只能用 dead-man's switch（外部心跳）补 |
+| 8 | 部署窗口会漏跑 | 停机跨过触发点，这班就没了（应用内调度器同样有这问题，见 4.5） |
+| 9 | 注释不能跟在命令后面 | `crontab(5)` 明说：同一行的 `#` 属于命令的一部分 |
 
 ### 4.4 应用内调度器（Rails 8 推荐方向）
 
@@ -376,6 +429,103 @@ Cron is a trigger, not a Rails runtime. System crontab, `whenever`, systemd time
 
 </details>
 
+### 4.5 Sidekiq 的定时任务：核心没有 cron，靠 sidekiq-cron 补
+
+先纠正一个常见假设：**Sidekiq 8.1.8 核心不带 cron**。它只有 scheduled set（一个 Redis sorted set）和一个 poller 把"到点的 job"从集合推进队列（`lib/sidekiq/scheduled.rb`）。想写"每天 3 点跑一次"，三条路：
+
+| 方案 | 谁提供 | 代价 |
+| --- | --- | --- |
+| `sidekiq-cron`（本文） | 开源 gem，`2.4.0` | 多一个 gem + 一个轮询线程；语义要自己搞清 |
+| Sidekiq Enterprise periodic jobs | 商业版，闭源 | 要授权；功能与运维界面更完整 |
+| 自建（Solid Queue recurring / 自研 poller） | Rails 8 自带或自己写 | 要么换队列，要么维护调度代码 |
+
+#### 4.5.1 配置：一个 YAML 文件
+
+```ruby
+# Gemfile
+gem "sidekiq-cron", "~> 2.4"
+```
+
+```yaml
+# config/schedule.yml（支持 ERB）
+cleanup_old_sessions:
+  cron: "0 3 * * *"
+  class: "CleanupSessionsJob"
+  queue: maintenance
+
+refresh_search_index:
+  cron: "*/10 * * * *"
+  class: "RefreshSearchIndexJob"
+  queue: maintenance
+  args:
+    batch: 500
+```
+
+```ruby
+# config/initializers/sidekiq_cron.rb
+Sidekiq::Cron.configure do |config|
+  config.cron_schedule_file = "config/schedule.yml"   # 默认值就是它
+  config.cron_poll_interval = 30                      # 轮询间隔（秒），默认 30
+end
+```
+
+也可以不用 YAML，直接在代码里建：
+
+```ruby
+Sidekiq::Cron::Job.create(name: "cleanup", cron: "0 3 * * *",
+                          class: "CleanupSessionsJob", queue: "maintenance")
+
+Sidekiq::Cron::Job.find("cleanup")&.disable!   # 暂停（保留定义）
+Sidekiq::Cron::Job.find("cleanup")&.enqueue!   # 手动立即跑一次
+```
+
+`load_from_hash!` / `load_from_array!` 带感叹号：**会把 YAML 里没有的任务从 Redis 删掉**。用它做"配置即真相"很合适，但如果线上还有手工加的任务，一次部署就会把它们清掉——这是本方案最容易出事故的一行。
+
+#### 4.5.2 它怎么保证"多进程不重复执行"
+
+这是 sidekiq-cron 最值得读的一段，也是"为什么它能跑在多进程/多主机上"的答案：
+
+- `Sidekiq::Launcher.prepend(Sidekiq::Cron::Launcher)`（`lib/sidekiq/cron/launcher.rb:46`），于是**每个 Sidekiq server 进程都会启动一个 cron poller**（`:14`、`:23-25`）。
+- poller 每 `cron_poll_interval` 秒（默认 30，`lib/sidekiq/cron.rb:71`）跑一轮，遍历所有 job 调 `test_and_enqueue_for_time!`（`lib/sidekiq/cron/job.rb:123`）。
+- `should_enqueue?`（`:103`）里做了一次 **Redis `ZADD` 抢占**：把一个"时间槽"写进 `job_enqueued_key`，**只有 `ZADD` 返回 1 的那个进程**才真正入队（`:108-113`）。所以去重不是"只让一个进程轮询"，而是所有进程都算、由 Redis 的原子写决定谁赢。
+- 历史槽位由 `REMEMBER_THRESHOLD = 24 * 60 * 60`（`:12`）限制，每次入队后用 `ZREM ... BYSCORE` 清掉 24 小时前的记录（`:117-119`），避免 Redis 无限增长。
+
+#### 4.5.3 它**不**保证的事情（比功能更重要）
+
+| 语义 | 实际行为 | 依据 |
+| --- | --- | --- |
+| 漏跑补跑 | **不补**。上一班次已过去超过 `reschedule_grace_period`（默认 60 秒）就跳过 | `past_scheduled_time?`（`job.rb:678-683`）、默认值（`cron.rb:77`） |
+| 触发精度 | 最多晚一个轮询间隔（默认 30 秒） | `cron_poll_interval`（`cron.rb:71`） |
+| 重叠控制 | **没有**。任务超过周期就会叠加 | 库里没有 overlap 选项 |
+| 重试 | 交给 Sidekiq 的重试机制（会重复执行，任务要幂等） | Sidekiq 核心语义 |
+| 部署窗口 | 停机跨过触发点 = 这班丢了（就是上面"不补跑"） | `reschedule_grace_period` |
+
+这解释了运维最常问的两个问题：**"我 3:02 部署完，3:00 的任务为什么没跑？"**（过了 60 秒宽限期，跳过）和 **"为什么实际在 3:00:27 才跑？"**（轮询粒度）。要"部署完补一次"，就在发布脚本里显式 `enqueue!` 或用一次性的 backfill，而不是指望调度器。
+
+#### 4.5.4 Sidekiq cron 的六个坑
+
+| # | 坑 | 处理 |
+| --- | --- | --- |
+| 1 | cron 任务和业务共用队列，长任务把队列堵住 | 给周期任务单开 `maintenance` 队列并配独立并发 |
+| 2 | 任务不幂等，重试导致重复副作用 | 用唯一键/幂等写入（`upsert`、`create_or_find_by`），或先查"这一班跑过没" |
+| 3 | 多主机时钟漂移 | 全部机器开 NTP；`cron` 依赖"现在几点"，时钟偏 5 分钟就整班错位 |
+| 4 | 用 `load_from_hash!` 部署，误删线上手工任务 | 要么全部纳入 YAML，要么改用非 bang 版本 |
+| 5 | 在 cron job 里做几十分钟的活 | 只做"发现 + 入队"，把重活拆成多个 job |
+| 6 | 没有任何观测 | 看 Web UI（`require "sidekiq/cron/web"` 后多一个 Cron tab），或监控 `last_enqueue_time` / jid 历史；再补一个"多久没跑"的外部告警 |
+
+<details markdown="1">
+<summary>English · Sidekiq cron</summary>
+
+Sidekiq 8.1.8 core has no cron: it ships a scheduled sorted set plus a poller (`lib/sidekiq/scheduled.rb`). Recurring work needs `sidekiq-cron` (open source, 2.4.0), Sidekiq Enterprise's periodic jobs (commercial), or a scheduler of your own.
+
+`sidekiq-cron` loads `config/schedule.yml` (ERB supported) or accepts `Sidekiq::Cron::Job.create(name:, cron:, class:, queue:)`; `disable!`/`enable!`/`enqueue!` work at runtime, and the bang variants of `load_from_hash!` delete jobs that are no longer in the YAML — convenient until they remove a job someone added by hand.
+
+Multi-process safety is the interesting part: `Sidekiq::Launcher.prepend(Sidekiq::Cron::Launcher)` (launcher.rb:46) starts a poller in **every** server process (`:14`, `:23-25`), each ticking every `cron_poll_interval` (30s, cron.rb:71) and calling `test_and_enqueue_for_time!` (job.rb:123). `should_enqueue?` (job.rb:103) claims the time slot with a Redis `ZADD`; only the process whose write returns 1 enqueues (`:108-113`), and slots older than `REMEMBER_THRESHOLD` (24h, `:12`) are pruned.
+
+What it does not do matters more: no backfill (runs older than `reschedule_grace_period`, 60s by default, are skipped — `past_scheduled_time?` at job.rb:678-683, default at cron.rb:77), no precision beyond the poll interval, no overlap protection, and retries come from Sidekiq itself, so jobs must be idempotent.
+
+</details>
+
 ## 五、怎么选：场景矩阵
 
 | 需求 | 推荐方式 | 原因 |
@@ -386,6 +536,8 @@ Cron is a trigger, not a Rails runtime. System crontab, `whenever`, systemd time
 | 部署/发布钩子 | Rake task | 和 release 流程绑定，失败非零退出 |
 | 每小时/每天业务周期任务 | Solid Queue recurring / Sidekiq Cron | 常驻 worker、重试、监控、不重复 boot |
 | 每分钟级指标/同步 | 常驻 worker/调度器，不是 cron+runner | 每次 boot Rails 太贵、易重叠 |
+| 触发要精确到秒、或不能接受漏跑 | 自建调度/常驻 timer，别用 cron 表达式 | crontab 最小粒度是分钟；sidekiq-cron 还有 30 秒轮询抖动且超过宽限期不补 |
+| 部署完要"补跑一次" | 发布脚本里显式 `enqueue!` 或 backfill | 调度器不会替你补；见 4.5.3 |
 | 主机磁盘/日志清理 | systemd timer / cron 直接执行 shell | 不需要 Rails 环境 |
 | K8s 里周期批处理 | CronJob → thin script/rake/job | 容器隔离、资源限额、可观测 |
 | 长耗时/大任务 | 入队后台 job，分批处理 | 避免阻塞 worker、可重试可恢复 |
@@ -424,6 +576,8 @@ One-off debugging → `rails runner`. Reviewed backfill → repo script + runner
 - 防重入：`flock`/advisory lock/唯一键/幂等；
 - 监控"失败次数 + 最后成功时间"（dead-man's switch）；
 - 高频/长任务不要用 cron 每次启动 Rails；交给常驻 worker。
+- 用 `sidekiq-cron` 时：周期任务单开队列；job 必须幂等（重试会重复执行）；全机开 NTP；
+  `load_from_hash!` 会删掉 YAML 之外的任务，部署前确认；补一个"多久没跑"的外部告警。
 
 <details markdown="1">
 <summary>English · Production checklist</summary>
@@ -438,7 +592,9 @@ Runner: keep scripts in repo, call services, add `CONFIRM`/`DRY_RUN`, explicit e
 - Rails 源码：`railties/lib/rails/commands/runner/runner_command.rb`、`railties/lib/rails/commands/rake/rake_command.rb`、`railties/lib/rails/command.rb`
 - GitLab：[Rails console / Rails Runner](https://docs.gitlab.com/administration/operations/rails_console/)、[Rake tasks](https://docs.gitlab.com/administration/raketasks/)、[Testing Rake tasks](https://docs.gitlab.com/development/testing_guide/testing_rake_tasks/)
 - Chatwoot：[Backend Guidelines — Avoid Side Effects in lib/tasks](https://chatwoot.help/hc/handbook/articles/1743728412-backend-guidelines)
-- [Solid Queue](https://github.com/rails/solid_queue)、[sidekiq-cron](https://github.com/sidekiq-cron/sidekiq-cron)、[whenever](https://github.com/javan/whenever)
+- [Solid Queue](https://github.com/rails/solid_queue)、[sidekiq-cron](https://github.com/sidekiq-cron/sidekiq-cron)（`v2.4.0`，commit `3af55a8f29c99d1c5ea1452fe4595635c3ddf938`）、[whenever](https://github.com/javan/whenever)
+- [sidekiq 8.1.8](https://rubygems.org/gems/sidekiq/versions/8.1.8)、[sidekiq-cron 2.4.0](https://rubygems.org/gems/sidekiq-cron/versions/2.4.0)、`crontab(5)` 手册
+- [Solid Queue recurring tasks](https://github.com/rails/solid_queue#recurring-tasks)
 - 站内：[Sidekiq 会丢任务吗](/posts/sidekiq-lose-jobs/)、[Rails 后端进阶地图](/learning/rails-backend/)、[Rails 启动与装配](/learning/rails-railties/)
 
 <!-- source-index:begin -->
@@ -458,3 +614,18 @@ Runner: keep scripts in repo, call services, add `CONFIRM`/`DRY_RUN`, explicit e
 | `rake_command.rb` | L19-L28 | [查看](https://github.com/rails/rails/blob/v8.1.3/rake_command.rb#L19-L28) |
 
 <!-- source-index:end -->
+
+### sidekiq-cron 源码索引
+
+对照版本：`sidekiq-cron` `v2.4.0`（commit `3af55a8f29c99d1c5ea1452fe4595635c3ddf938`）。这一组引用只用于 4.5 节的多进程去重与漏跑语义；行号以该 tag 为准。
+
+| 文件 | 位置 | 源码 |
+| --- | --- | --- |
+| `lib/sidekiq/cron/job.rb` | L12 | [查看](https://github.com/sidekiq-cron/sidekiq-cron/blob/3af55a8f29c99d1c5ea1452fe4595635c3ddf938/lib/sidekiq/cron/job.rb#L12) |
+| `lib/sidekiq/cron/job.rb` | L103-L112 | [查看](https://github.com/sidekiq-cron/sidekiq-cron/blob/3af55a8f29c99d1c5ea1452fe4595635c3ddf938/lib/sidekiq/cron/job.rb#L103-L112) |
+| `lib/sidekiq/cron/job.rb` | L116-L120 | [查看](https://github.com/sidekiq-cron/sidekiq-cron/blob/3af55a8f29c99d1c5ea1452fe4595635c3ddf938/lib/sidekiq/cron/job.rb#L116-L120) |
+| `lib/sidekiq/cron/job.rb` | L123-L130 | [查看](https://github.com/sidekiq-cron/sidekiq-cron/blob/3af55a8f29c99d1c5ea1452fe4595635c3ddf938/lib/sidekiq/cron/job.rb#L123-L130) |
+| `lib/sidekiq/cron/job.rb` | L678-L683 | [查看](https://github.com/sidekiq-cron/sidekiq-cron/blob/3af55a8f29c99d1c5ea1452fe4595635c3ddf938/lib/sidekiq/cron/job.rb#L678-L683) |
+| `lib/sidekiq/cron/launcher.rb` | L14-L25 | [查看](https://github.com/sidekiq-cron/sidekiq-cron/blob/3af55a8f29c99d1c5ea1452fe4595635c3ddf938/lib/sidekiq/cron/launcher.rb#L14-L25) |
+| `lib/sidekiq/cron.rb` | L71-L78 | [查看](https://github.com/sidekiq-cron/sidekiq-cron/blob/3af55a8f29c99d1c5ea1452fe4595635c3ddf938/lib/sidekiq/cron.rb#L71-L78) |
+
