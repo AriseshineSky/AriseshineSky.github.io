@@ -318,7 +318,7 @@ C.define_method(:d, C.instance_method(:a))  # 接受 UnboundMethod（owner 需�
 | `obj.method(:m)` | ❌ `TypeError: bind argument must be a subclass of ...`——已绑定的 `Method` 不能跨无关类使用 |
 | `:to_s`（Symbol） | ❌ `TypeError` |
 
-返回值是**方法名符号**（`# => :a`）。另外 `define_method` 在 3.3.8 上是 `Module` 的 **public** 方法（`Module.public_method_defined?(:define_method) # => true`），所以 `C.define_method(:x) { }` 不需要 `send`；反倒是 `private`、`include` 这些是私有的，别把两者记混。
+返回值是**方法名符号**（`# => :a`）。另外 `define_method` 在 3.3.8 上是 `Module` 的 **public** 方法（`Module.public_method_defined?(:define_method) # => true`），所以 `C.define_method(:x) { }` 不需要 `send`；反倒是 `private`、`public`、`protected`、`module_function` 这些是私有的（`include`/`prepend`/`attr_*` 和它一样是 public），别把两者记混。
 
 ### 4.2 闭包：它能捕获局部变量（`def` 不能）
 
