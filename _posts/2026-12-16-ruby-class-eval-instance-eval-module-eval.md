@@ -44,12 +44,13 @@ C.instance_eval { self } # => C
 - 连带的三个坑：`private` 也跟 definee 走（`instance_eval { private; def x }` 是**私有类方法**）；`alias_method` 跟 `self` 走（无法给刚定的类方法起别名）；私有单例方法不出现在 `singleton_methods` 里。
 - **`define_method` 与 `def` 的差别不是语法糖**：能捕获局部变量、方法名可运行时计算；但不能 `yield`（解析期 `SyntaxError: Invalid yield`）、不能隐式 `super`、且 block 的宽松 arity 会被丢弃（"no tricks"，`proc.c:209-233`）。详见第四节。
 - `instance_eval`/`class_eval` 的 block 形式保留**定义 block 时的词法常量作用域**；string 形式按接收者的命名空间查常量（Ruby 3.3.8 实测，见第三节）。
+- **`@x` 永远读写当前 `self` 的实例变量**：`S.class_eval { @x = 1 }` 把 `@x` 存在类对象 `S` 上；`def self.get_x = @x` 虽然定义在 `#<Class:S>`，调用 `S.get_x` 时新栈帧的 `self` 是接收者 `S`，所以读到 `S` 的 `@x`。子类 `T < S` 调用 `T.get_x` 时 `self` 是 `T`，读的是 `T` 自己的 `@x`（见 2.2）。
 - 优先用 block + `define_method`/`class_exec`/`instance_exec`；string eval 只在必须生成整段代码时用，并传 `__FILE__`/`__LINE__`。
 
 <details markdown="1">
 <summary>English</summary>
 
-All three APIs change `self` to the receiver. On a class receiver, `class_eval`/`instance_eval` have the same `self` (= the class), but `def foo` defines an **instance method** in `class_eval`/`module_eval`, while in `instance_eval` it defines a **singleton method** (a class method for a class receiver). `define_method`/`attr_accessor` inside `instance_eval` are ordinary calls on `self` (the class/module), so they define instance methods, unlike `def`. `class_eval` and `module_eval` are the same Module method; `instance_eval` exists on any object; `instance_exec`/`class_exec`/`module_exec` pass custom arguments and have no string form. Block forms keep the lexical constant scope of the block; string forms evaluate using the receiver's namespace (observed on Ruby 3.3.8). Prefer blocks and explicit `define_method`/`class << self`; use string eval only with `__FILE__`/`__LINE__` and never with untrusted input.
+All three APIs change `self` to the receiver. On a class receiver, `class_eval`/`instance_eval` have the same `self` (= the class), but `def foo` defines an **instance method** in `class_eval`/`module_eval`, while in `instance_eval` it defines a **singleton method** (a class method for a class receiver). `define_method`/`attr_accessor` inside `instance_eval` are ordinary calls on `self` (the class/module), so they define instance methods, unlike `def`. `class_eval` and `module_eval` are the same Module method; `instance_eval` exists on any object; `instance_exec`/`class_exec`/`module_exec` pass custom arguments and have no string form. Block forms keep the lexical constant scope of the block; string forms evaluate using the receiver's namespace (observed on Ruby 3.3.8). Prefer blocks and explicit `define_method`/`class << self`; use string eval only with `__FILE__`/`__LINE__` and never with untrusted input. Class-level instance variables follow the same rule: `S.class_eval { @x = 1 }` stores `@x` on the class object `S`, and although `def self.get_x` is defined on `#<Class:S>`, calling `S.get_x` makes the frame's `self` the receiver `S`, so the body's `@x` reads `S`'s instance variable; `T.get_x` for `T < S` has `self = T` and reads `T`'s own `@x`.
 
 </details>
 
@@ -115,7 +116,157 @@ p S.get_y                         # 2
 - `S.class_eval { @x = 1 }` 和 `S.instance_eval { @x = 1 }` 改的是同一个对象上的 ivar；
   区别不在 ivar，而在**方法定义**（下一节）。
 
-### 2.2 常量查找：block 带词法作用域，string 按接收者命名空间
+### 2.2 为什么类方法能读 `@x`：ivar 永远查当前 `self`
+
+上面的 `S.get_x` 能读到 `S.class_eval { @x = 1 }` 设的值，并没有“类方法能访问类字段”这种特殊规则。
+**`@x` 就是普通实例变量：字节码只把它编译成“对当前 `self` 读写 ivar”；谁在那一刻是 `self`，就读写谁的 ivar。**
+`class_eval` 的 block 里 `self` 是类对象 `S`，所以 `@x` 落在 `S` 这个对象上；
+`S.get_x` 的方法条目虽然放在 `#<Class:S>` 的 `m_tbl`，但调用时新栈帧的 `self` 仍然是接收者 `S`。
+
+| 代码 | 当时 `self` 是谁 | 结果 |
+| --- | --- | --- |
+| `S.class_eval { @x = 1 }` | `S`（类对象，`T_CLASS`） | `@x` 存进 `S` 的类扩展字段 `fields_obj` |
+| `def self.get_x = @x` | 定义时 `self` 是 `S`；`self.` 编译成 `definesmethod` | 方法条目进 `#<Class:S>` 的 `m_tbl` |
+| `S.get_x` 里的 `@x` | 调用栈帧的 `self` 是接收者 `S` | 读 `S` 的 `@x` → `1` |
+
+#### ① `@x = 1`：写进 `S` 的类字段，不是 `S.new` 的 ivar
+
+`S.class_eval do ... end` 的 block 形式走 `yield_under`（`vm_eval.c:2195`），它把捕获块重新绑定到接收者（`vm_eval.c:2230`）：
+
+```c
+/* vm_eval.c:2230 */
+new_captured.self = self;   /* self 是 class_eval 的接收者 S */
+
+/* vm_eval.c:2237 */
+cref = vm_cref_push(ec, self, ep, TRUE, singleton);
+```
+
+块里的 `@x = 1` 编译成 `setinstancevariable`（`insns.def:222-230`），指令实现直接取当前帧的 `GET_SELF()`：
+
+```c
+/* insns.def:222-230 */
+setinstancevariable
+(ID id, IVC ic)
+(VALUE val)
+()
+{
+    vm_setinstancevariable(GET_ISEQ(), GET_SELF(), id, val, ic);
+}
+```
+
+`vm_setinstancevariable` 对 `T_CLASS`/`T_MODULE` 走 fast path `vm_setivar_class`；
+miss 后落到 `vm_setivar_slowpath_ivar` / `rb_ivar_set`（`vm_insnhelper.c:1691-1718`、`vm_insnhelper.c:1467-1505`）。
+普通对象与类对象的差别在 `ivar_set` 的分派（`variable.c:1997-2014`）：
+
+```c
+/* variable.c:1997-2014 */
+switch (BUILTIN_TYPE(obj)) {
+  case T_OBJECT:
+    return obj_ivar_set(obj, id, val);
+  case T_CLASS:
+  case T_MODULE:
+    {
+        IVAR_ACCESSOR_SHOULD_BE_MAIN_RACTOR(id);
+        bool dontcare;
+        return class_ivar_set(obj, id, val, &dontcare);
+    }
+  default:
+    return generic_ivar_set(obj, id, val);
+}
+```
+
+`class_ivar_set` 从 `RCLASS_WRITABLE_FIELDS_OBJ(obj)` 取 `fields_obj`（`variable.c:4599-4617`），
+这个 `fields_obj` 挂在类对象自己的 `rb_classext_t` 上（`internal/class.h:558-563`）。
+所以 `S.instance_variables == [:@x]`；而 `S.new` 是另一个 `T_OBJECT`，走 `obj_ivar_set` 写它自己的 ivar 表，
+`S.new.instance_variables == []`。
+
+#### ② `def self.get_x`：方法条目进 `#<Class:S>`，不是 `S` 的实例方法表
+
+`def self.get_x = @x` 的 AST 是 `NODE_DEFS`；compiler 先编译 receiver（`self` → 当前的 `S`），再发 `definesmethod`（`compile.c:11376-11390`）：
+
+```c
+/* compile.c:11376-11390 */
+case NODE_DEFS:{
+  ID mid = RNODE_DEFS(node)->nd_mid;
+  const rb_iseq_t * singleton_method_iseq = NEW_ISEQ(RNODE_DEFS(node)->nd_defn,
+                                                     rb_id2str(mid),
+                                                     ISEQ_TYPE_METHOD, line);
+  CHECK(COMPILE(ret, "defs: recv", RNODE_DEFS(node)->nd_recv));
+  ADD_INSN2(ret, node, definesmethod, ID2SYM(mid), singleton_method_iseq);
+  ...
+}
+```
+
+`definesmethod` 弹出栈上的 `obj`（此刻是 `S`），调用 `vm_define_method(..., TRUE)`（`insns.def:833-839`）：
+
+```c
+/* vm_insnhelper.c:6018-6037 */
+if (is_singleton) {
+    klass = rb_singleton_class(obj); /* class and frozen checked in this API */
+    visi = METHOD_VISI_PUBLIC;
+}
+else {
+    klass = CREF_CLASS_FOR_DEFINITION(cref);
+    visi = vm_scope_visibility_get(ec);
+}
+...
+rb_add_method_iseq(klass, id, (const rb_iseq_t *)iseqval, cref, visi);
+```
+
+`rb_singleton_class` 通过 `singleton_class_of(obj, true)` 取得或创建 `S` 的单例类（`class.c:2916-2920`）；
+`rb_add_method_iseq` → `rb_method_entry_make` 把方法条目插入该类的 `m_tbl`（`vm_method.c:1588-1611`、`vm_method.c:1439`）。
+`S` 这个对象的方法查找链从 `#<Class:S>` 开始，所以 `S.get_x` 找得到；
+`S.new` 的查找链从 `S` 的实例方法表开始，没有 `get_x`。
+
+#### ③ 调用 `S.get_x`：栈帧的 `self` 是接收者 `S`
+
+方法定义在哪张表，不影响方法体里的 `self` 是谁。Ruby 推入方法调用帧时，把 `calling->recv` 作为新帧的 `self`：
+
+```c
+/* vm_insnhelper.c:3483-3496 */
+vm_push_frame(ec, iseq, VM_FRAME_MAGIC_METHOD | VM_ENV_FLAG_LOCAL, calling->recv,
+              calling->block_handler, (VALUE)me,
+              ISEQ_BODY(iseq)->iseq_encoded + opt_pc, sp,
+              local_size - param_size,
+              ISEQ_BODY(iseq)->stack_max);
+```
+
+调用 `S.get_x` 时 `calling->recv == S`，所以方法体执行时 `GET_SELF()` 仍是 `S`（不是 `#<Class:S>`）。
+方法体里的 `@x` 编译成 `getinstancevariable`，同样使用 `GET_SELF()`：
+
+```c
+/* insns.def:209-218 */
+getinstancevariable
+(ID id, IVC ic)
+()
+(VALUE val)
+{
+    val = vm_getinstancevariable(GET_ISEQ(), GET_SELF(), id, ic);
+}
+```
+
+读路径 `vm_getivar` 对 `T_CLASS`/`T_MODULE` 也是取 `RCLASS_WRITABLE_FIELDS_OBJ(obj)`（`vm_insnhelper.c:1255-1295`）；
+没有 `fields_obj` 时走 `rb_ivar_lookup`，同样从类的 `fields_obj` 找（`variable.c:1433-1454`）。
+于是 `S.get_x` 读的正是 ① 写进 `S` 的 `fields_obj` 的 `@x`，返回 `1`。
+
+反过来，若写成 `S.class_eval { def get_x = @x }`（没有 `self.`），`get_x` 是实例方法；
+`S.new.get_x` 时 `self` 是那个实例，读的是实例自己的 `@x`（通常是 `nil`），和 `S` 的类实例变量无关。
+
+#### ④ 换成子类调用：方法继承，ivar 不继承
+
+```ruby
+class T < S; end
+T.get_x                         # => nil
+T.instance_variable_set(:@x, 2)
+T.get_x                         # => 2   self 是 T，读 T 的 @x
+S.get_x                         # => 1   self 是 S，读 S 的 @x
+```
+
+`T.get_x` 能调到这个方法，是因为 `#<Class:T>` 的父类链里有 `#<Class:S>`（单例类的继承）；
+但方法体里的 `self` 是接收者 `T`，`@x` 在 `T` 的 `fields_obj` 里查，所以不会因为 `S` 有 `@x` 就读到 `1`。
+类实例变量（`@x`）不随类继承，这一点和 `@@x` 的类变量表查找不同。
+
+### 2.3 常量查找：block 带词法作用域，string 按接收者命名空间
 
 这是很容易忽略的细节（以下为 Ruby 3.3.8 实测）：
 
@@ -153,6 +304,8 @@ end
 <summary>English · Constants and ivars</summary>
 
 All forms set `self` to the receiver, so `@x` is an instance variable on the receiver (for a class receiver, a class instance variable). Block forms keep the lexical constant scope where the block was defined: top-level `M.class_eval { X }` sees top-level `X`, while `M.class_eval("X")` evaluates in `M`'s namespace and sees `M::X`. Nested modules see enclosing lexical constants in both forms. Prefer blocks; string eval is harder to reason about and debug.
+
+`@x` always reads/writes the current `self`: inside the block `self` is the class object `S`, so `@x = 1` is stored on `S` (`T_CLASS` path via `RCLASS_WRITABLE_FIELDS_OBJ`, `vm_insnhelper.c:1286`). `def self.get_x` is a singleton method on `#<Class:S>` (`vm_define_method`, `vm_insnhelper.c:6018-6037`), but calling `S.get_x` pushes a method frame whose `self` is the receiver `S` (`vm_insnhelper.c:3491`), and `getinstancevariable` uses `GET_SELF()` (`insns.def:209-218`). Thus `S.get_x` returns `S`'s `@x`; for `class T < S; end`, `T.get_x` has `self = T` and reads `T`'s own `@x` (nil unless set), because class-level instance variables are not inherited.
 
 </details>
 
@@ -698,13 +851,32 @@ Concern's included block runs through `base.class_eval`; ActiveStorage's `has_on
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
 | `proc.c` | L209-L233 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/proc.c#L209-L233) |
+| `vm_eval.c` | L2195 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2195) |
+| `vm_eval.c` | L2230 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2230) |
 | `vm_eval.c` | L2237 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2237) |
 | `vm_eval.c` | L2276-L2280 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2276-L2280) |
 | `vm_eval.c` | L2339-L2341 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2339-L2341) |
 | `vm_eval.c` | L2408-L2410 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2408-L2410) |
 | `vm_eval.c` | L2885 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2885) |
 | `vm_eval.c` | L2902-L2903 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L2902-L2903) |
+| `insns.def` | L209-L218 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/insns.def#L209-L218) |
+| `insns.def` | L222-L230 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/insns.def#L222-L230) |
+| `insns.def` | L833-L839 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/insns.def#L833-L839) |
+| `vm_insnhelper.c` | L1255-L1295 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_insnhelper.c#L1255-L1295) |
+| `vm_insnhelper.c` | L1286 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_insnhelper.c#L1286) |
+| `vm_insnhelper.c` | L1467-L1505 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_insnhelper.c#L1467-L1505) |
+| `vm_insnhelper.c` | L1691-L1718 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_insnhelper.c#L1691-L1718) |
+| `vm_insnhelper.c` | L3491 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_insnhelper.c#L3491) |
 | `vm_insnhelper.c` | L5139-L5143 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_insnhelper.c#L5139-L5143) |
+| `vm_insnhelper.c` | L6018-L6037 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_insnhelper.c#L6018-L6037) |
+| `variable.c` | L1433-L1454 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/variable.c#L1433-L1454) |
+| `variable.c` | L1997-L2014 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/variable.c#L1997-L2014) |
+| `variable.c` | L4599-L4617 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/variable.c#L4599-L4617) |
+| `internal/class.h` | L558-L563 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/internal/class.h#L558-L563) |
+| `compile.c` | L11376-L11390 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/compile.c#L11376-L11390) |
+| `class.c` | L2916-L2920 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/class.c#L2916-L2920) |
+| `vm_method.c` | L1439 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_method.c#L1439) |
+| `vm_method.c` | L1588-L1611 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_method.c#L1588-L1611) |
 
 <!-- source-index:end -->
 
