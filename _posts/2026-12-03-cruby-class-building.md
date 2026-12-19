@@ -123,23 +123,116 @@ $ ruby -e 'module M; def m; end; end
 - 把 `Foo` 的 `super` 改成这个 iclass；
 - iclass 不会出现在 `ObjectSpace` 的正常遍历里，也会被 `ancestors` 展开成 `M`。
 
-于是"祖先链"其实是一条**混合链**：`RClass` 与 iclass 交替出现。`origin_` 字段就是用来从 iclass
-找回到"My 是谁的 iclass"的——`class.c:1176` 附近的 `RCLASS_ORIGIN` 逻辑就是干这个的
-（`origin[1] = RCLASS_ORIGIN(p)` 这类代码在调整整条链的 origin 指针）。
+于是"祖先链"其实是一条**混合链**：`RClass` 与 iclass 交替出现。但这里有两个不同的指针，
+必须分开看，否则 `origin_` 很容易被误读成"父类指针"：
 
-`prepend` 是同一个机制的镜像：iclass 插在**类的前面**，所以方法查找先命中模块。实测：
+| 指针 | 回答的问题 | 典型指向 | 谁在用 |
+| --- | --- | --- | --- |
+| `RCLASS_SUPER(c)` | **顺序**：祖先链里的下一个节点是谁 | 父类、下一个 iclass、单例类 | 方法查找、`super`、`ancestors` |
+| `RCLASS_ORIGIN(c)` | **身份**：这个节点代表哪个"真实类/模块" | 普通类指自己；iclass 指它代理的模块/原始类 | `owner`、方法定义/删除、缓存、clone |
+| `RCLASS_INCLUDER(iclass)` | **来源**：谁 include/prepend 了我 | 执行 include/prepend 的类 | 诊断、移除/回溯 |
+| `RBASIC_CLASS(iclass)` | 我暴露的是谁的方法表 | 被 include/prepend 的模块 | `m_tbl` 的身份 |
 
-```console
-$ ruby -e 'module P; def bar; :from_p; end; end
-  class Foo; def bar; :from_foo; end; end
-  Foo.prepend(P)
-  p Foo.instance_method(:bar).owner, Foo.ancestors.first(3)'
-P
-[P, Foo, Object]
+`origin_` 不是"谁 include 了我"；那是 `includer`。`origin_` 的默认值是**自己**：
+`class_alloc0` 里 `RCLASS_SET_ORIGIN(obj, obj)`，所以普通类/模块的
+`RCLASS_ORIGIN(C) == C`（`class.c:812`、`internal/class.h:232`）。只有在
+include/prepend/clone 需要让一个 iclass 代表某个原始类/模块时，它才指向别处。
+
+#### 4.1 include：一个 iclass 代理，`super` 指向原来的父类
+
+`include M` 时，`do_include_modules_at` 新建一个 `T_ICLASS`（`class.c:1941`）：
+
+```text
+Foo (RClass, origin=Foo)
+  RCLASS_SUPER ──► iclass(M)
+                     ├─ RBasic.klass     = M        （这个 iclass 暴露谁的方法表）
+                     ├─ RCLASS_M_TBL     = M.m_tbl
+                     ├─ RCLASS_ORIGIN    = M        （身份：它代表模块 M）
+                     ├─ RCLASS_INCLUDER  = Foo      （来源：谁 include 了 M）
+                     └─ RCLASS_SUPER     = Object   （顺序：Foo 原来的父类）
 ```
 
-**`owner` 从 `Foo` 变成了 `P`，但 `Foo` 的方法还在**（它只是排到了后面）。这也是 `prepend` 比
-`include` 更适合"包装已有实现"的原因：`super` 还能回调到类自己的版本。
+对应 `rb_include_class_new`（`class.c:1759-1783`）：新 iclass 的 `m_tbl` 直接指向模块的
+`m_tbl`，`const_tbl`/`cvc_tbl` 共享，`RBASIC_CLASS(iclass)` 设成模块，`origin` 先设成自己；
+`do_include_modules_at` 再把它插到 `Foo` 和 `Object` 之间（`class.c:1940-1954`）。
+所以：
+
+- `Foo.ancestors` 是 `[Foo, M, Object]`，但 `Foo.superclass` 仍是 `Object`：`superclass`
+  会跳过 iclass，找真实父类；
+- `Foo.instance_method(:m).owner` 是 `M`，不是 `#<ICLASS>`：方法项的 `defined_class`
+  会经 `RCLASS_ORIGIN` 还原成模块；
+- `Foo#bar` 里的 `super` 从 `Foo.super`（也就是 `iclass(M)`）开始，所以先到 `M#bar`；
+- `M#bar` 里的 `super` 从 `iclass(M).super` 开始，也就是 `Object`，**不会**回到 `Foo#bar`。
+  include 是"插在类后面"，不是包在类外面；这也是 include 不能包装类方法的原因。
+
+#### 4.2 prepend：先把类自己的方法搬到 origin iclass，再把模块插到前面
+
+`prepend` 不是简单地把 iclass 放在类前面。它先调用 `ensure_origin(klass)`
+（`class.c:2026-2046`），把类自己的方法表搬到一条新的 origin iclass 上：
+
+```text
+prepend 之前：
+Foo (origin=Foo, m_tbl=Foo methods, super=Object)
+
+ensure_origin(Foo) 之后：
+Foo (origin=O, m_tbl=空, super=O) ──► O (origin=O, m_tbl=Foo methods, super=Object) ──► Object
+```
+
+然后再把 `P` 的 iclass 插到 `Foo` 和 `O` 之间（`class.c:2049-2061`）：
+
+```text
+Foo (origin=O, m_tbl=空) ──► iclass(P) ──► O (origin=O, m_tbl=Foo methods) ──► Object
+                               │
+                               ├─ RBASIC.klass = P
+                               ├─ m_tbl = P.m_tbl
+                               ├─ origin = P
+                               ├─ includer = Foo
+                               └─ super = O
+```
+
+`ensure_origin` 的作用就是给"被 prepend 的类的原始方法"一个可寻址的身份：`Foo` 变成入口壳，
+`O` 才是 `Foo` 原始方法的 owner，`RCLASS_ORIGIN(Foo) = O`。于是：
+
+- `Foo.ancestors` 是 `[P, Foo, Object]`（`O` 被显示成 `Foo`）；
+- `Foo.instance_method(:bar).owner` 是 `P`；
+- `P#bar` 的 `super` 从 `iclass(P).super` 开始，也就是 `O`，所以能调到 `Foo` 的原始 `bar`；
+- `Foo` 原始 `bar` 的 `super` 从 `O.super` 开始，也就是 `Object`，不会回到 `P`。
+  这就是 prepend 能"包装"类方法、而 include 不能的原因。
+
+```console
+$ ruby -e 'module P; def bar; :p; end; end
+  class Foo; def bar; :f; end; end
+  Foo.prepend(P)
+  p Foo.ancestors, Foo.instance_method(:bar).owner'
+[P, Foo, Object, Kernel, BasicObject]
+P
+```
+
+`ensure_origin` 会把新生成的 origin iclass 标记成 `iclass_is_origin`，并清空 `Foo.m_tbl`；
+这些细节在 `RCLASS_SET_ORIGIN` / `RICLASS_OWNS_M_TBL_P` 里（`internal/class.h:677-709`）。
+`origin_` 是"我是谁的原始方法表"，`super` 是"我后面是谁"——prepend 正是把这两件事拆开：
+`Foo.origin = O`，但 `Foo.super = iclass(P)`。
+
+#### 4.3 `origin_` 在别处怎么被使用
+
+`RCLASS_ORIGIN` 不是给 `ancestors` 用的；它主要出现在四类地方：
+
+1. **还原真实类**：`rb_class_real` 会跳过 `T_ICLASS` 和 `FL_SINGLETON`，`Object#class`、
+   `class_path` 都靠它（`object.c:283-311`）。`Foo.ancestors` 里那个显示成 `Foo` 的节点，
+   内部可能是一个 `T_ICLASS`，`RCLASS_ORIGIN` 让它重新指向 `Foo`。
+2. **方法归属**：方法查找在 iclass 上找到方法表后，`owner`/`defined_class` 要还原成模块；
+   `remove_method` 也会先 `klass = RCLASS_ORIGIN(klass)` 再改方法表
+   （`vm_method.c:1287`、`vm_method.c:2091`）。
+3. **`instance_methods(false)`**：不递归时，如果 `RCLASS_ORIGIN(mod) != mod`（prepend 过的类），
+   会先把 `mod` 换成 origin，再列原始方法（`class.c:2449-2457`）。
+4. **clone**：复制一个带 include/prepend 的类时，要重建整条 origin 链；`class.c:1176-1229`
+   里 `origin[1] = RCLASS_ORIGIN(p)` 就是在记录"旧 iclass 的 origin 对应哪个新 origin"，
+   最后把 clone 的 `origin_` 接回去。这段不是普通 include 路径，而是 clone 路径。
+
+`origin_` 和 `super` 的差别可以压成一句话：**`super` 决定方法查找往哪走，`origin_` 决定
+"走到这个节点时，它算谁"。** 把 `super` 当 origin，会得到错误的 `owner`；把 `origin` 当 super，
+会跳过祖先链里的模块。
+
 
 方法表本身是 `rb_id_table`（ID → `rb_method_entry_t`，`method.h:55`；调用用的是 cme，
 `method.h:63`）。插方法就是往这张表里写一条，所以 `define_method` 在运行时才确定方法名——它绕过的
@@ -480,52 +573,22 @@ class Foo; include M; def bar; end; end
 
 ## 源码索引
 
-对照版本：[`ruby/ruby@v4.0.3`](https://github.com/ruby/ruby/tree/v4.0.3)。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+对照版本：[`ruby/ruby@v4.0.3`](https://github.com/ruby/ruby/tree/v4.0.3)（CRuby 4.0.3）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
 
-| 文件 | 位置 | 源码 |
+| 文件 | 引用位置 | 源码 |
 | --- | --- | --- |
-| `class.c` | L850 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/class.c#L850) |
-| `class.c` | L971 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/class.c#L971) |
-| `class.c` | L1176 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/class.c#L1176) |
-| `class.c` | L1375-L1402 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/class.c#L1375-L1402) |
-| `class.c` | L1388-L1390 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/class.c#L1388-L1390) |
-| `class.c` | L1393-L1395 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/class.c#L1393-L1395) |
-| `class.c` | L1411-L1424 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/class.c#L1411-L1424) |
-| `class.c` | L1413-L1414 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/class.c#L1413-L1414) |
-| `class.c` | L2903-L2914 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/class.c#L2903-L2914) |
-| `class.c` | L2917 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/class.c#L2917) |
-| `internal/class.h` | L79-L132 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/internal/class.h#L79-L132) |
-| `internal/class.h` | L82 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/internal/class.h#L82) |
-| `internal/class.h` | L83-L85 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/internal/class.h#L83-L85) |
-| `internal/class.h` | L116 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/internal/class.h#L116) |
-| `internal/class.h` | L137-L144 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/internal/class.h#L137-L144) |
-| `internal/class.h` | L245 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/internal/class.h#L245) |
-| `internal/class.h` | L529-L533 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/internal/class.h#L529-L533) |
-| `internal/class.h` | L547-L556 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/internal/class.h#L547-L556) |
-| `vm_insnhelper.c` | L1210-L1234 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_insnhelper.c#L1210-L1234) |
-| `vm_insnhelper.c` | L5924 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_insnhelper.c#L5924) |
-| `vm_insnhelper.c` | L6018-L6037 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_insnhelper.c#L6018-L6037) |
-| `method.h` | L55 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/method.h#L55) |
-| `method.h` | L55-L65 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/method.h#L55-L65) |
-| `method.h` | L63 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/method.h#L63) |
-| `insns.def` | L209-L229 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/insns.def#L209-L229) |
-| `insns.def` | L338-L345 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/insns.def#L338-L345) |
-| `insns.def` | L807-L818 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/insns.def#L807-L818) |
-| `insns.def` | L823-L839 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/insns.def#L823-L839) |
+| `class.c` | L812、L850、L971、L1176-L1229、L1375-L1402、L1388-L1390、L1393-L1395、L1411-L1424、L1413-L1414、L1759-L1783、L1940-L1954、L1941、L2026-L2046、L2049-L2061、L2449-L2457、L2903-L2914、L2917 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/class.c#L812) |
+| `internal/class.h` | L79-L132、L82、L83-L85、L116、L137-L144、L232、L245、L529-L533、L547-L556、L677-L709 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/internal/class.h#L79-L132) |
+| `vm_insnhelper.c` | L1210-L1234、L5924、L6018-L6037 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_insnhelper.c#L1210-L1234) |
+| `object.c` | L283-L311 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/object.c#L283-L311) |
+| `vm_method.c` | L768-L786、L1287、L2091 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_method.c#L768-L786) |
+| `method.h` | L55、L55-L65、L63 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/method.h#L55) |
+| `insns.def` | L209-L229、L338-L345、L807-L818、L823-L839 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/insns.def#L209-L229) |
 | `vm_insnhelper.h` | L129 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_insnhelper.h#L129) |
-| `variable.c` | L2001-L2013 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/variable.c#L2001-L2013) |
-| `variable.c` | L4206-L4217 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/variable.c#L4206-L4217) |
-| `variable.c` | L4219-L4231 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/variable.c#L4219-L4231) |
-| `variable.c` | L4247-L4300 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/variable.c#L4247-L4300) |
-| `variable.c` | L4303-L4315 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/variable.c#L4303-L4315) |
-| `variable.c` | L4525-L4595 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/variable.c#L4525-L4595) |
-| `variable.c` | L4599-L4617 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/variable.c#L4599-L4617) |
+| `variable.c` | L2001-L2013、L4206-L4217、L4219-L4231、L4247-L4300、L4303-L4315、L4525-L4595、L4599-L4617 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/variable.c#L2001-L2013) |
 | `internal/imemo.h` | L247-L302 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/internal/imemo.h#L247-L302) |
-| `vm_method.c` | L768-L786 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_method.c#L768-L786) |
 | `vm_core.h` | L911-L922 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm_core.h#L911-L922) |
 | `eval_intern.h` | L192-L201 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/eval_intern.h#L192-L201) |
-| `vm.c` | L4529-L4534 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm.c#L4529-L4534) |
-| `vm.c` | L4532-L4537 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm.c#L4532-L4537) |
-| `vm.c` | L4781-L4787 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm.c#L4781-L4787) |
+| `vm.c` | L4529-L4534、L4532-L4537、L4781-L4787 | [查看](https://github.com/ruby/ruby/blob/v4.0.3/vm.c#L4529-L4534) |
 
 <!-- source-index:end -->
