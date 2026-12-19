@@ -7,7 +7,8 @@
 - 文中 `box.c:406`、`internal/class.h:393` 这类行号**均以该 commit 为准**，换版本会漂移
 - 官方文档：源码内 `doc/language/*.md`、`NEWS.md`
 
-博客导读：[Ruby::Box：进程内的命名空间隔离](/posts/ruby-box-namespace/)
+博客导读：[Ruby::Box：进程内的命名空间隔离](/posts/ruby-box-namespace/)、
+[CRuby 的方法存在哪、怎么找：m_tbl、方法查找、super 与变量内存模型](/posts/cruby-methods-memory-model/)
 
 ## 目录
 

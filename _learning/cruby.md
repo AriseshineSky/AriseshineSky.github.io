@@ -14,6 +14,7 @@ group: ruby
 
 - [Ruby::Box：进程内的命名空间隔离](/posts/ruby-box-namespace/) — 为什么需要 box、它隔离了什么、三套机制（classext COW / 帧级 box / per-box 状态）与代价
 - [从官方文档到源码：Ruby 文档的使用路线](/posts/rdoc/) — 定位方法：`ri` / "Show source" / `make rdoc` / grep 注册宏，把 Ruby 方法名映到下面各章引用的 `file:line`
+- [CRuby 的方法存在哪、怎么找：m_tbl、方法查找、super 与变量内存模型](/posts/cruby-methods-memory-model/) — `m_tbl`/method entry/definition、`cc_tbl` 缓存与 `search_method0`、`super` 用 `RCLASS_SUPER(RCLASS_ORIGIN(...))`、实例/类/类变量与类体局部变量的内存位置，配对象模型与栈帧图
 
 ## 分章笔记（仓库内）
 
@@ -62,6 +63,6 @@ group: ruby
 
 ## 后续可扩展
 
-对象形状（shape）与 ivar 布局、GC 写屏障与 box、Ractor 与 box 的共存、
+GC 写屏障与 box、Ractor 与 box 的共存、
 `cc_tbl` 移出 classext 后的 COW 频率；字节码之后可继续：YJIT/ZJIT 如何消费 iseq、
 `YARB` 的完整字段与 bootsnap 缓存策略、`trace_*` 与 `TracePoint` 的性能代价。
