@@ -31,6 +31,10 @@ group: systems
 7. [Ruby Fiber 生态实战：Scheduler、Async、Falcon 与 Rails 全链路](/posts/ruby-fiber-ecosystem-rails-falcon/) ——
    钩子覆盖面、`io_wait` 实现、Rails `isolation_level = :fiber`、PostgreSQL/MySQL/Redis/HTTP/日志/C 扩展的阻塞点，
    以及 Shopify BFCM 2025 Falcon 迁移的真实收益、事故与公开 talk/blog
+7b. [Ruby Scheduler 的 C 层：scheduler.c 里的钩子与调用点](/posts/ruby-fiber-scheduler-c-internals/) ——
+   `thread->scheduler` 与三条可见性规则、`verify_interface` 的五个必选方法、每个钩子只是一次 `rb_funcall`、
+   `io.c`/`thread.c`/`thread_sync.c` 里的触发点、三条"装了却没反应"的原因，以及实测钩子开销（裸切换 91 ns，
+   经钩子的 `sleep(0)` 163–167 ns）
 8. 三语言对照与选型 —— 8 组基准 + 生产事故清单 + 决策树
 
 **专题**：[CPU 眼里的进程、线程、Fiber 切换](/posts/cpu-perspective-process-thread-fiber-switch/) ——
@@ -58,7 +62,7 @@ group: systems
 ## 怎么读
 
 先读第 1 篇建立统一模型，然后按语言挑一路往下钻：**想搞懂原理走 C**（第 2-3 篇，机制全在明面上），
-**想在 Python 项目里落地走第 4-5 篇**，**想在 Rails/Ruby 侧做异步走第 6-7 篇**，最后第 8 篇收口。
+**想在 Python 项目里落地走第 4-5 篇**，**想在 Rails/Ruby 侧做异步走第 6-7 篇**（想直接读 C 桥接就跳到 7b），最后第 9 篇收口。
 
 ## 关键参考资料
 

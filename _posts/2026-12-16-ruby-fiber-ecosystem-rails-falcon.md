@@ -11,6 +11,7 @@ description: >-
 ---
 
 > 专栏：[协程实现研究](/learning/coroutine/)（第 7 篇）。
+> C 层怎么桥接（`thread->scheduler`、五个必选钩子、`io.c`/`thread_sync.c` 的调用点）：[Ruby Scheduler 的 C 层](/posts/ruby-fiber-scheduler-c-internals/)。
 > 前置：[Ruby Fiber 的 C 层解剖](/posts/ruby-fiber-c-internals/)（第 6 篇，`cont.c` 与栈切换）。
 > 对照：Ruby 3.3.8 / 本机 `pg`、`async`、`falcon` 生态；官方文档、talk 与博客访问日期 **2026-12-16**。
 > 相关：[Ruby / Rails 线程安全](/learning/ruby-thread-safety/)、[Redis 深度研究](/learning/redis/)。
