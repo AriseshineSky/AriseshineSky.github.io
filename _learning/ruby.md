@@ -21,8 +21,11 @@ permalink 都以该 tag 为准，所以上游改动不会让链接指错位置�
    实测线程 11912 帧 / Fiber 1487 帧
 3. [CRuby 的类是怎么构建出来的：从 rb_define_class 到 defineclass 指令](/posts/cruby-class-building/) —
    `RClass` + `rb_classext_t`、`defineclass` 指令、include/prepend 生成的 iclass、单例类、常量表
+4. [从官方文档到源码：Ruby 文档的使用路线](/posts/rdoc/) — **方法篇**：用 `ri`、`make rdoc`、注册宏三步把 `Array#map` 这类方法名定位到 `rb_ary_collect` 这样的 C 函数，再回到上面三篇读机制
 
 ## 相关专栏
+
+找不到某个方法的 C 实现时，先走 [文档 → 注册宏 → C 函数](/posts/rdoc/) 这条路，别在 `array.c` 里瞎翻。
 
 - [CRuby GC 源码研究](/learning/ruby-gc/) — RVALUE 与 size pool、GC 触发线、写屏障与分代
 - [CRuby 源码笔记](/learning/cruby/) — Ruby::Box 的进程内命名空间隔离

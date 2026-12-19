@@ -13,6 +13,7 @@ group: ruby
 ## 导读
 
 - [Ruby::Box：进程内的命名空间隔离](/posts/ruby-box-namespace/) — 为什么需要 box、它隔离了什么、三套机制（classext COW / 帧级 box / per-box 状态）与代价
+- [从官方文档到源码：Ruby 文档的使用路线](/posts/rdoc/) — 定位方法：`ri` / "Show source" / `make rdoc` / grep 注册宏，把 Ruby 方法名映到下面各章引用的 `file:line`
 
 ## 分章笔记（仓库内）
 
