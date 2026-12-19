@@ -464,6 +464,217 @@ The probe prints `C.ancestors` (`[P, C, B, A, ...]`) and the `super` chain from 
 
 </details>
 
+## 八、C 层实现：继承链、`T_ICLASS` 与方法表项的可见性位
+
+前面七节都是"从 Ruby 看会发生什么"。这一节换到 C：`ancestors` 那张顺序表在内核里到底是什么结构，`private` 改的到底是哪一位，以及 `define_method` 为什么在 `class_eval` 里听话、在 `instance_eval` 里不听话。
+
+### 8.1 三个结构体
+
+一个类在 C 里是 `struct RClass` + `rb_classext_t`；方法表是 `ID → rb_method_entry_t *` 的哈希；方法体（ISeq 或 cfunc）单独放在 `rb_method_definition_t` 里。
+
+```text
+class C  ──►  struct RClass / rb_classext_t
+                ├─ super   ──► 父类，或 include/prepend 产生的 T_ICLASS
+                ├─ m_tbl   ──► id_table：ID(:foo) → rb_method_entry_t*
+                └─ origin_ ──► 指向自己；被 prepend 时指向"搬出去的原件"
+
+rb_method_entry_t（一个名字一项，method.h:55-61）
+  ┌────────────────────────────────────────────────────────┐
+  │ flags          ← 低两位是可见性（METHOD_ENTRY_VISI）      │
+  │ defined_class  ← 真正定义它的类（可能是一个 T_ICLASS）     │
+  │ def            → rb_method_definition_t（方法体，可共享）  │
+  │ called_id / owner                                       │
+  └────────────────────────────────────────────────────────┘
+```
+
+`anchors`：`RCLASS_SUPER`（`internal/class.h:222`）、`RCLASS_ORIGIN`（`:232`）、`rb_method_entry_t`（`method.h:55-61`）。
+
+### 8.2 `include`：插一个 `T_ICLASS`，不动模块本体
+
+`rb_include_module`（`class.c:1800`）→ `do_include_modules_at`（`:1877`）。关键动作是 `rb_include_class_new(module, super_class)`（`:1759`）：为被包含的模块造一个 **`T_ICLASS` 副本**，它的 `m_tbl` 直接**指向模块自己的方法表**（不复制条目），然后把这个副本插进父类链。
+
+```text
+class C < Base; include M; end
+
+C ──super──► #<ICLASS M> ──super──► Base ──► Object
+│              │                     │
+C 的 m_tbl     M 的 m_tbl（共享）      Base 的 m_tbl
+
+查找 :m 时：C 里没有 → ICLASS(M) 命中有 → defined_class 记成那个 ICLASS
+（C 在 M 前面，所以 C 自己定义的同名方法优先——这就是 include 不覆盖类自身方法的原因）
+```
+
+### 8.3 `prepend`：先把"原件"搬走，再插到前面
+
+`prepend` 的顺序和 `include` 不同，靠 `ensure_origin`（`class.c:2027`）实现：
+
+```text
+prepend M 之前：   D ──super──► Base        D.m_tbl = { :m => D 的实现 }
+
+ensure_origin(D)：
+  ① origin = T_ICLASS，接管 D 原来的 m_tbl
+  ② D.m_tbl 清空；D.origin_ = origin；origin.super = Base；D.super = origin
+
+再插 ICLASS(M)（插在 D 与 super 之间）：
+  D ──► ICLASS(M) ──► origin(D 的原方法) ──► Base
+        ▲
+        └─ search_method0 从 D 出发，D 的表已空，于是先命中 M
+
+ancestors 呈现：[M, D, Base]（Ruby 层看到的名字顺序）
+```
+
+**这就解释了 prepend 为什么能"拦截"**：不是它优先级更高，而是**D 自己的方法被搬进了 origin**，链上先遇到的是 M 的 `T_ICLASS`。`rb_prepend_module` 见 `class.c:2050`。
+
+### 8.4 查找：一条 `for` 循环走完 super 链
+
+`search_method0`（`vm_method.c:1685`）是整个方法查找的核心：
+
+```c
+for (; klass; klass = RCLASS_SUPER(klass)) {
+    if ((me = lookup_method_table(klass, id)) != 0) break;
+}
+if (defined_class_ptr) *defined_class_ptr = klass;
+```
+
+`lookup_method_table`（`:1253`）就是查那张 id_table。循环结束时 `klass` 停在"命中的那一格"——它可能是类，也可能是 `T_ICLASS`，这就是 `me->defined_class` 的由来。`ancestors`、`super`、`instance_method(:x).owner` 全部是这条链的不同投影。
+
+### 8.5 可见性存在"方法表项"上，不在方法体上
+
+`rb_method_visibility_t` 只有四个值（`method.h:31-37`）：`UNDEF 0`、`PUBLIC 1`、`PRIVATE 2`、`PROTECTED 3`，两个 bit。`METHOD_ENTRY_VISI(me)`（`method.h:71`）从 `me->flags` 里取这两位：
+
+```text
+        rb_method_definition_t（方法体：ISeq / cfunc，一份）
+                 ▲                 ▲
+        ┌────────┘                 └────────┐
+  me #1: :m  flags=PUBLIC      me #2: :m  flags=PRIVATE
+        └────────── 同一个 def，两个表项 ──────────┘
+```
+
+所以 `private :m` / `public :m` 这类写法**不重新编译方法**，只改表项的标志位（`rb_method_entry_set(klass, id, me, visi)`，`method.h:228` 声明）。这也是 `alias_method`、`define_method` 能"同一份代码、不同可见性"的原因。
+
+### 8.6 无参 `private`：它改的是 cref 里的词法状态
+
+`rb_mod_private`（`vm_method.c:2968`）→ `set_visibility`（`:2837`）：
+
+```c
+static VALUE
+set_visibility(int argc, const VALUE *argv, VALUE module, rb_method_visibility_t visi)
+{
+    if (argc == 0) {
+        scope_visibility_check();
+        rb_scope_visibility_set(visi);   /* 没有参数：换成"默认可见性" */
+        return Qnil;
+    }
+    set_method_visibility(module, argc, argv, visi);  /* 有参数：改已有表项 */
+    ...
+}
+```
+
+`rb_scope_visibility_set`（`:2252`）→ `vm_cref_set_visibility`（`:2244`）只做一件事：把 `rb_vm_cref()->scope_visi` 写成新值。而 `scope_visi` 是 **`rb_cref_t` 的字段**（`method.h:45-50`），也就是"当前词法作用域的默认可见性"。
+
+**结论**：无参 `private` 不是"把类设成私有"，而是"把当前 cref 的默认值改成 private"，供**之后**的 `def` / `define_method` 读取。它是作用域状态，不是类属性。
+
+### 8.7 调用点：一次检查，三种结果
+
+方法能不能被调用，不在定义处决定，而在调用处由 `rb_method_call_status`（`vm_eval.c:833`）判断：
+
+```text
+visi == PUBLIC                        → OK
+visi == PRIVATE  && scope == CALL_PUBLIC → method_missing（MISSING_PRIVATE）
+visi == PROTECTED && scope == CALL_PUBLIC:
+      defined_class = me->owner       （若是 T_ICLASS，取 RBASIC(->klass)）
+      self.is_a?(defined_class) ? OK : MISSING_PROTECTED
+```
+
+所以 **protected 不是"别人不能调"，而是"接收者必须是同一族"**——C 层就是一次 `rb_obj_is_kind_of`。另外还有一个特例：`original_id == method_missing` 时直接放行，否则 `private` 的 `method_missing` 会再也调不到。
+
+### 8.8 `define_method` 如何与这一切协同
+
+定义路径有两条，最后汇到同一个地方：
+
+```text
+  def foo ...                     define_method(:foo) { ... }
+      │                                   │
+  rb_scope_visibility_get()      rb_vm_cref_in_context(mod, mod)
+  （读 cref.scope_visi）             ├─ 找到 → CREF_SCOPE_VISI(cref)
+      │                             └─ 找不到 → { PUBLIC, FALSE }
+      └──────────────┬────────────────────┘
+                     ▼
+      rb_add_method(_iseq)(klass, id, ..., visi)     ← 可见性由这里落位
+                     ▼
+              rb_method_entry_t.flags
+```
+
+`rb_mod_define_method`（`proc.c:2529`）只有 10 行，但它解释了本栏目前一篇（[eval 的区别](/posts/ruby-class-eval-instance-eval-module-eval/)）里那个"奇怪"的现象：
+
+```c
+const rb_cref_t *cref = rb_vm_cref_in_context(mod, mod);
+const rb_scope_visibility_t default_scope_visi = {METHOD_VISI_PUBLIC, FALSE};
+const rb_scope_visibility_t *scope_visi = &default_scope_visi;
+
+if (cref) scope_visi = CREF_SCOPE_VISI(cref);
+return rb_mod_define_method_with_visibility(argc, argv, mod, scope_visi);
+```
+
+`rb_vm_cref_in_context(mod, mod)` 要求**当前 cref 的定义上下文正好是 `mod`**。于是三种写法分叉：
+
+| 写法 | cref 是否等于 `mod` 的 cref | 结果 |
+| --- | --- | --- |
+| `class C; private; define_method(:h)` | 是 | **private** |
+| `C.class_eval { private; define_method(:h) }` | 是（cref 被换成 C） | **private** |
+| `C.instance_eval { private; define_method(:h) }` | 否（cref 是单例类） | **public** |
+| `Other.call(C)` 里 `C.define_method(:x)` | 否 | **public** |
+
+实测（Ruby 3.3.8）：
+
+```ruby
+class E; end
+class F; def self.go(m) = m.define_method(:x) { :x }; end
+F.go(E);                       E.public_instance_methods(false)   # => [:x]
+class G; private; define_method(:h) { :h }; end
+                               G.private_instance_methods(false)  # => [:h]
+class H; end
+H.class_eval { private; define_method(:i) { :i } }
+                               H.private_instance_methods(false)  # => [:i]
+class I; end
+I.instance_eval { private; define_method(:j) { :j } }
+                               I.public_instance_methods(false)   # => [:j]
+```
+
+最后一行就是"`instance_eval` 里 `self` 与 cref 分叉"的 C 层原因：`private` 改的是**单例类**的 cref，而 `define_method` 要找的是 **`I` 的** cref，找不到就用默认的 PUBLIC。
+
+`define_method` 内部还有两条分支：传 `Method`/`UnboundMethod` 时走 `rb_method_entry_set(mod, id, method->me, visi)`（`proc.c:2465`，直接复用已有表项），传 block 时走 `rb_add_method(mod, id, VM_METHOD_TYPE_BMETHOD, procval, visi)`（`:2479`，新造一个 BMethod 定义）。两条分支都吃同一份 `scope_visi->method_visi`。
+
+### 8.9 一张对照表
+
+| Ruby 写法 | C 入口 | 改了什么 |
+| --- | --- | --- |
+| `class C < Base` | `rb_define_class` → `rb_class_new` | 设 `super` |
+| `include M` | `rb_include_module`（`class.c:1800`） | 插一个 `T_ICLASS(M)` 到 super 链 |
+| `prepend M` | `rb_prepend_module`（`:2050`） | `ensure_origin` 搬走原表，再插 `T_ICLASS(M)` |
+| `extend M` | `rb_extend_object` | 对单例类做 include |
+| `private` / `public` / `protected`（无参） | `set_visibility`（`vm_method.c:2837`） | 改 `cref.scope_visi`（词法默认值） |
+| `private :m`（带参） | `set_method_visibility`（`:2808`） | 改已有 `me->flags` 的两位 |
+| `define_method(:m)` | `rb_mod_define_method`（`proc.c:2529`） | 取 cref 的 visi → `rb_add_method` |
+| `obj.m`（调用） | `rb_method_call_status`（`vm_eval.c:833`） | 只读 `me->flags`，不写 |
+
+<details markdown="1">
+<summary>English · The C layer</summary>
+
+A class is `struct RClass` plus `rb_classext_t`: `super` points at the parent (or at a `T_ICLASS`), `m_tbl` is an `ID → rb_method_entry_t *` table, and `origin_` points at itself unless `prepend` moved the original table aside. A method entry holds `flags` (the low two bits are visibility), `defined_class`, and a pointer to a shared method definition, so one body can back several entries with different visibility.
+
+`include` calls `rb_include_class_new` (`class.c:1759`) to make a `T_ICLASS` that shares the module's method table, then splices it after the class. `prepend` (`:2050`) first calls `ensure_origin` (`:2027`), which moves the class's own table into an origin `T_ICLASS` and clears the class, then splices the module in front — which is why the prepended module is found first, not because of priority.
+
+Lookup is a loop in `search_method0` (`vm_method.c:1685`) walking `RCLASS_SUPER` and stopping at the first `T_ICLASS` or class that has the ID; the stop position becomes `defined_class`.
+
+Visibility lives on the *entry*, not the body (`METHOD_ENTRY_VISI`, `method.h:71`), so `private :m` only flips two bits. A bare `private` is different: it writes `cref.scope_visi` (`vm_method.c:2244-2256`), a lexical default that later `def`/`define_method` read.
+
+Call-time checking is `rb_method_call_status` (`vm_eval.c:833`): private on a public call goes to `method_missing`; protected additionally requires `self` to be a kind of the owner's class — literally one `rb_obj_is_kind_of`.
+
+`define_method` (`proc.c:2529`) asks `rb_vm_cref_in_context(mod, mod)` for a cref whose definition context is that module. Found → use its `scope_visi`; not found → default PUBLIC. That single branch explains why `class_eval { private; define_method }` is private while `instance_eval { private; define_method }` is public, and why calling `OtherClass.define_method` from elsewhere always yields a public method. Verified on ruby 3.3.8.
+
+</details>
+
 ## 要做什么
 
 | 症状 | 原因 | 动作 |
@@ -512,3 +723,33 @@ The probe prints `C.ancestors` (`[P, C, B, A, ...]`) and the `super` chain from 
 | `activesupport/lib/active_support/concern.rb` | L129-L140 | [查看](https://github.com/rails/rails/blob/v8.1.3/activesupport/lib/active_support/concern.rb#L129-L140) |
 
 <!-- source-index:end -->
+
+### CRuby 源码索引
+
+第八节引用的是 CRuby，版本与 [CRuby 源码笔记](/learning/cruby/) 不同，单列一张表：`ruby/ruby` commit `85ddef263a`（CRuby 4.0.3）。行号以该 commit 为准。
+
+| 文件 | 位置 | 源码 |
+| --- | --- | --- |
+| `internal/class.h` | L222 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/internal/class.h#L222) |
+| `internal/class.h` | L232 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/internal/class.h#L232) |
+| `method.h` | L31-L42 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/method.h#L31-L42) |
+| `method.h` | L45-L50 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/method.h#L45-L50) |
+| `method.h` | L55-L61 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/method.h#L55-L61) |
+| `method.h` | L71 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/method.h#L71) |
+| `method.h` | L228 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/method.h#L228) |
+| `class.c` | L1759-L1770 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/class.c#L1759-L1770) |
+| `class.c` | L1800-L1835 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/class.c#L1800-L1835) |
+| `class.c` | L1877-L1920 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/class.c#L1877-L1920) |
+| `class.c` | L2027-L2050 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/class.c#L2027-L2050) |
+| `class.c` | L2050-L2080 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/class.c#L2050-L2080) |
+| `vm_method.c` | L1253-L1260 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_method.c#L1253-L1260) |
+| `vm_method.c` | L1685-L1712 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_method.c#L1685-L1712) |
+| `vm_method.c` | L2244-L2256 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_method.c#L2244-L2256) |
+| `vm_method.c` | L2808-L2835 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_method.c#L2808-L2835) |
+| `vm_method.c` | L2837-L2848 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_method.c#L2837-L2848) |
+| `vm_method.c` | L2968-L2972 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_method.c#L2968-L2972) |
+| `vm_eval.c` | L833-L880 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/vm_eval.c#L833-L880) |
+| `proc.c` | L2421-L2430 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/proc.c#L2421-L2430) |
+| `proc.c` | L2465-L2481 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/proc.c#L2465-L2481) |
+| `proc.c` | L2529-L2541 | [查看](https://github.com/ruby/ruby/blob/85ddef263a/proc.c#L2529-L2541) |
+
