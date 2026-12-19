@@ -207,7 +207,7 @@ nvim a.rb b.rb              " 启动时指定，直接成为参数列表
 ```vim
 :ls                         " 先看清楚会动到哪些 buffer
 :bufdo %s/TODO/DONE/ge | update
-:bufdo setlocal wrap        " 对每个 buffer 的窗口设置（或 :windo）
+:bufdo setlocal expandtab  " buffer 局部选项；窗口选项（wrap 等）用 :windo
 ```
 
 `:bufdo` 的范围比 `:argdo` 大：所有 listed buffer 都会轮到（配合默认开启的 `hidden`，后台没显示的
