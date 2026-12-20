@@ -13,6 +13,9 @@ description: >-
 > 源码：[ruby/ruby](https://github.com/ruby/ruby)，commit `e83592ba14`（`ruby 4.1.0dev`）。行号以该版本为准，文末有 permalink 索引。
 > 关联篇：[CRuby 的类是怎么构建出来的](/posts/cruby-class-building/)（类与 iclass 的构造）、
 > [Ruby 的 include、extend、prepend 与方法查找链](/posts/ruby-include-extend-prepend-lookup/)（祖先链的 Ruby 视角）。
+> 本篇那张总图已拆成五篇详版：[执行上下文与帧链](/posts/cruby-execution-context-frames/)、
+> [环境指针 ep](/posts/cruby-ep-environment-pointer/)、[实例变量与 shape](/posts/cruby-ivar-shape-fields/)、
+> [类对象与 rb_classext_t](/posts/cruby-rclass-classext-singleton/)、[块环境逃逸](/posts/cruby-block-env-escape/)。
 > 实验用本机同一 commit 的 `./ruby` 跑出，输出贴在对应小节。
 
 ## TL;DR
@@ -679,6 +682,18 @@ Child.k
 └───────────────────────────────────────────────────────────────────────────┘
 ```
 
+局部变量落在 `ep[-3]` 以下：**最后声明的那一个贴着 `ep[-3]`，第一个在最低地址**，所以同一帧有 n 个局部变量时它们占 `ep[-(n+2)] … ep[-3]`（细节与 `getlocal` 操作数的换算见 ep 篇）。
+
+图里每个方块都单独展开成了一篇（同一 commit `e83592ba14`）：
+
+| 图上的方块 | 展开在哪 |
+| --- | --- |
+| `rb_execution_context_t` / `vm_stack` / `cfp` 链 | [执行上下文 ec 与帧链 cfp](/posts/cruby-execution-context-frames/) |
+| 每帧的 `ep[1] … ep[-3]` 各是什么 | [环境指针 ep 解剖](/posts/cruby-ep-environment-pointer/) |
+| 实例 `b` 的 `shape_id` / `fields` | [实例变量存在哪：shape 与 imemo_fields](/posts/cruby-ivar-shape-fields/) |
+| 类对象 `Body` / `#<Class:Body>` | [类对象结构：RClass 与 rb_classext_t](/posts/cruby-rclass-classext-singleton/) |
+| 块逃逸环境 `imemo_env` / `rb_env_t` | [块环境逃逸与 bmethod](/posts/cruby-block-env-escape/) |
+
 ### 5.1 实例变量 `@x`：对象的 shape + fields
 
 每个普通对象是 `RObject`（`include/ruby/internal/core/robject.h:51-75`）：
@@ -719,6 +734,8 @@ if (rb_shape_complex_p(shape_id)) {              // 字段太多：退化成 st_
 ```
 
 `@x` 永远是“这个对象自己的字段”：`Body.new` 的 `@inst` 在实例 b 的 fields；`Body` 的 `@c_ivar` 在 `Body` 的 `classext.fields_obj` 指向的 `imemo_fields` 里（见下）。
+
+更细的版本（内联容量怎么算、shape 树怎么分叉、complex 模式、compaction 把字段收回槽内）见 [CRuby 的实例变量存在哪：shape、内联字段与 imemo_fields](/posts/cruby-ivar-shape-fields/)。
 
 ### 5.2 `fields_obj` 解剖：类实例变量 `@c_ivar` 与类变量 `@@c_var` 共用同一个 `imemo_fields`
 
@@ -901,6 +918,8 @@ p Child.instance_variable_get(:@c_ivar) # => nil（Child 没有 @c_ivar）
 
 最后记住一个特例：`class << Body; @x = 1; end` 的 `self` 是 `Body.singleton_class`（一个独立的 `T_CLASS` 堆对象），它的 `fields_obj` 在 `#<Class:Body>` 的 `rb_classext_t` 里，和 `Body.fields_obj` 是两块不同的 `imemo_fields`——所以 `Body.singleton_class.instance_variable_get(:@x) == 1`，而 `Body.instance_variable_get(:@x)` 不是它。
 
+`rb_classext_t` 的完整字段表、单例类与类对象 `klass` 的关系见 [CRuby 的类对象结构：RClass、rb_classext_t 与单例类](/posts/cruby-rclass-classext-singleton/)。
+
 ### 5.3 类体里的临时变量：在类体栈帧，不在类对象上
 
 这是最容易误以为“类变量”的地方。写：
@@ -953,7 +972,7 @@ p Body.class_variables     # => [@@c_var]
 
 ### 5.4 方法局部变量、块逃逸与写屏障
 
-方法 `m` 里的 `method_local` 同理：`m` 的 ISeq 的 `local_table` 记录名字与数量（`vm_core.h:541`、`vm_core.h:560`，`local_table_size`），运行时值在 `m` 的栈帧 `ep[-3]` 起始的连续 slot 里；`getlocal` / `setlocal` 指令直接用 `idx` 和 `level` 访问（`insns.def:77-99`）。栈本身挂在 `rb_execution_context_t` 的 `vm_stack`/`cfp`（`vm_core.h:1090-1095`）；逃逸环境由 `vm_env_new` 分配（`vm_core.h:1759-1768`）：
+方法 `m` 里的 `method_local` 同理：`m` 的 ISeq 的 `local_table` 记录名字与数量（`vm_core.h:541`、`vm_core.h:560`，`local_table_size`），运行时值是 `m` 栈帧里 `ep[-(n+2)]` 到 `ep[-3]` 这一段连续 slot——**第一个局部变量在最低地址，最后声明的那一个紧贴 `ep[-3]`**，`getlocal` / `setlocal` 的操作数就是 `n + 2 - i`（`insns.def:77-99`、`compile.c:1971-1980`）。栈本身挂在 `rb_execution_context_t` 的 `vm_stack`/`cfp`（`vm_core.h:1090-1095`）；逃逸环境由 `vm_env_new` 分配（`vm_core.h:1759-1768`）：
 
 ```c
 DEFINE_INSN
@@ -1386,7 +1405,7 @@ rb_current_receiver(void)
 
 ## 源码索引
 
-对照版本：[`ruby/ruby@e83592ba14`](https://github.com/ruby/ruby/tree/e83592ba14)。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+对照版本：[`ruby/ruby@e83592ba14`](https://github.com/ruby/ruby/tree/e83592ba14)（ruby 4.1.0dev）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
 
 | 文件 | 引用位置 | 源码 |
 | --- | --- | --- |
@@ -1412,6 +1431,7 @@ rb_current_receiver(void)
 | `imemo.c` | L154-L179、L572-L595 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/imemo.c#L154-L179) |
 | `insns.def` | L77-L99、L208-L230、L232-L256、L802-L825 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/insns.def#L77-L99) |
 | `shape.c` | L561-L619、L600-L617、L1035-L1048 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/shape.c#L561-L619) |
+| `compile.c` | L1971-L1980 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/compile.c#L1971-L1980) |
 | `id_table.h` | L7-L17 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/id_table.h#L7-L17) |
 | `id_table.c` | L16-L31、L30-L55、L85-L108、L97-L108、L175-L228、L230-L253、L272-L314、L391-L399、L410-L424、L452-L494、L496-L548、L551-L556 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/id_table.c#L16-L31) |
 | `include/ruby/st.h` | L79-L97 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/st.h#L79-L97) |

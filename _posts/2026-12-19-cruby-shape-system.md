@@ -595,8 +595,6 @@ RubyVM.stat(:next_shape_id)
 2. **`RubyVM::Shape` 不是公开 API**。它在 `SHAPE_DEBUG`（`VM_CHECK_MODE > 0`）下才定义（`shape.c:1698-1741`），默认构建里 `NameError`。所以本文用 `ObjectSpace.dump*` + 自写扩展，避免依赖调试构建。
 3. **8 variations 的计数在类上**，所以"同一个类被两种代码路径创建"也会累积；这解释了为什么有些 gem 在别人项目里会触发警告、在自己测试里不会。
 4. **本文没有覆盖 ZJIT**。ZJIT 复用同一套 shape 与 `rb_getivar_cache`，但它是另一条代码路径；`rb_class_allocate_instance_capa` 旁边那段 `USE_ZJIT` 的快路径（`gc.c:1354-1370`）值得单独写。
-## 源码索引
-
 <!-- source-index:begin -->
 
 ## 源码索引

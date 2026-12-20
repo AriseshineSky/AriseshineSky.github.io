@@ -15,6 +15,13 @@ group: ruby
 - [Ruby::Box：进程内的命名空间隔离](/posts/ruby-box-namespace/) — 为什么需要 box、它隔离了什么、三套机制（classext COW / 帧级 box / per-box 状态）与代价
 - [从官方文档到源码：Ruby 文档的使用路线](/posts/rdoc/) — 定位方法：`ri` / "Show source" / `make rdoc` / grep 注册宏，把 Ruby 方法名映到下面各章引用的 `file:line`
 - [CRuby 的方法存在哪、怎么找：m_tbl、方法查找、super 与变量内存模型](/posts/cruby-methods-memory-model/) — `m_tbl`/method entry/definition、`cc_tbl` 缓存与 `search_method0`、`super` 用 `RCLASS_SUPER(RCLASS_ORIGIN(...))`、实例/类/类变量与类体局部变量的内存位置，配对象模型与栈帧图
+- 方法内存模型的五篇详版（同一 commit `e83592ba14`，各自可独立读）：
+  - [执行上下文 ec 与帧链 cfp](/posts/cruby-execution-context-frames/) — `ec` 属于 fiber、`vm_stack` 值栈往上/帧往下、7 个 cfp 槽、默认 128K/16K words 与实测递归深度
+  - [环境指针 ep 解剖](/posts/cruby-ep-environment-pointer/) — `ep[1]/ep[0]/ep[-1]/ep[-2]` 各是什么、`LOCAL` 位决定 specval 的三种含义、局部变量倒序编号与 `getlocal` 操作数换算
+  - [实例变量存在哪：shape、内联字段与 imemo_fields](/posts/cruby-ivar-shape-fields/) — `RObject.as.ary` 内联容量、shape 树分叉与回溯、四条写路径、GC 标记与 compaction 收回字段
+  - [类对象结构：RClass、rb_classext_t 与单例类](/posts/cruby-rclass-classext-singleton/) — classext 全字段表、类对象的 `klass` 是单例类、`prepend` 与 origin、类对象的面积从哪来
+  - [块环境逃逸：rb_env_t、imemo_env 与 bmethod](/posts/cruby-block-env-escape/) — 搬迁顺序、写屏障、bmethod 帧的 `self`/`specval`，用 `count_imemo_objects` 把逃逸时机量出来
+- [CRuby shape 系统的边界](/posts/cruby-shape-system/) — 跨版本差异（freeze 一位、object_id 一次转移）、容量与 127 的分水岭、8 次分叉后退化、T_CLASS 的 shape 镜像
 
 ## 分章笔记（仓库内）
 
