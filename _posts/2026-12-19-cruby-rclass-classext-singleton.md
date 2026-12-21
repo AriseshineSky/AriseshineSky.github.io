@@ -332,4 +332,4 @@ p Body.instance_variables                   # => [:@c_ivar]
 ## 参考
 
 - CRuby `e83592ba14`：`internal/class.h`、`class.c`、`object.c`、`shape.c`、`variable.c`、`insns.def`
-- 关联：[方法存在哪、怎么找](/posts/cruby-methods-memory-model/)、[实例变量与 shape](/posts/cruby-ivar-shape-fields/)、[CRuby 的类是怎么构建出来的](/posts/cruby-class-building/)
+- 关联：[方法存在哪、怎么找](/posts/cruby-methods-memory-model/)、[实例变量与 shape](/posts/cruby-ivar-shape-fields/)、[CRuby 的类是怎么构建出来的](/posts/cruby-class-building/)、[CRuby 的类与单例类](/posts/cruby-class-vs-singleton-class/)

@@ -21,6 +21,7 @@ group: ruby
   - [实例变量存在哪：shape、内联字段与 imemo_fields](/posts/cruby-ivar-shape-fields/) — `RObject.as.ary` 内联容量、shape 树分叉与回溯、四条写路径、GC 标记与 compaction 收回字段
   - [类对象结构：RClass、rb_classext_t 与单例类](/posts/cruby-rclass-classext-singleton/) — classext 全字段表、类对象的 `klass` 是单例类、`prepend` 与 origin、类对象的面积从哪来
   - [块环境逃逸：rb_env_t、imemo_env 与 bmethod](/posts/cruby-block-env-escape/) — 搬迁顺序、写屏障、bmethod 帧的 `self`/`specval`，用 `count_imemo_objects` 把逃逸时机量出来
+- [CRuby 的类与单例类：同一个 RClass，差在 FL_SINGLETON、attached_object 和谁给谁当类](/posts/cruby-class-vs-singleton-class/) — `FL_SINGLETON` 位与 `classext.as` 三分 union、`make_metaclass`/`make_singleton_class` 两条构造路径、`class_real` 为什么跳过单例类、`def self.x` 的落点与元类 super 链、不能 new/继承/复制与 GC 强引用
 - [CRuby shape 系统的边界](/posts/cruby-shape-system/) — 跨版本差异（freeze 一位、object_id 一次转移）、容量与 127 的分水岭、8 次分叉后退化、T_CLASS 的 shape 镜像
 
 ## 分章笔记（仓库内）
