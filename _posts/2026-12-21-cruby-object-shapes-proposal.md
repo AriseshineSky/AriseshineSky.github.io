@@ -516,6 +516,92 @@ From Ruby 3.2 to today's 4.1, implementation details moved on. How the proposal'
 
 </details>
 
+## 八、官方资料与延伸阅读
+
+这篇文章的素材来自 issue 本身，下面把与 CRuby shape system 直接相关的**官方来源**整理出来，按可查性排序。
+
+### 8.1 ruby/ruby 的 issue 与 PR（一手实现记录）
+
+| 来源 | 内容 |
+| --- | --- |
+| [Feature #18776: Object Shapes](https://bugs.ruby-lang.org/issues/18776) | 原始提案与 #note-1–#note-27 的实现更新、评审讨论（本文主要素材，2022-05 提出） |
+| [PR #6248](https://github.com/ruby/ruby/pull/6248) | Draft PR of the object shapes implementation（2022-08-17 的初版草稿） |
+| [PR #6386](https://github.com/ruby/ruby/pull/6386) | Implement Object Shapes（2022-09-26 合入，即 commit `9ddfd2ca`） |
+| [PR #6637](https://github.com/ruby/ruby/pull/6637) | Implement object shapes for T_CLASS and T_MODULE（John Hawthorn，2022-10-31 合入；类/模块的 shape 拼装来源） |
+| [PR #6758](https://github.com/ruby/ruby/pull/6758) | Differentiate T_OBJECT shapes from other objects（Aaron Patterson，2022-11-18 合入） |
+| [PR #6868](https://github.com/ruby/ruby/pull/6868) | ObjectSpace.dump_all: dump shapes as well（2022-12-08 合入，诊断工具） |
+| [PR #6870](https://github.com/ruby/ruby/pull/6870) | Set max_iv_count (used for object shapes) based on inline caches（2022-12-06 合入） |
+| [PR #6894](https://github.com/ruby/ruby/pull/6894) | Update shape capacity when removing ivar and rewriting shape transitions（2022-12-10 合入） |
+| [PR #6931](https://github.com/ruby/ruby/pull/6931) | Transition complex objects to "too complex" shape（2022-12-15 合入；对应现代实现的 complex / 变体上限退化） |
+| [PR #8744](https://github.com/ruby/ruby/pull/8744) | Speed up instance variable cache misses（2023-10-24 合入；祖先索引优化，对应字段数 ≥ 10 的祖先缓存） |
+| [PR #8799](https://github.com/ruby/ruby/pull/8799) | Handle running out of shapes in `Object#dup`（2023-10-31 合入；shape 用尽/边界场景） |
+
+### 8.2 官方文档与发布说明
+
+- [Ruby 3.2 NEWS](https://docs.ruby-lang.org/en/3.2/NEWS_md.html) 的 Object Shapes 条目：
+  > Added a new instance variable caching mechanism, called object shapes, which improves inline cache hits for most objects and allows us to generate very efficient JIT code. Objects whose instance variables are defined in a consistent order will see the most performance benefits.
+- [Ruby 3.2.0 Released](https://www.ruby-lang.org/en/news/2022/12/25/ruby-3-2-0-released/)：发布公告里提到 "YJIT is now optimized to take advantage of object shapes"。
+- [Ruby 3.3 NEWS](https://docs.ruby-lang.org/en/3.3/NEWS_md.html)：`defined?(@ivar)` 也借 Object Shapes 做了优化。
+- [RubyVM::Shape 官方文档（3.2）](https://docs.ruby-lang.org/en/3.2/RubyVM/Shape.html)：合入时提供的 shape 调试 API；该文档页在 3.4 起不再存在，现代的观测方式见 [shape 系统的边界](/posts/cruby-shape-system/) 里的 `ObjectSpace.dump_shapes` / `RubyVM.stat(:next_shape_id)`。
+
+### 8.3 官方会议演讲
+
+- [RubyKaigi 2022 — Implementing Object Shapes in CRuby](https://rubykaigi.org/2022/presentations/jemmaissroff.html)（Jemma Issroff；页面带 [录像](https://www.youtube.com/watch?v=So-KvN3p-eE) 与 [Slides](https://docs.google.com/presentation/d/1tVWltL9-jcrPuTrxjGz1YAxqnYnZ8z1_ipYms6HWSfw/edit)）。讲 CRuby 的 shape 实现、为什么做、实现细节。
+- [EuRuko 2022 — Implementing Object Shapes in CRuby](https://2022.euruko.org/schedule/day-1/jemma-issroff/)：同一主题的 EuRuko 场次页面。
+- 前置背景（提案里引用，见 §一）：[Chris Seaton — RubyKaigi 2021 Keynote](https://rubykaigi.org/2021-takeout/presentations/chrisgseaton.html)、[Maxime Chevalier-Boisvert — RubyKaigi 2021 talk](https://www.youtube.com/watch?v=PBVLf3yfMs8&t=1100s)。
+
+### 8.4 一线工程博客与社区文章
+
+- **Rails at Scale（Shopify Ruby/Rails Infra 团队博客，作者含 CRuby committer）**：[Performance impact of the memoization idiom on modern Ruby](https://railsatscale.com/2023-10-24-memoization-pattern-and-object-shapes/)（2023-10-24）。
+  实测了 memoization 对 shape 的影响：一个类有 n 个懒初始化 ivar 时，shape 数最多按 `1 + !n` 增长（1 个 → 2 种、2 个 → 4 种、5 个 → 最多 121 种）；
+  稳定 shape 与不稳定 shape 的基准是 15.34M vs 13.26M i/s（约 1.16x 慢），ivar 加到 25 个（ActiveRecord::Base 的规模）后变成 14.25M vs 5.82M i/s（约 2.45x 慢）；
+  YJIT 的多态 IC 在 3.2 能记录最多 20 个 shape，3.3 降到 5 个；shape 太多时类会退到 `SHAPE_TOO_COMPLEX` 的 hash 存储。
+- **Rails at Scale**：[How ZJIT removes redundant object loads and stores](https://railsatscale.com/2026-03-18-how-zjit-removes-redundant-object-loads-and-stores/)（2026-03-18）：ZJIT 的冗余 load/store 消除直接利用对象 shape 信息，展示了 shape 在 JIT 优化里的后续价值。
+- **社区（非官方）**：[Writing Object Shape friendly code in Ruby](https://island94.org/2023/10/writing-object-shape-friendly-code-in-ruby)（Ben Sheldon，2023-10）：从应用代码角度总结 shape 友好的写法。
+
+<details markdown="1">
+<summary>English</summary>
+
+This post draws on the issue itself; below are the **official sources** directly related to the CRuby shape system, ordered by how close they are to the implementation.
+
+### 8.1 ruby/ruby issues and PRs (first-hand implementation record)
+
+| Source | What it is |
+| --- | --- |
+| [Feature #18776: Object Shapes](https://bugs.ruby-lang.org/issues/18776) | Original proposal plus notes #1–#27 (implementation updates and review); the main source of this post |
+| [PR #6248](https://github.com/ruby/ruby/pull/6248) | Draft PR of the object shapes implementation (2022-08-17) |
+| [PR #6386](https://github.com/ruby/ruby/pull/6386) | Implement Object Shapes (merged 2022-09-26, commit `9ddfd2ca`) |
+| [PR #6637](https://github.com/ruby/ruby/pull/6637) | Implement object shapes for T_CLASS and T_MODULE (John Hawthorn, merged 2022-10-31; origin of the class/module shape composition) |
+| [PR #6758](https://github.com/ruby/ruby/pull/6758) | Differentiate T_OBJECT shapes from other objects (Aaron Patterson, merged 2022-11-18) |
+| [PR #6868](https://github.com/ruby/ruby/pull/6868) | ObjectSpace.dump_all: dump shapes as well (merged 2022-12-08; debugging tooling) |
+| [PR #6870](https://github.com/ruby/ruby/pull/6870) | Set max_iv_count (used for object shapes) based on inline caches (merged 2022-12-06) |
+| [PR #6894](https://github.com/ruby/ruby/pull/6894) | Update shape capacity when removing ivar and rewriting shape transitions (merged 2022-12-10) |
+| [PR #6931](https://github.com/ruby/ruby/pull/6931) | Transition complex objects to "too complex" shape (merged 2022-12-15; origin of the modern complex/variation-limit fallback) |
+| [PR #8744](https://github.com/ruby/ruby/pull/8744) | Speed up instance variable cache misses (merged 2023-10-24; ancestor index for shapes with ≥ 10 fields) |
+| [PR #8799](https://github.com/ruby/ruby/pull/8799) | Handle running out of shapes in `Object#dup` (merged 2023-10-31; exhaustion edge case) |
+
+### 8.2 Official docs and release notes
+
+- [Ruby 3.2 NEWS](https://docs.ruby-lang.org/en/3.2/NEWS_md.html) Object Shapes entry:
+  > Added a new instance variable caching mechanism, called object shapes, which improves inline cache hits for most objects and allows us to generate very efficient JIT code. Objects whose instance variables are defined in a consistent order will see the most performance benefits.
+- [Ruby 3.2.0 Released](https://www.ruby-lang.org/en/news/2022/12/25/ruby-3-2-0-released/): the announcement notes "YJIT is now optimized to take advantage of object shapes".
+- [Ruby 3.3 NEWS](https://docs.ruby-lang.org/en/3.3/NEWS_md.html): `defined?(@ivar)` is optimized with Object Shapes.
+- [RubyVM::Shape docs (3.2)](https://docs.ruby-lang.org/en/3.2/RubyVM/Shape.html): debugging API added at merge time; the page no longer exists from 3.4, and modern observability (`ObjectSpace.dump_shapes`, `RubyVM.stat(:next_shape_id)`) is covered in [shape system boundaries](/posts/cruby-shape-system/).
+
+### 8.3 Official conference talks
+
+- [RubyKaigi 2022 — Implementing Object Shapes in CRuby](https://rubykaigi.org/2022/presentations/jemmaissroff.html) (Jemma Issroff; page includes [video](https://www.youtube.com/watch?v=So-KvN3p-eE) and [slides](https://docs.google.com/presentation/d/1tVWltL9-jcrPuTrxjGz1YAxqnYnZ8z1_ipYms6HWSfw/edit)).
+- [EuRuko 2022 — Implementing Object Shapes in CRuby](https://2022.euruko.org/schedule/day-1/jemma-issroff/): same talk at EuRuko.
+- Background talks cited by the proposal (see §1): [Chris Seaton — RubyKaigi 2021 Keynote](https://rubykaigi.org/2021-takeout/presentations/chrisgseaton.html), [Maxime Chevalier-Boisvert — RubyKaigi 2021 talk](https://www.youtube.com/watch?v=PBVLf3yfMs8&t=1100s).
+
+### 8.4 First-party engineering blogs and community posts
+
+- **Rails at Scale (Shopify Ruby/Rails Infra team blog, authors include CRuby committers)**: [Performance impact of the memoization idiom on modern Ruby](https://railsatscale.com/2023-10-24-memoization-pattern-and-object-shapes/) (2023-10-24). Measurements: a class with n lazily initialized ivars can grow up to `1 + !n` shapes (1 → 2, 2 → 4, 5 → at most 121); stable vs unstable shapes is 15.34M vs 13.26M i/s (~1.16x slower), and with 25 ivars (ActiveRecord::Base scale) 14.25M vs 5.82M i/s (~2.45x slower); YJIT's polymorphic IC recorded up to 20 shapes in 3.2, reduced to 5 in 3.3; too many shapes fall back to the `SHAPE_TOO_COMPLEX` hash storage.
+- **Rails at Scale**: [How ZJIT removes redundant object loads and stores](https://railsatscale.com/2026-03-18-how-zjit-removes-redundant-object-loads-and-stores/) (2026-03-18): ZJIT's load/store elimination uses object shape information, showing the follow-on value in JIT optimization.
+- **Community (unofficial)**: [Writing Object Shape friendly code in Ruby](https://island94.org/2023/10/writing-object-shape-friendly-code-in-ruby) (Ben Sheldon, 2023-10): shape-friendly patterns from an application-code perspective.
+
+</details>
+
 ## 参考
 
 - [Feature #18776: Object Shapes](https://bugs.ruby-lang.org/issues/18776)（含 #note-1 至 #note-27 的实现更新与评审）
