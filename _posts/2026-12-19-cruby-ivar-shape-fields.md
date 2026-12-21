@@ -17,6 +17,7 @@ description: >-
 > 邻篇：[类对象结构](/posts/cruby-rclass-classext-singleton/)（类的 `fields_obj` 也是同一套 `imemo_fields`）。
 > 同系列：[CRuby shape 系统的边界](/posts/cruby-shape-system/)——跨版本差异（freeze 变成翻一位、`object_id` 占掉字段 0）、
 > 第 127 个 ivar 的分水岭、一个类第 9 次分叉就退化，以及 T_CLASS 的 shape 为什么是拼出来的。
+> 设计前传：[Object Shapes 提案（Feature #18776）](/posts/cruby-object-shapes-proposal/)——原始 issue 里的全局 shape 树、inline cache 与 16→32 位之争。
 > 本篇只做一件事：把一个 ivar 从写进对象到被读出来，沿途碰到的结构逐个对上源码。
 > 实验用本机同一 commit 的 `./ruby` 加 `objspace` 扩展跑出，输出原样贴在下面。
 

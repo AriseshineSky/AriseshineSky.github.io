@@ -16,6 +16,8 @@ description: >-
 > 术语地图：[CRuby 内部术语地图](/posts/cruby-internals-glossary/)。
 > 实验：本机用该 commit 自编的 `ruby 4.1.0dev`，配一个 20 行的 C 扩展读 `flags >> 32`；对照 `3.3.8`、`3.4.11`。
 >
+> 设计前传：[Object Shapes 提案（Feature #18776）](/posts/cruby-object-shapes-proposal/)——2022 原始 issue 里的形状树、IC 与 16→32 位取舍。
+>
 > 分工（避免和已有几篇重复）：
 > 位布局与读写路径的逐行拆解在 [实例变量存在哪](/posts/cruby-ivar-shape-fields/)；
 > 类对象的整体结构（`rb_classext_t` 的字段表、单例类层次）在 [CRuby 的类对象结构](/posts/cruby-rclass-classext-singleton/)；

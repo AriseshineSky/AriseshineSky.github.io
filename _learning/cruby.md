@@ -25,6 +25,7 @@ group: ruby
 - [CRuby 的类与单例类：同一个 RClass，差在 FL_SINGLETON、attached_object 和谁给谁当类](/posts/cruby-class-vs-singleton-class/) — `FL_SINGLETON` 位与 `classext.as` 三分 union、`make_metaclass`/`make_singleton_class` 两条构造路径、`class_real` 为什么跳过单例类、`def self.x` 的落点与元类 super 链、不能 new/继承/复制与 GC 强引用
 - [CRuby 的对象结构：RBasic、RObject、对象分配与 object_id](/posts/cruby-object-rbasic-robject/) — `VALUE` 立即值编码、`RBasic` 头与 `flags`/`shape_id`、`RObject` 内嵌/外挂字段、`Object.new` 的分配函数链、`max_iv_count` 与 size class、`object_id` 的 `SHAPE_OBJ_ID` 转移与 `rb_obj_fields` 分派
 - [CRuby shape 系统的边界](/posts/cruby-shape-system/) — 跨版本差异（freeze 一位、object_id 一次转移）、容量与 127 的分水岭、8 次分叉后退化、T_CLASS 的 shape 镜像
+- [Object Shapes 提案（Feature #18776）](/posts/cruby-object-shapes-proposal/) — 2022 原始设计：全局 shape 树与转移、IC 只比 shape ID、frozen/embedded 编码、65,536 上限与 32 位方案、评审要点与合入后演进
 
 ## 分章笔记（仓库内）
 

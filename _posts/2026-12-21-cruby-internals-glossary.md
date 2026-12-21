@@ -450,7 +450,7 @@ Ractor 之间默认不能共享可变对象；能跨 Ractor 的必须是 shareab
 
 先按这张地图选一个问题往下钻：
 
-- **ivar 与布局**：[实例变量存在哪](/posts/cruby-ivar-shape-fields/) → [shape 系统的边界](/posts/cruby-shape-system/)
+- **ivar 与布局**：[Object Shapes 提案](/posts/cruby-object-shapes-proposal/) → [实例变量存在哪](/posts/cruby-ivar-shape-fields/) → [shape 系统的边界](/posts/cruby-shape-system/)
 - **方法与类**：[方法存在哪、怎么找](/posts/cruby-methods-memory-model/) → [类对象结构](/posts/cruby-rclass-classext-singleton/) → [类与单例类](/posts/cruby-class-vs-singleton-class/) → [类是怎么构建的](/posts/cruby-class-building/) → [include/extend/prepend 与方法查找链](/posts/ruby-include-extend-prepend-lookup/)
 - **执行与变量**：[执行上下文与帧链](/posts/cruby-execution-context-frames/) → [环境指针 ep](/posts/cruby-ep-environment-pointer/) → [块环境逃逸](/posts/cruby-block-env-escape/) → [运行时流水线](/posts/cruby-runtime-pipeline/)
 - **GC**：[CRuby GC 内部](/posts/cruby-gc-internals/) → [ISMM 2025：重做 CRuby GC](/posts/ismm2025-reworking-cruby-gc/)
