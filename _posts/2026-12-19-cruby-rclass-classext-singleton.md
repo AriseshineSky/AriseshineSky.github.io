@@ -11,6 +11,7 @@ description: >-
 ---
 
 > 源码：[ruby/ruby](https://github.com/ruby/ruby)，commit `e83592ba14`（`ruby 4.1.0dev`）。行号以该版本为准，文末有 permalink 索引。
+> 术语地图：[CRuby 内部术语地图](/posts/cruby-internals-glossary/)。
 > 母篇：[CRuby 的方法存在哪、怎么找](/posts/cruby-methods-memory-model/)。
 > 邻篇：[实例变量与 shape](/posts/cruby-ivar-shape-fields/)（`fields_obj` 的底层）、
 > [执行上下文与帧链](/posts/cruby-execution-context-frames/)、[环境指针 ep](/posts/cruby-ep-environment-pointer/)。
@@ -64,7 +65,7 @@ struct rb_classext_struct {
     VALUE super;
     VALUE fields_obj;      // 类实例变量 / 类变量 / 其它内部属性
     struct rb_id_table *m_tbl;            // ID → rb_method_entry_t *
-    struct rb_id_table *const_tbl;        // ID → 常量值
+    struct rb_id_table *const_tbl;        // ID → rb_const_entry_t *（含值、可见性、定义位置）
     struct rb_id_table *callable_m_tbl;   // ID → rb_callable_method_entry_t *
     VALUE cc_tbl;          // ID → { cme, [cc1, cc2, ...] }
     VALUE cvc_tbl;         // 类变量缓存
@@ -86,6 +87,8 @@ struct rb_classext_struct {
 };
 ```
 
+其中 `fields_obj` 是类的字段容器，指向一个 `T_IMEMO`（`imemo_fields`）对象：类实例变量 `@c_ivar` 与类变量 `@@c_var` 共用这同一个容器，区别在 ID 类别与查找规则；类和普通对象的字段最终都走同一套 shape/fields 机制。逐步解剖见 [母篇 §5.2：`fields_obj` 解剖](/posts/cruby-methods-memory-model/#52-fields_obj-解剖类实例变量-c_ivar-与类变量-c_var-共用同一个-imemo_fields)，对象侧的内联/外挂与 shape 细节见 [实例变量与 shape](/posts/cruby-ivar-shape-fields/)。
+
 按用途分四组（和母篇 §七的表对得上）：
 
 | 组 | 字段 | 谁在读 |
@@ -93,13 +96,13 @@ struct rb_classext_struct {
 | 查找 | `m_tbl`、`callable_m_tbl`、`cc_tbl` | `rb_callable_method_entry`、inline cache |
 | 命名 | `const_tbl`、`as.class.classpath` | 常量查找、`Module#name` |
 | 继承 | `super`、`superclasses`、`subclasses`、`superclass_depth` | `ancestors`、`<`、`super` |
-| 自己 | `fields_obj`、`origin_`、`refined_class`、`as.*`、`owner_ractor_id`、`max_iv_count` | ivar、prepend、refine、Ractor、分配 |
+| 自己 | [`fields_obj`](/posts/cruby-methods-memory-model/#52-fields_obj-解剖类实例变量-c_ivar-与类变量-c_var-共用同一个-imemo_fields)、`origin_`、`refined_class`、`as.*`、`owner_ractor_id`、`max_iv_count` | ivar、prepend、refine、Ractor、分配 |
 
 几个“看名字猜不到”的：
 
 - **`callable_m_tbl` 不是方法表**，而是“可调用的方法项”缓存：`m_tbl` 里可能是 `ZSUPER`/`UNDEF`/`MISSING` 这类不能直接 call 的条目，`callable_m_tbl` 记录“沿祖先链解析后真正该调用的那个 `cme`”。母篇 §2.4 有展开。
-- **`cvc_tbl` 缓存的是“类变量落在哪个 target 上”**，不是值；值在 `fields_obj` 里（母篇 §5.2）。
-- **`superclass_depth` 是祖先链深度**，`superclasses` 是预先铺平的祖先数组——`Module#<`、`Method#super_method` 的判定不用每次爬链。
+- **`cvc_tbl` 缓存的是“类变量落在哪个 target 上”**，不是值；值在 `fields_obj` 里（[母篇 §5.2](/posts/cruby-methods-memory-model/#52-fields_obj-解剖类实例变量-c_ivar-与类变量-c_var-共用同一个-imemo_fields)）。
+- **`superclass_depth` / `superclasses` 只覆盖“类继承链”**（`T_CLASS -> T_CLASS`，`include` / `prepend` 插入的 iclass 会被跳过，`class.c:792-830`），用来把 `Module#<`、`kind_of?`、`Module#superclass` 做成 O(1) 比较（`object.c:917-933`、`object.c:1902-1920`、`object.c:2400-2420`）；`Method#super_method` 不在这套里，它照旧走 `RCLASS_SUPER(RCLASS_ORIGIN(klass))` 逐格查找（`proc.c:4361-4369`）。
 - **`origin_` 永远是 `const VALUE`**：一旦 prepend，类自己的 `m_tbl` 会被搬到 origin iclass 上，`RCLASS_ORIGIN(c)` 之后不再变（`internal/class.h:213`）。
 
 ## 二、类对象也是个普通对象：它的 `klass` 是单例类
@@ -129,7 +132,15 @@ make_metaclass(VALUE klass)          // 给“类”造单例类
     VALUE metaclass = class_boot_boxable(Qundef, FL_TEST_RAW(klass, RCLASS_BOXABLE));
     FL_SET(metaclass, FL_SINGLETON);
     rb_singleton_class_attached(metaclass, klass);
-    ...
+    if (META_CLASS_OF_CLASS_CLASS_P(klass)) {
+        SET_METACLASS_OF(klass, metaclass);
+        SET_METACLASS_OF(metaclass, metaclass);
+    }
+    else {
+        VALUE tmp = METACLASS_OF(klass);
+        SET_METACLASS_OF(klass, metaclass);
+        SET_METACLASS_OF(metaclass, ENSURE_EIGENCLASS(tmp));
+    }
     super = RCLASS_SUPER(klass);
     while (RB_TYPE_P(super, T_ICLASS)) super = RCLASS_SUPER(super);
     class_associate_super(metaclass, super ? ENSURE_EIGENCLASS(super) : rb_cClass, true);
@@ -149,8 +160,8 @@ make_singleton_class(VALUE obj)      // 给“实例”造单例类
 }
 ```
 
-- `make_metaclass` 只改 `METACLASS_OF(klass)` 这个旁路指针，**不动类对象的 `klass`**——因为类对象的 `klass` 本来就该是它的单例类；
-- `make_singleton_class` 给实例造单例类时，会把 `RBASIC_SET_CLASS(obj, klass)` 写进对象头。也就是说 `extend` 之后 `CLASS_OF(o)` 真的变了。
+- `make_metaclass` 直接把类对象的 `RBasic.klass` 改写成新造的单例类——`METACLASS_OF(k)` 就是 `RBASIC(k)->klass`，`SET_METACLASS_OF` 就是 `RBASIC_SET_CLASS`（`class.c:84-85`、`class.c:1310-1318`）。这不是“旁路指针”，它就是对象头里的 `klass`；`rb_define_class_id` 建类时就会调一次（`class.c:1509-1517`），所以类对象的 `klass` 天然是单例类；
+- `make_singleton_class` 给实例造单例类时，也会把 `RBASIC_SET_CLASS(obj, klass)` 写进对象头。也就是说 `extend` 之后 `CLASS_OF(o)` 真的变了。两条路径差别在造出来的东西：给类造的是元类（super 指向父类的单例类，且对自己继续 `ENSURE_EIGENCLASS`），给实例造的是普通单例类（super 指向原类）。完整对比见 [CRuby 的类与单例类](/posts/cruby-class-vs-singleton-class/)。
 
 ```ruby
 m = Module.new { def x = :x }
@@ -242,7 +253,7 @@ p singleton: brief(Body.singleton_class)
 
 要点：
 
-- **`shape_id` 也管类**：`Body` 有 `@c_ivar`、`@@c_var` 两个字段，shape_id = 10——和“两个 ivar 的普通对象”用的是同一棵 shape 树，因为 `fields_obj` 就是 `imemo_fields`（邻篇）。
+- **`shape_id` 也管类**：`Body` 有 `@c_ivar`、`@@c_var` 两个字段，`_dump` 里看到 `shape_id = 10`——注意 dump 打印的是**掩码后的 shape 树节点下标**（`& SHAPE_ID_OFFSET_MASK`，`ext/objspace/objspace_dump.c:413-416`），类对象真正的完整 shape_id 还要或上 `rclass` 布局和 18 槽容量（见 [shape 系统的边界](/posts/cruby-shape-system/) §7.2）；节点本身和“两个 ivar 的普通对象”共用同一棵 shape 树，因为 `fields_obj` 就是 `imemo_fields`（邻篇）。
 - **`references` 里 6 个指针**对应 `super`、`m_tbl`、`const_tbl`、`fields_obj`、`cc_tbl`、`callable_m_tbl` 这类“类活着就活着”的对象。
 - **`memsize` 不等于槽位**：`306 = 160（槽位）+ 表 + 字符串`。空类只有 184；下面这个有 100 个方法 + 100 个常量的类到了 6416：
 
@@ -297,7 +308,7 @@ p Body.instance_variables                   # => [:@c_ivar]
 | `Many`（100 方法 / 100 常量 / 20 字段） | 160 | 6416 | `m_tbl` 与 `const_tbl` 的桶撑大 |
 | `Body.singleton_class` | 160 | 233 | 独立的 classext，`attached_object` 指回 `Body` |
 
-结论：**槽位是常数，增长都在类扩展指向的表里**。`define_method` 100 次不会让类对象变大，只会让 `m_tbl` 变大，这让“热类常驻老年代”的成本可预测，也让 inline cache 的失效点集中在表上。
+结论：**对普通类来说槽位是常数，增长都在类扩展指向的表里**。`define_method` 100 次不会让类对象变大，只会让 `m_tbl` 变大，这让“热类常驻老年代”的成本可预测，也让 inline cache 的失效点集中在表上。例外是 `RCLASS_BOXABLE` 的内置类：它们分配 `RClass_boxable`（多一个 `box_classext_tbl`），槽位比 160 更大（`class.c:587-589`、`internal/class.h:110-113`）；而且 `ruby_box_init_done` 之前所有类都先按 boxable 尺寸分配（`class.c:583-585`）。
 
 ## 七、结论速记
 
@@ -324,8 +335,19 @@ p Body.instance_variables                   # => [:@c_ivar]
 | `internal/class.h` | L213 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/internal/class.h#L213) |
 | `internal/class.h` | L225 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/internal/class.h#L225) |
 | `object.c` | L259-L291 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/object.c#L259-L291) |
+| `object.c` | L917-L933 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/object.c#L917-L933) |
+| `object.c` | L1902-L1920 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/object.c#L1902-L1920) |
+| `object.c` | L2400-L2420 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/object.c#L2400-L2420) |
+| `class.c` | L84-L85 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/class.c#L84-L85) |
+| `class.c` | L583-L585 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/class.c#L583-L585) |
+| `class.c` | L587-L589 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/class.c#L587-L589) |
+| `class.c` | L792-L830 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/class.c#L792-L830) |
 | `class.c` | L1300-L1329 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/class.c#L1300-L1329) |
+| `class.c` | L1310-L1318 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/class.c#L1310-L1318) |
 | `class.c` | L1338-L1365 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/class.c#L1338-L1365) |
+| `class.c` | L1509-L1517 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/class.c#L1509-L1517) |
+| `proc.c` | L4361-L4369 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/proc.c#L4361-L4369) |
+| `ext/objspace/objspace_dump.c` | L413-L416 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/ext/objspace/objspace_dump.c#L413-L416) |
 
 <!-- source-index:end -->
 
