@@ -16,14 +16,18 @@ description: >-
 > 这是一张**术语地图**，不是单点深入。对应的详版：
 > [方法存在哪、怎么找](/posts/cruby-methods-memory-model/)、
 > [类对象结构](/posts/cruby-rclass-classext-singleton/)、
+> [类与单例类](/posts/cruby-class-vs-singleton-class/)、
 > [实例变量与 shape](/posts/cruby-ivar-shape-fields/)、
 > [shape 系统的边界](/posts/cruby-shape-system/)、
 > [执行上下文与帧链](/posts/cruby-execution-context-frames/)、
-> [CRuby GC 内部](/posts/cruby-gc-internals/)。
+> [环境指针 ep](/posts/cruby-ep-environment-pointer/)、
+> [块环境逃逸](/posts/cruby-block-env-escape/)、
+> [CRuby GC 内部](/posts/cruby-gc-internals/)；
+> 完整阅读路线见文末 [§十、下一步怎么读](#十下一步怎么读)。
 
 ## TL;DR
 
-- **Ruby 的值统一是 `VALUE`**——一个机器字，不是指针。`nil/true/false`、Fixnum、Flonum、静态 symbol 直接编码在字里；其余才是 GC 堆上的对象，开头固定是 `RBasic { flags, klass }`，`flags` 低 5 位是 `T_*` 类型（`include/ruby/internal/value.h:40`、`include/ruby/internal/core/rbasic.h:81-92`、`include/ruby/internal/value_type.h:113-146`）。
+- **Ruby 的值统一是 `VALUE`**——一个和指针同宽的无符号整数，不是指针；64 位 Linux（LP64）上是 `unsigned long`，8 字节 / 64 位。`nil/true/false`、Fixnum、Flonum、静态 symbol 直接编码在字里；其余才是 GC 堆上的对象，开头固定是 `RBasic { flags, klass }`，`flags` 低 5 位是 `T_*` 类型（`include/ruby/internal/value.h:102-110`、`include/ruby/internal/core/rbasic.h:81-92`、`include/ruby/internal/value_type.h:113-146`）。
 - **ivar 不靠哈希表存**。每个对象有一个 32 位的 `shape_id`：低 19 位是 shape 树节点下标，高 13 位还编码容量、frozen、complex、物理布局。shape 树每插一个 ivar 长一个节点，节点里的 `next_field_index - 1` 就是字段下标；所以 `@a,@b` 和 `@b,@a` 是两条分支，第 9 个变体会退化成 `st_table`（`shape.h:23-38`、`shape.h:115-125`、`shape.c:893-907`）。
 - **类不是胖结构体，而是 `RClass` + `rb_classext_t` 两半**。方法表 `m_tbl`、常量表 `const_tbl`、方法缓存 `cc_tbl`、`fields_obj`、`super`、`origin_` 都在紧挨着的 classext 里；`include` 插一个共享模块 `m_tbl` 的 `T_ICLASS`，`prepend` 先把类自己的 `m_tbl` 搬进 origin iclass 再插模块。类方法住在类对象的单例类里（`internal/class.h:39-102`）。
 - **方法查找先看 receiver 的 `klass`，再看调用点的内联缓存，最后才走 `RCLASS_SUPER` 循环**：`CLASS_OF(recv)` → `cd->cc`（`rb_callcache`：klass + cme + 调用处理器）→ 类级 `cc_tbl` → `search_method0` 沿祖先链查 `m_tbl`。`super` 不看 receiver：它从当前帧保存的方法项 `me` 出发，用 `me->def->original_id` 和 `RCLASS_SUPER(RCLASS_ORIGIN(me->defined_class))` 继续找（`vm_insnhelper.c:2379-2390`、`vm_method.c:1891-1917`、`vm_insnhelper.c:5231-5281`）。
@@ -66,7 +70,7 @@ Code compiles from Prism AST to ISeq (bytecode plus local table, catch table and
 
 ### 1.1 `VALUE` 不是指针
 
-C 扩展拿到的 Ruby 对象统一是 `VALUE`，在 64 位平台上是 `uintptr_t`（`include/ruby/internal/value.h:40`）。它只有两种形态：
+C 扩展拿到的 Ruby 对象统一是 `VALUE`，它不是指针，而是和指针同宽的无符号整数：64 位 Linux（LP64）上 `sizeof(long) == sizeof(void *) == 8`，预处理器走 `SIZEOF_LONG == SIZEOF_VOIDP` 这一支，typedef 成 `unsigned long`（`include/ruby/internal/value.h:102-110`），即 **8 字节 / 64 位（两个 32 位字）**；Windows 64 位（LLP64）的 `long` 只有 4 字节，会落到 `unsigned LONG_LONG`（`include/ruby/internal/value.h:112-121`）。它只有两种形态：
 
 1. **立即值（immediate / special const）**：值直接编码在字里，堆上没有对象；
 2. **堆对象**：`VALUE` 是 GC 堆里一个对齐槽位的地址。
@@ -87,7 +91,7 @@ $ ./ruby -e 'p [1.object_id, 1.0.object_id, true.object_id]'
 [3, -36028797018963966, 20]
 ```
 
-`1` 的 `object_id` 是 `3`，因为 Fixnum 编码是 `(1 << 1) | 1`；`true` 是 `0x14 = 20`；Flonum 的 `object_id` 是个巨大的负数。这直接解释了两件事：小整数运算不分配；`object_id` 不是持久化的唯一 ID（同一个值永远同一个 ID，不同进程也不同）。
+`1` 的 `object_id` 是 `3`，因为 Fixnum 编码是 `(1 << 1) | 1`；`true` 是 `0x14 = 20`；Flonum 的 `object_id` 是个巨大的负数。这直接解释了两件事：小整数运算不分配；`object_id` 不是持久化的唯一 ID——立即值才有“值即 id”的性质（同一个值永远同一个 ID），堆对象每个实例 ID 不同，且不同进程也不同。
 
 立即值没有 `klass` 字段，那 `nil.class` 怎么来的？`CLASS_OF` 对立即值做了分支兜底（`include/ruby/internal/globals.h:173-196`）：`false/nil/true` 分别返回 `FalseClass/NilClass/TrueClass`，Fixnum 返回 `Integer`，静态 symbol 返回 `Symbol`，Flonum 返回 `Float`。只有堆对象才读 `RBasic.klass`。
 
@@ -102,7 +106,9 @@ struct RBasic {
 };
 ```
 
-`flags` 不是只存类型：GC 标记位、frozen、WB protected、shareable，以及 `T_*` 类型位都在里面；`klass` 是它的类，且声明成 `const`——Ruby 对象不能换类（`include/ruby/internal/core/rbasic.h:81-92`）。
+`flags` 不是只存类型：分代晋升位 `RUBY_FL_PROMOTED`、frozen、WB protected、shareable，以及低 5 位的 `T_*` 类型位都在里面；mark 位不在 `flags`，而在 `heap_page` 的 `mark_bits` 位图里（`gc/default/default.c:1177-1191`）。`klass` 是它的类，C 里声明成 `const`；普通对象在 Ruby 层不能换类，但 `RBasic.klass` 会在第一次创建单例类时被 `make_singleton_class` 改写成新的单例类（见 [类与单例类](/posts/cruby-class-vs-singleton-class/)）。
+
+`RBasic` 是堆对象的**公共头**，不是对象标识（identity）：对象身份由 `VALUE` 槽位地址表达，`object_id` 从它派生；`RBasic` 只回答「这个堆槽位的开头长什么样、它的类是谁」。
 
 `T_*` 类型枚举定义了对象在 C 层的“具体形态”，例如 `T_OBJECT` 是普通 `RObject`，`T_STRING` 是 `RString`，`T_CLASS`/`T_MODULE` 都是 `RClass`，`T_ICLASS` 是 include 产生的隐藏类，`T_IMEMO` 装 ISeq、方法项、callcache 这类 VM 内部对象（`include/ruby/internal/value_type.h:113-146`）。`T_NONE` 是已回收槽位，`T_MOVED` 是 compaction 期间的转发标记，之后讲 GC 会再遇到。
 
@@ -118,13 +124,13 @@ struct RObject {
 };
 ```
 
-ivar 少的时候直接内嵌在对象槽位里，槽位大小在分配时由 shape 的容量决定；ivar 太多、或者对象太复杂，就退化成 `as.extended` 指向另一块 fields 对象（`include/ruby/internal/core/robject.h:51-75`）。这也是为什么「一切皆对象」不等于「一切一样大」：CRuby 的堆槽位是变长的。
+ivar 少的时候直接内嵌在对象槽位里；分配器按槽位大小算出可容纳的内嵌字段容量（`rb_shape_capacity_for_slot_size`，`shape.h:356-364`），ivar 太多、或者对象太复杂，就退化成 `as.extended` 指向另一块 `imemo_fields`（`include/ruby/internal/core/robject.h:51-75`，详见 [实例变量存在哪](/posts/cruby-ivar-shape-fields/)）。这也是为什么「一切皆对象」不等于「一切一样大」：CRuby 的堆槽位是变长的。
 
 ### 1.3 类也是对象
 
 `Class` 和 `Module` 的实例在 C 层都是 `RClass`（`T_CLASS` / `T_MODULE`），所以类本身也有 `RBasic`、也有 `klass` 指针。一个类对象的 `klass` 指向它的**单例类**（singleton class）；类方法就住在这个单例类的 `m_tbl` 里，`def self.foo` 的 `Method#owner` 是 `#<Class:Foo>`。
 
-Ruby 层的 `obj.class` 会故意跳过单例类与 `T_ICLASS`，返回“你眼里”的类；而 VM 里的 `CLASS_OF(obj)` 返回的是 `RBasic.klass`，extend 之后它就是单例类。这两个词不要混。
+Ruby 层的 `obj.class` 会故意跳过单例类与 `T_ICLASS`，返回“你眼里”的类；而 VM 里的 `CLASS_OF(obj)` 返回的是 `RBasic.klass`，extend 之后它就是单例类。这两个词不要混，展开见 [类对象结构](/posts/cruby-rclass-classext-singleton/) 与 [类与单例类](/posts/cruby-class-vs-singleton-class/)。
 
 ## 二、Shape 系统：ivar 怎么从名字变成下标
 
@@ -178,7 +184,7 @@ p RubyVM.stat(:next_shape_id)'
 
 再记两个和 shape 强相关的特性：
 
-- **`freeze`**：4.1 里是 `shape_id` 的 `FROZEN` 位，不是新节点；
+- **`freeze`**：仍会在 `flags` 里置 `RUBY_FL_FREEZE`，同时在 `shape_id` 里置 `FROZEN` 位；两者都不产生新 shape 节点（`variable.c:2098-2118`）；
 - **`object_id`**：会走一次 `SHAPE_OBJ_ID` 转移，占掉字段 0，之后的 ivar 下标整体后移。
 
 这两点的版本差异和 T_CLASS 的特殊布局在 [shape 系统的边界](/posts/cruby-shape-system/) 里细讲，这里只要知道：**shape 同时描述字段顺序、容量和几个对象级标志位，不只是“字段名的集合”**。
@@ -194,16 +200,16 @@ p RubyVM.stat(:next_shape_id)'
 | 字段 | 作用 |
 | --- | --- |
 | `m_tbl` | 实例方法表：`ID -> rb_method_entry_t*` |
-| `const_tbl` | 常量表：`ID -> rb_const_entry_t` |
+| `const_tbl` | 常量表：`ID -> rb_const_entry_t *`（含值、可见性、定义位置） |
 | `callable_m_tbl` | 补全了 `defined_class` 的方法项缓存 |
 | `cc_tbl` | 类级方法调用缓存：`ID -> { cme, cc... }` |
 | `super` | 祖先链上的下一站（可能是类、模块或 `T_ICLASS`） |
 | `origin_` | 这个类自己的“原始”节点；空的话等于自己 |
-| `fields_obj` | 类 ivar / 类变量的底层 fields 对象 |
-| `cvc_tbl` | 类变量表 |
+| `fields_obj` | 类自身的 ivar（以及其他内部属性）的底层 fields 对象 |
+| `cvc_tbl` | 类变量查找缓存：记录类变量落在哪个 target 上，不是值本身 |
 | union | 按普通类 / 单例类 / iclass 分身的联合体 |
 
-注意 `class` / `singleton_class` / `iclass` 的 union：普通类的 `attached_object` 为空，单例类记录它附着在哪个对象上，iclass 记录 includer 和 refinement iclasses。
+注意 `class` / `singleton_class` / `iclass` 的 union 三选一：普通类用 `as.class`（`allocator` / `classpath`），单例类用 `as.singleton_class`（`attached_object` / `reserved`），iclass 用 `as.iclass`（`includer` / `refinement_iclasses`）——三条分支共用同一块存储，普通类并不会去读 `attached_object`（那一格与 `allocator` 重叠）。`RCLASS_BOXABLE` 的内置类还会分配更大的 `RClass_boxable`（多一个 `box_classext_tbl`）。`RClass` 的关键字段与 `m_tbl` 的细节见 [类对象结构](/posts/cruby-rclass-classext-singleton/) 和 [方法存在哪、怎么找](/posts/cruby-methods-memory-model/)。
 
 ### 3.2 `m_tbl`、方法项与方法体
 
@@ -219,7 +225,7 @@ typedef struct rb_method_entry_struct {
 } rb_method_entry_t;
 ```
 
-`rb_callable_method_entry_t` 是同一组字段的“可调用”版本，`defined_class` 是 `const`（`method.h:55-69`）。方法体 `def` 用引用计数共享：alias、改可见性、模块方法补全可以产生多个 entry 指向同一个 `def`。`def->type` 区分 Ruby 方法（`ISEQ`）、C 方法（`CFUNC`）、`attr_reader`（`IVAR`/`ATTRSET`）、`define_method`（`BMETHOD`）、alias、`method_missing` 包装、refinement 等（`method.h:117-132`）。
+`rb_callable_method_entry_t` 是同一组字段的“可调用”版本，`defined_class` 是 `const`（`method.h:55-69`）。方法体 `def` 用引用计数共享：alias、改可见性、模块方法补全可以产生多个 entry 指向同一个 `def`。`def->type` 区分 Ruby 方法（`ISEQ`）、C 方法（`CFUNC`）、`attr_reader`（`IVAR`）、`attr_writer`/`attr_accessor`（`ATTRSET`）、`define_method`（`BMETHOD`）、alias、`method_missing` 包装、refinement 等（`method.h:117-132`）。方法项的 `flags` 里可见性位在 `IMEMO_FL_USER0|USER1`，不是最低两位。
 
 **include / prepend / origin** 是方法查找的另一半：
 
@@ -227,7 +233,7 @@ typedef struct rb_method_entry_struct {
 - `prepend M`：先调用 `ensure_origin`，把类自己的 `m_tbl` 搬进一个 origin iclass，再把 `M` 插到类前面（`class.c:1970-1991`、`class.c:1996-2010`）。这保证 `prepend` 的模块排在类自己的方法之前，而类自己的方法还能靠 `origin` 被找到。
 - 读链的两个宏：`RCLASS_SUPER(c)` 取下一站，`RCLASS_ORIGIN(c)` 取原始节点，`RCLASS_M_TBL(c)` 取方法表（`internal/class.h:204-213`）。
 
-`super` 之所以需要 `origin`，是因为它从「当前方法项所在的类」往祖先链后面走，而不是从 receiver 的类重新开始。
+`super` 之所以需要 `origin`，是因为它从「当前方法项所在的类」往祖先链后面走，而不是从 receiver 的类重新开始。`include` / `extend` / `prepend` 的 Ruby 视角见 [include、extend、prepend 与方法查找链](/posts/ruby-include-extend-prepend-lookup/)，`super` 的逐帧过程见 [方法存在哪、怎么找](/posts/cruby-methods-memory-model/)。
 
 ### 3.3 一次方法调用发生了什么
 
@@ -235,7 +241,7 @@ typedef struct rb_method_entry_struct {
 
 1. **找 receiver 的类**：`CLASS_OF(recv)`；如果 `recv` 是立即值，走上一节的映射。
 2. **查调用点内联缓存**：每条 `send` 指令的 `call_data` 里有 `ci`（调用信息：方法名、参数个数、标志）和 `cc`（`rb_callcache`）。`vm_search_method_fastpath` 先看 `cd->cc` 是否命中当前 `klass`；命中就直接取缓存的调用处理器（`vm_insnhelper.c:2379-2390`、`vm_callinfo.h:292-310`）。
-3. **慢路径查类级缓存**：miss 时走 `rb_vm_search_method_slowpath`，再到 `rb_callable_method_entry`。它先无锁读类的 `cc_tbl`（`ID -> rb_class_cc_entries`）；没有或已失效才拿 VM 锁，调用 `search_method`（`vm_method.c:2109-2169`）。
+3. **慢路径查类级缓存**：miss 时走 `rb_vm_search_method_slowpath`（`vm_insnhelper.c:2263`），最终到 `callable_method_entry_or_negative`（`vm_method.c:2109-2169`，`rb_callable_method_entry` 在 `:2188` 转发到这里）。它先无锁读类的 `cc_tbl`（`ID -> rb_class_cc_entries`）；没有或已失效才拿 VM 锁，调用 `search_method`。
 4. **沿祖先链查 `m_tbl`**：`search_method0` 就是一行循环：
 
    ```c
@@ -289,7 +295,7 @@ P
 
 ## 四、常量与词法作用域
 
-常量不是全局一张哈希表。每个类/模块的 `const_tbl` 存在 `rb_classext_t` 里，查找入口是 `rb_const_get_0`；它调用 `rb_const_search_from`，先沿当前类和 `RCLASS_SUPER` 链查，遇到 `T_ICLASS` 时用 `RBASIC(tmp)->klass` 回到模块本体查，遇到有 origin 的类则跳过（让 prepended 模块优先），支持 `autoload` 和 `const_missing`（`variable.c:3377-3464`）。
+常量不是全局一张哈希表。每个类/模块的 `const_tbl` 存在 `rb_classext_t` 里，查找入口是 `rb_const_get_0`，它经 `rb_const_search`（负责 Object 回退）调到 `rb_const_search_from`；后者先沿当前类和 `RCLASS_SUPER` 链查，遇到 `T_ICLASS` 时用 `RBASIC(tmp)->klass` 回到模块本体查，遇到有 origin 的类则跳过（让 prepended 模块优先），支持 `autoload` 和 `const_missing`（`variable.c:3377-3464`）。常量查找与词法作用域的逐项拆解见 [方法存在哪、怎么找](/posts/cruby-methods-memory-model/)。
 
 而「写在代码里的 `FOO` 去哪找」由**词法作用域**决定，C 层用 `rb_cref_t` 表示：一个指向外层的链，带着 `klass_or_self`、refinements、scope visibility（`method.h:45-51`）。`Module.nesting`、`module A; class B; FOO; end; end` 的行为都来自这串 cref，而不是运行时栈。
 
@@ -299,12 +305,12 @@ P
 
 ### 5.1 从源码到 ISeq
 
-4.x 默认前端是 Prism：它把源码解析成 AST；编译入口 `pm_compile_node` 是一个按节点类型分派的大 `switch`（`prism_compile.c:661`），作用域入口 `pm_iseq_new_with_opt` 把 AST 包成 ISeq（`iseq.c:1284-1290`）。每个方法、block、类体、顶层代码各自对应一个 ISeq。
+4.x 默认前端是 Prism：它把源码解析成 AST；编译入口 `pm_compile_node` 是一个按节点类型分派的大 `switch`（`prism_compile.c:661`），作用域入口 `pm_iseq_new_with_opt` 把 AST 包成 ISeq（`iseq.c:1284-1290`）。每个方法、block、类体、顶层代码各自对应一个 ISeq。整条流水线见 [CRuby 运行时流水线](/posts/cruby-runtime-pipeline/)，字节码与 ISeq 的细节见 `cruby-notes/` 第 2–4 章。
 
 ISeq 在 C 层是 `T_IMEMO` 对象（`rb_iseq_struct`，`vm_core.h:610-613`），指向 `rb_iseq_constant_body`（`vm_core.h:440`）。里面最重要的东西：
 
 - `iseq_encoded`：指令字 + 操作数的扁平数组；
-- `local_table`：编译期就定好的局部变量名 → 槽号映射（`vm_core.h:541`）；
+- `local_table`：编译期就定好的「槽号 → 局部变量名（ID）」数组，槽号就是下标（`vm_core.h:541`）；
 - `param`：参数布局（lead/opt/rest/post/kw/block）；
 - `catch_table`：异常/`break`/`next` 的跳转表；
 - `is_entries` 与 `call_data`：内联常量/ivar/方法缓存槽（`vm_core.h:555-556`）；
@@ -324,7 +330,7 @@ local table (size: 1, argc: 1 [opts: 0, rest: -1, post: 0, block: -1, kw: -1@-1,
 0006 leave                                  [Re]
 ```
 
-指令定义在 `insns.def`；`vm_exec_core` 是执行循环（`vm_exec.c:45`）。`getlocal_WC_0` 读局部变量，C 实现是：`*(vm_get_ep(GET_EP(), level) - idx)`（`insns.def:77-85`）——局部变量就是 `ep` 环境指针下面的一段槽位。`opt_mult` 操作数里的 `<calldata!mid:*...>` 就是调用点内联缓存；方括号里的 `[Ca]`/`[CcCr]` 是编译期事件标记（用于 backtrace/TracePoint）。
+指令定义在 `insns.def`；`vm_exec_core` 是执行循环（`vm_exec.c:45`）。通用 `getlocal` 的 C 实现是 `*(vm_get_ep(GET_EP(), level) - idx)`（`insns.def:77-85`），`getlocal_WC_0` 是 `level=0` 的特化形式——局部变量就是 `ep` 环境指针下面的一段槽位。`opt_mult` 操作数里的 `<calldata!mid:*...>` 就是调用点内联缓存；方括号里的 `[Ca]`/`[CcCr]`/`[Re]` 是该指令挂的 TracePoint 事件位（`RUBY_EVENT_CALL` / `C_CALL|C_RETURN` / `RETURN`，打印逻辑见 `iseq.c:2929-2946`），不是 backtrace 标记。
 
 ### 5.2 帧、环境指针与执行上下文
 
@@ -344,13 +350,13 @@ typedef struct rb_control_frame_struct {
 
 见 `vm_core.h:956-967`。`self` 在帧里，不在 `ep` 的局部变量槽里；`ep` 负责局部变量和块捕获的外层环境。
 
-帧链挂在 `rb_execution_context_t` 上：它持有 `vm_stack`、当前 `cfp`、中断标志、`fiber_ptr`、`thread_ptr`、Fiber 局部存储等（`vm_core.h:1090-1103`）。Thread 和 Fiber 的差别在这里就很直观：Thread 是 OS 线程 + GVL 的所有者，Fiber 是在同一个线程里切换的协作式执行上下文，有自己的栈（`cont.c:281`）。块逃逸时环境从栈搬到堆、`ep` 与 `captured_block` 的关系，在 [环境指针 ep](/posts/cruby-ep-environment-pointer/) 和 [块环境逃逸](/posts/cruby-block-env-escape/) 里有逐行拆解。
+帧链挂在 `rb_execution_context_t` 上：它持有 `vm_stack`、当前 `cfp`、中断标志、`fiber_ptr`、`thread_ptr`、Fiber 局部存储等（`vm_core.h:1090-1103`）。`ec`、`vm_stack`、`cfp` 的完整拆解见 [执行上下文与帧链](/posts/cruby-execution-context-frames/)，Thread 和 Fiber 的 C 层差别见 [Fiber C 内部](/posts/ruby-fiber-c-internals/)：Thread 是 OS 线程 + GVL 的所有者，Fiber 是在同一个线程里切换的协作式执行上下文，有自己的栈（`cont.c:281`）。块逃逸时环境从栈搬到堆、`ep` 与 `captured_block` 的关系，在 [环境指针 ep](/posts/cruby-ep-environment-pointer/) 和 [块环境逃逸](/posts/cruby-block-env-escape/) 里有逐行拆解。
 
 ## 六、GC：页面、位图、分代与写屏障
 
 ### 6.1 堆是按页组织的
 
-默认 GC 的算法是 **mark-sweep-compact**（`gc/README.md:5-8`）；同时 CRuby 通过 `gc/gc_impl.h` 抽象出模块化 GC 接口，MMTk 是仓库里的实验实现（`gc/gc_impl.h:54-60`）。默认实现把堆切成 64 KiB 的页面（`gc/default/default.c:1009-1011`、`gc/default/default.c:1086-1087`），每页有固定的 `slot_size` 和 `total_slots`，对象分配在槽位里；页面还带 mark/marking/remembered/shareable 等位图（`gc/default/default.c:1145-1190`）。对象分配入口是 `rb_gc_impl_new_obj`（`gc/gc_impl.h:80-81`）。
+默认 GC 的算法是 **mark-sweep-compact**（`gc/README.md:5-8`）；同时 CRuby 通过 `gc/gc_impl.h` 抽象出模块化 GC 接口，MMTk 是仓库里的实验实现（`gc/gc_impl.h:54-60`）。默认实现把堆切成 64 KiB 的页面（`gc/default/default.c:1009-1011`、`gc/default/default.c:1086-1087`），每页有固定的 `slot_size` 和 `total_slots`，对象分配在槽位里；页面还带 mark/marking/remembered/shareable 等位图（`gc/default/default.c:1145-1190`）。对象分配入口是 `rb_gc_impl_new_obj`（`gc/gc_impl.h:80-81`）。GC 的完整机制见 [CRuby GC 内部](/posts/cruby-gc-internals/) 与 [ISMM 2025：重做 CRuby GC](/posts/ismm2025-reworking-cruby-gc/)。
 
 关键术语：
 
@@ -395,15 +401,15 @@ Ractor 之间默认不能共享可变对象；能跨 Ractor 的必须是 shareab
 - **ZJIT**：下一代 JIT，流程是先按 profile 阈值把指令重写成 `zjit_*` 收集类型信息，再按调用阈值编译（`vm.c:568-580`、`zjit.c:155`）。
 - **GVL（Global VM Lock）**：CRuby 线程模型里，一个线程必须持有 GVL 才能执行 Ruby 代码；阻塞操作（IO 等）和某些 C 函数会释放 GVL，让其他线程跑（`thread.c:31-40`）。所以 Ruby 线程适合 IO 并发，不是 Ruby 代码的 CPU 并行。
 - **Ractor**：隔离的 Actor，通过消息传递和 shareable 对象交互；有独立对象空间后可以真正并行，代价是共享规则更严格。
-- **Fiber**：线程内的协作式执行单元，有自己的栈和 `ec`，适合实现非阻塞 IO 调度（Fiber Scheduler）。
+- **Fiber**：线程内的协作式执行单元，有自己的栈和 `ec`，适合实现非阻塞 IO 调度（Fiber Scheduler）。Fiber 的 C 结构见 [Fiber C 内部](/posts/ruby-fiber-c-internals/)，调度器钩子见 [Fiber Scheduler 的 C 层桥接](/posts/ruby-fiber-scheduler-c-internals/)。
 
 ## 八、术语速查表
 
 | 术语 | 一句话 | 关键位置 |
 | --- | --- | --- |
-| `VALUE` | 一个机器字，可能是立即值或堆对象地址 | `include/ruby/internal/value.h:40` |
+| `VALUE` | 一个与指针同宽的无符号整数（64 位 Linux 是 `unsigned long`，8 字节），可能是立即值或堆对象地址 | `include/ruby/internal/value.h:102-110` |
 | immediate | 编码在 `VALUE` 位里的值（Fixnum/Flonum/symbol/true/nil 等） | `include/ruby/internal/special_consts.h:97-106` |
-| `RBasic` | 所有堆对象的固定前缀：`flags` + `klass` | `include/ruby/internal/core/rbasic.h:81-92` |
+| `RBasic` | 所有堆对象的固定前缀：`flags` + `klass`（mark 位在 heap page 位图，不在 flags） | `include/ruby/internal/core/rbasic.h:81-92` |
 | `T_*` | 对象在 C 层的具体形态，存在 `flags` 低位 | `include/ruby/internal/value_type.h:113-146` |
 | `RObject` | 普通对象：`RBasic` + 内嵌/外部 ivar 字段区 | `include/ruby/internal/core/robject.h:51-75` |
 | `shape_id` | 32 位打包值：树节点下标 + 容量 + frozen/complex/layout | `shape.h:23-38` |
@@ -421,6 +427,9 @@ Ractor 之间默认不能共享可变对象；能跨 Ractor 的必须是 shareab
 | ISeq | 编译产物：字节码 + 元数据 + 内联缓存槽 | `vm_core.h:440`、`vm_core.h:610` |
 | `cfp` / `ep` | 栈帧 / 环境指针（局部变量与外层环境） | `vm_core.h:956-967` |
 | `ec` | 执行上下文：VM 栈、帧链、Fiber/Thread 归属 | `vm_core.h:1090-1103` |
+| `specval` / `envval` | `ep[-1]`（块处理器/prev_ep/box）与 `ep[1]`（逃逸后的 `imemo_env`） | `vm_core.h:1529-1532`、`vm_core.h:1669-1723` |
+| `imemo_env` | 堆上的 `rb_env_t`，块/Proc 捕获的局部变量环境 | `vm_core.h:1408-1414`、`vm.c:1208-1213` |
+| `bmethod` | `define_method` 生成的方法帧：`self` 用调用者，`specval` 用捕获的 `ep` | `vm_insnhelper.c:4212-4222` |
 | heap page | 64 KiB GC 页面，按槽位分配并维护位图 | `gc/default/default.c:1145-1190` |
 | mark/sweep/compact | 三阶段：标可达、扫垃圾、可选移动压缩 | `gc/README.md:5-8` |
 | write barrier | 记录跨代/增量标记期间的引用写入 | `gc/default/default.c:8560-8605` |
@@ -441,7 +450,7 @@ Ractor 之间默认不能共享可变对象；能跨 Ractor 的必须是 shareab
 先按这张地图选一个问题往下钻：
 
 - **ivar 与布局**：[实例变量存在哪](/posts/cruby-ivar-shape-fields/) → [shape 系统的边界](/posts/cruby-shape-system/)
-- **方法与类**：[方法存在哪、怎么找](/posts/cruby-methods-memory-model/) → [类对象结构](/posts/cruby-rclass-classext-singleton/) → [类是怎么构建的](/posts/cruby-class-building/) → [include/extend/prepend 与方法查找链](/posts/ruby-include-extend-prepend-lookup/)
+- **方法与类**：[方法存在哪、怎么找](/posts/cruby-methods-memory-model/) → [类对象结构](/posts/cruby-rclass-classext-singleton/) → [类与单例类](/posts/cruby-class-vs-singleton-class/) → [类是怎么构建的](/posts/cruby-class-building/) → [include/extend/prepend 与方法查找链](/posts/ruby-include-extend-prepend-lookup/)
 - **执行与变量**：[执行上下文与帧链](/posts/cruby-execution-context-frames/) → [环境指针 ep](/posts/cruby-ep-environment-pointer/) → [块环境逃逸](/posts/cruby-block-env-escape/) → [运行时流水线](/posts/cruby-runtime-pipeline/)
 - **GC**：[CRuby GC 内部](/posts/cruby-gc-internals/) → [ISMM 2025：重做 CRuby GC](/posts/ismm2025-reworking-cruby-gc/)
 - **并发与 JIT**：[Fiber C 内部](/posts/ruby-fiber-c-internals/) → [Fiber Scheduler](/posts/ruby-fiber-scheduler-c-internals/)；YJIT/ZJIT 的源码入口见本篇 §七与 `cruby-notes/README.md`

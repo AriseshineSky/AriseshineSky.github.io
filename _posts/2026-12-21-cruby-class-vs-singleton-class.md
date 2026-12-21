@@ -18,14 +18,15 @@ description: >-
 > 分工（避免和已有几篇重复）：
 > 类对象的字段全表与 `rb_classext_t` 布局在 [CRuby 的类对象结构](/posts/cruby-rclass-classext-singleton/)；
 > 方法表 `m_tbl`、方法项与 `super` 的查找算法在 [CRuby 的方法存在哪、怎么找](/posts/cruby-methods-memory-model/)；
-> `include` / `extend` / `prepend` 的祖先链在 [Ruby 的 include、extend、prepend 与方法查找链](/posts/ruby-include-extend-prepend-lookup/)。
+> `include` / `extend` / `prepend` 的祖先链在 [Ruby 的 include、extend、prepend 与方法查找链](/posts/ruby-include-extend-prepend-lookup/)；
+> `RBasic` 这个堆对象公共头（`flags` + `klass`）的定义在 [术语地图 · 堆对象的前缀 RBasic](/posts/cruby-internals-glossary/#12-堆对象的前缀rbasic)。
 > **这篇只回答一个问题**：普通类和单例类在 CRuby 里到底哪里不一样？
 
 ## TL;DR
 
 - **它们是同一种堆对象**：都是 `T_CLASS`，都走 `RClass` + 紧邻的 `rb_classext_t`，实测槽位都是 160 字节。区别在 flags 的第 1 位 `FL_SINGLETON`（`class.c:41-47`、`include/ruby/internal/fl_type.h:352`），以及 `rb_classext_t` 里的三分 union 走了哪一格（`internal/class.h:57-70`）。
 - **union 的三格是三个身份**：普通类用 `as.class`（`allocator` + `classpath`），单例类用 `as.singleton_class`（`attached_object` + `reserved`），iclass 用 `as.iclass`（`includer` + `refinement_iclasses`）。`RCLASS_SINGLETON_P` 就是 `T_CLASS && FL_SINGLETON`（`internal/class.h:511-516`），`RCLASS_ATTACHED_OBJECT` 只对单例类有意义（`internal/class.h:225`）。
-- **构造分两条路**：给类对象造元类走 `make_metaclass`（super 是父类的元类，`class.c:1300-1329`）；给普通实例造单例类走 `make_singleton_class`（super 是它原来的类，并把对象的 `RBasic.klass` 改写成新类，`class.c:1338-1365`）。类对象在定义结束时就有元类，普通实例则要等到第一次 `singleton_class` / `def o.x` / `extend` 才懒创建（`class.c:2922-2960`）。
+- **构造分两条路**：给类对象造元类走 `make_metaclass`（super 是父类的元类，`class.c:1300-1329`）；给普通实例造单例类走 `make_singleton_class`（super 是它原来的类，并把对象的 [`RBasic.klass`](/posts/cruby-internals-glossary/#12-堆对象的前缀rbasic) 改写成新类，`class.c:1338-1365`）。类对象在定义结束时就有元类，普通实例则要等到第一次 `singleton_class` / `def o.x` / `extend` 才懒创建（`class.c:2922-2960`）。
 - **`CLASS_OF` 与 `.class` 是两套答案**：`CLASS_OF(o)` 是方法查找起点，`extend` 之后确实变成 `#<Class:o>`；但 `Object#class` 走 `rb_obj_class` → `class_real`，会跳过所有 `T_ICLASS | FL_SINGLETON`（`object.c:248-291`），所以 `o.class` 仍是 `Object`，`A.singleton_class.class` 仍是 `Class`。
 - **类方法住在元类的 `m_tbl`，实例方法住在类的 `m_tbl`**：`def self.x` 编译成 `definesmethod`，最终 `rb_singleton_class(obj)` 再插方法（`insns.def:839-845`、`vm_insnhelper.c:6275-6294`）；`def x` 插当前 cref 的类。两边各有自己的 `m_tbl`、`const_tbl`、`fields_obj`。
 - **类方法能继承，是因为元类的 super 镜像了类的 super**：`#<Class:C> -> #<Class:P> -> #<Class:Object> -> #<Class:BasicObject> -> Class`；实例的单例类则是 `#<Class:o> -> A -> Object`。`extend` 做的事是往单例类的祖先链里插模块的 iclass（`eval.c:1939-1943`），模块的方法表本身不变。
@@ -38,7 +39,7 @@ description: >-
 
 A normal class and a singleton class are the same `T_CLASS` heap object with the same 160-byte slot and the same `rb_classext_t`. What differs is one flag (`FL_SINGLETON`), which arm of the three-way `as` union in `rb_classext_t` is active, and who points at whom through `RBasic.klass`.
 
-Classes are built by `make_metaclass`, whose metaclass superclass is the superclass's metaclass; ordinary objects get a singleton class lazily through `make_singleton_class`, whose superclass is the object's original class and which rewrites the object's `RBasic.klass`. `CLASS_OF` follows that rewritten pointer, while `Object#class` goes through `rb_obj_class` → `class_real` and skips both `T_ICLASS` and `FL_SINGLETON`.
+Classes are built by `make_metaclass`, whose metaclass superclass is the superclass's metaclass; ordinary objects get a singleton class lazily through `make_singleton_class`, whose superclass is the object's original class and which rewrites the object's [`RBasic.klass`](/posts/cruby-internals-glossary/#12-堆对象的前缀rbasic). `CLASS_OF` follows that rewritten pointer, while `Object#class` goes through `rb_obj_class` → `class_real` and skips both `T_ICLASS` and `FL_SINGLETON`.
 
 Class methods live in the metaclass's `m_tbl`; `def self.x` compiles to `definesmethod`, which resolves `rb_singleton_class(obj)` before adding the method. Each class-like object has its own method table, constant table, and fields object. Metaclass superclass chains mirror class superclass chains, which is why class methods are inherited. `extend` inserts the module's iclass into the singleton class's ancestor chain.
 
