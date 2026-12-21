@@ -46,21 +46,22 @@ A Sidekiq `NameError` during rolling deploys is the self-healing path, not the b
 
 ## 零、怎么筛的，以及这份摘录的边界
 
-379 期里大多数是"两个 Rails 开发者聊天"，技术上密度不高。我的筛法是：标题/节目简介里出现**具体系统**（Ruby 分发、JIT、解析器、CI、存储、服务器），或者嘉宾是这些系统的作者。最后转写并逐条核对了 12 期：
+379 期里大多数是"两个 Rails 开发者聊天"，技术上密度不高。我的筛法是：标题/节目简介里出现**具体系统**（Ruby 分发、JIT、解析器、CI、存储、服务器），或者嘉宾是这些系统的作者。最后转写并逐条核对了 12 期；每一期都另写了一篇带源码与机制拆解的单期精读：
 
-| 期号 | 主题 | 密度 |
-| --- | --- | --- |
-| #379 | Nate Berkopec 2：security.md、rack-proof（Lean）、Puma 政策 | 高 |
-| #369 | Rails at Scale：Ractor、Roundhouse、RubyGems trusted publishing | 高 |
-| #360 | GitHub Actions 深潜 | 高 |
-| #351 | Sidekiq 队列、Active Storage | 高 |
-| #341 | Jeff Dickey：mise、precompiled Ruby | 很高 |
-| #337 | Kevin Newton：Prism、Psych-Pure、Exreg | 高 |
-| #315 | Marco Roth：Herb | 高 |
-| #275 | Mike Dalessio：HTML 解析、sanitizer、sqlite3 gem | 很高 |
-| #152（编号缺失） | Tom Rossi：Buzzsprout 规模化 | 高 |
-| #225 / #150 | 国分崇志：MJIT → YJIT | 很高 |
-| #188 | Xavier Noria：Zeitwerk | 高 |
+| 期号 | 主题 | 密度 | 单期精读 |
+| --- | --- | --- | --- |
+| #379 | Nate Berkopec 2：security.md、rack-proof（Lean）、Puma 政策 | 高 | [威胁模型与差分 oracle](/posts/remote-ruby-379-threat-model/) |
+| #369 | Rails at Scale：Ractor、Roundhouse、RubyGems trusted publishing | 高 | [Rails 当规格与基础设施账单](/posts/remote-ruby-369-rails-at-scale/) |
+| #360 | GitHub Actions 深潜 | 高 | [CI 的三道墙与滚动发布 NameError](/posts/remote-ruby-360-github-actions/) |
+| #351 | Sidekiq 队列、Active Storage | 高 | [多附件清空与队列命名](/posts/remote-ruby-351-active-storage-sidekiq/) |
+| #341 | Jeff Dickey：mise、precompiled Ruby | 很高 | [可移植 Ruby 与 shim 延迟账](/posts/remote-ruby-341-mise-portable-ruby/) |
+| #337 | Kevin Newton：Prism、Psych-Pure、Exreg | 高 | [Prism、Pike VM 与注释保留](/posts/remote-ruby-337-prism-parsers/) |
+| #315 | Marco Roth：Herb | 高 | [把 ERB 解析成树](/posts/remote-ruby-315-herb-erb/) |
+| #275 | Mike Dalessio：HTML 解析、sanitizer、sqlite3 gem | 很高 | [sanitizer 的树边界与版本错配](/posts/remote-ruby-275-html-sanitizer/) |
+| #152（编号缺失） | Tom Rossi：Buzzsprout 规模化 | 高 | [600 ms 与 variant URL 契约](/posts/remote-ruby-152-buzzsprout-scaling/) |
+| #225 | 国分崇志：Optimizing Ruby JIT Compilers | 很高 | [YJIT 的取舍：5% 到 16–18%](/posts/remote-ruby-225-yjit-optimization/) |
+| #150 | 国分崇志：Yuh-Jit | 很高 | [YJIT 进 3.1 那年的基准分布](/posts/remote-ruby-150-yjit-intro/) |
+| #188 | Xavier Noria：Zeitwerk | 高 | [常量槽位与自动加载边界](/posts/remote-ruby-188-zeitwerk/) |
 
 两点边界，先说清楚：
 
