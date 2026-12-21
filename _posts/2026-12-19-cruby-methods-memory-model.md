@@ -40,7 +40,15 @@ Every class/module/iclass has an `m_tbl` (`ID → rb_method_entry_t*`); `rb_call
 
 ### 0.1 `VALUE` 不是指针：一个机器字，两种世界
 
-C 扩展和 CRuby 内部传递的“Ruby 对象”统一是 `VALUE`；按平台可能是 `uintptr_t`、`unsigned long` 或 `unsigned LONG_LONG`，总之**和指针同宽的无符号整数**（`include/ruby/internal/value.h:40`、`:63`、`:93-103`），不能假设它是 `void *`。
+C 扩展和 CRuby 内部传递的“Ruby 对象”统一是 `VALUE`；按平台可能是 `uintptr_t`、`unsigned long` 或 `unsigned LONG_LONG`，总之**和指针同宽的无符号整数**（`include/ruby/internal/value.h:40`、`:63`、`:102-121`），不能假设它是 `void *`。
+
+在**最常见的 64 位 Linux**（x86_64 / aarch64，LP64）上，`sizeof(long) == sizeof(void *) == 8`，预处理器会走 `SIZEOF_LONG == SIZEOF_VOIDP` 这一支，于是 `VALUE` 被 typedef 成 `unsigned long`（`include/ruby/internal/value.h:102-110`）：**占 8 字节、64 位，也就是两个 32 位“字”（doubleword）**，不是 16 字节。`ID` 同样走这一支，`SIGNED_VALUE` 是 `long`（`include/ruby/internal/value.h:103-106`）；Windows 64 位（LLP64）的 `long` 只有 4 字节而指针是 8 字节，会落到 `unsigned LONG_LONG`（`include/ruby/internal/value.h:112-121`），32 位平台则是 4 字节。无论哪个平台，`sizeof(VALUE) == sizeof(void *)`，且它是无符号整数类型而非 `void *` 指针类型。
+
+本机 x86_64 Linux 构建（同一 commit）直接编译打印的结果：
+
+```text
+sizeof(VALUE)=8 sizeof(unsigned long)=8 sizeof(void*)=8 sizeof(ID)=8 sizeof(SIGNED_VALUE)=8 SIZEOF_VALUE=8
+```
 
 一个 `VALUE` 只有两种可能：
 
@@ -1409,7 +1417,7 @@ rb_current_receiver(void)
 
 | 文件 | 引用位置 | 源码 |
 | --- | --- | --- |
-| `include/ruby/internal/value.h` | L40 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/internal/value.h#L40) |
+| `include/ruby/internal/value.h` | L40、L102-L110、L103-L106、L112-L121 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/internal/value.h#L40) |
 | `include/ruby/internal/special_consts.h` | L97-L106、L138-L160、L246-L330 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/internal/special_consts.h#L97-L106) |
 | `include/ruby/internal/globals.h` | L173-L203 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/internal/globals.h#L173-L203) |
 | `class.c` | L586-L604、L953-L987、L1337-L1364、L1452-L1484、L1509-L1518、L1696-L1722、L1708-L1714、L1820-L1919、L1865-L1879、L1969-L1994、L1996-L2011、L2149-L2168、L2895-L2904 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/class.c#L586-L604) |
