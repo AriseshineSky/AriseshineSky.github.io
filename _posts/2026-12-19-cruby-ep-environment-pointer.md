@@ -11,6 +11,7 @@ description: >-
 ---
 
 > 源码：[ruby/ruby](https://github.com/ruby/ruby)，commit `e83592ba14`（`ruby 4.1.0dev`）。行号以该版本为准，文末有 permalink 索引。
+> 术语地图：[CRuby 内部术语地图](/posts/cruby-internals-glossary/)。
 > 母篇：[CRuby 的方法存在哪、怎么找：m_tbl、方法查找、super 与变量内存模型](/posts/cruby-methods-memory-model/)。
 > 邻篇：[执行上下文与帧链](/posts/cruby-execution-context-frames/)（`ec`、`vm_stack`、`cfp` 的上一级）、
 > [块环境逃逸](/posts/cruby-block-env-escape/)（`ep[1]` 里什么时候会出现 `imemo_env`）。
@@ -19,9 +20,9 @@ description: >-
 ## TL;DR
 
 - **`ep` 是“环境指针”，不是“局部变量指针”**。它指向帧里最后一个 `VALUE`（flags），局部变量在它下面的负偏移处。四个偏移是写死的常量：`ep[-2]` = me/cref、`ep[-1]` = specval、`ep[0]` = flags、`ep[1]` = envval（`vm_core.h:1529-1532`）。
-- **`ep[0]` 一个 64 位字里塞了三样东西**：低 15 位是帧 magic（防帧损坏检查）、中间 8 位是帧标志（`BMETHOD`/`LAMBDA`/`CFRAME`/`FINISH`…）、再往上 4 位是 env 标志（`LOCAL`/`ESCAPED`/`WB_REQUIRED`/`ISOLATED`）（`vm_core.h:1487-1524`）。
+- **`ep[0]` 一个 64 位字里塞了三样东西**：bit16-30 是帧 magic（`VM_FRAME_MAGIC_MASK = 0x7fff0001` 里的 `0x7fff0000` 段，bit0 是 GC 标记 tag）、bits5-12 是帧标志（`BMETHOD`/`LAMBDA`/`CFRAME`/`FINISH`…）、bits1-4 是 env 标志（`LOCAL`/`ESCAPED`/`WB_REQUIRED`/`ISOLATED`）（`vm_core.h:1487-1524`）。
 - **`ep[-1]` 有三种含义**，靠 `VM_ENV_FLAG_LOCAL` 和帧类型区分：块处理器（method/cfunc 帧收到的块）、`prev_ep`（块帧指回外层）、`rb_box_t *`（class/top 帧，Ruby::Box）（`vm_core.h:1670-1723`）。
-- **`ep[-2]` 有两种**：方法/cfunc/bmethod 帧放方法项 `me`，class/top/eval 帧放 cref。常量查找就是沿 ep 链往上找第一个 cref，方法帧的 cref 还要从 `me->def->body.iseq.cref` 反查（`vm_insnhelper.c:860-905`）。
+- **`ep[-2]` 有两种**：方法/cfunc/bmethod 帧放方法项 `me`，class/top 帧放 cref（eval 帧是 `Qfalse` 或 cref，`vm_check_frame` 不对它做要求）。常量查找就是沿 ep 链往上找第一个 cref，方法帧的 cref 还要从 `me->def->body.iseq.cref` 反查（`vm_insnhelper.c:860-905`）。
 - **局部变量是倒着编号的**：第一个局部变量（第一个参数）在最低地址 `ep[-(n+2)]`，最后一个在 `ep[-3]`；`getlocal` 的操作数不是下标而是 `n + 2 - i`（`compile.c:1971-1980`）。实测 `a, b` 两个局部变量的操作数分别是 4 和 3。
 - **`level` 参数就是“沿 specval 走几层”**：`vm_get_ep` 循环 `GET_PREV_EP`（`vm_insnhelper.c:5905-5913`），所以块里读外层变量是 `getlocal_WC_1`，读自己的是 `_WC_0`。
 
@@ -38,10 +39,10 @@ description: >-
 
 ```text
        低地址                                                             高地址
-  ┌─────────┬─────────┬─────────┬──────────────┬──────────┬──────────┬─────────┐
-  │ x       │ a       │ (空闲)  │  me (方法项) │ specval  │  flags   │ 操作数… │
-  │ep[-(n+2)]│ ep[-3] │         │   ep[-2]     │  ep[-1]  │  ep[0]   │         │
-  └─────────┴─────────┴─────────┴──────────────┴──────────┴──────────┴─────────┘
+  ┌────────────┬─────────┬──────────────┬──────────┬──────────┬─────────┐
+  │ x          │ a       │ me (方法项)  │ specval  │  flags   │ 操作数… │
+  │ ep[-(n+2)] │ ep[-3]  │   ep[-2]     │  ep[-1]  │  ep[0]   │         │
+  └────────────┴─────────┴──────────────┴──────────┴──────────┴─────────┘
                                                                  ▲
                                                                  ep
 ```

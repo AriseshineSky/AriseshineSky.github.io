@@ -11,6 +11,7 @@ description: >-
 ---
 
 > 源码：[ruby/ruby](https://github.com/ruby/ruby)，对照本机 `~/src/ruby` 的 **master**（commit `e83592ba14`，`ruby 4.1.0dev`）。文中行号均以该版本为准。
+> 术语地图：[CRuby 内部术语地图](/posts/cruby-internals-glossary/)。
 > 这是《协程实现》专栏第 6 篇，导航：[协程实现研究](/learning/coroutine/)。实验代码在仓库
 > [`coroutine-notes/06-fiber-vm-stack/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/coroutine-notes/06-fiber-vm-stack)，
 > `bash run.sh` 一条命令跑完。

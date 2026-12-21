@@ -13,6 +13,7 @@ description: >-
 > 源码：[ruby/ruby](https://github.com/ruby/ruby)，commit `e83592ba14`（`ruby 4.1.0dev`）。行号以该版本为准，文末有 permalink 索引。
 > 术语地图：[CRuby 内部术语地图](/posts/cruby-internals-glossary/)。
 > 母篇：[CRuby 的方法存在哪、怎么找](/posts/cruby-methods-memory-model/)。
+> 对偶篇：[CRuby 的对象结构：RBasic、RObject、对象分配与 object_id](/posts/cruby-object-rbasic-robject/)（实例这一侧）。
 > 邻篇：[实例变量与 shape](/posts/cruby-ivar-shape-fields/)（`fields_obj` 的底层）、
 > [执行上下文与帧链](/posts/cruby-execution-context-frames/)、[环境指针 ep](/posts/cruby-ep-environment-pointer/)。
 > 实验输出均来自本机同一 commit 的 `./ruby`。
@@ -354,4 +355,4 @@ p Body.instance_variables                   # => [:@c_ivar]
 ## 参考
 
 - CRuby `e83592ba14`：`internal/class.h`、`class.c`、`object.c`、`shape.c`、`variable.c`、`insns.def`
-- 关联：[方法存在哪、怎么找](/posts/cruby-methods-memory-model/)、[实例变量与 shape](/posts/cruby-ivar-shape-fields/)、[CRuby 的类是怎么构建出来的](/posts/cruby-class-building/)、[CRuby 的类与单例类](/posts/cruby-class-vs-singleton-class/)
+- 关联：[方法存在哪、怎么找](/posts/cruby-methods-memory-model/)、[实例变量与 shape](/posts/cruby-ivar-shape-fields/)、[CRuby 的类是怎么构建出来的](/posts/cruby-class-building/)、[CRuby 的类与单例类](/posts/cruby-class-vs-singleton-class/)、[CRuby 的对象结构](/posts/cruby-object-rbasic-robject/)

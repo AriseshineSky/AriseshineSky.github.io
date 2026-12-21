@@ -11,6 +11,8 @@ description: >-
 ---
 
 > 源码：[ruby/ruby](https://github.com/ruby/ruby)，commit `e83592ba14`（`ruby 4.1.0dev`）。行号以该版本为准，文末有 permalink 索引。
+> 术语地图：[CRuby 内部术语地图](/posts/cruby-internals-glossary/)。
+> 对象侧：[CRuby 的对象结构：RBasic、RObject、对象分配与 object_id](/posts/cruby-object-rbasic-robject/)（对象头、`RObject` 与分配路径）。
 > 母篇：[CRuby 的方法存在哪、怎么找](/posts/cruby-methods-memory-model/)（§5.1、§5.2 是本篇的摘要版）。
 > 邻篇：[类对象结构](/posts/cruby-rclass-classext-singleton/)（类的 `fields_obj` 也是同一套 `imemo_fields`）。
 > 同系列：[CRuby shape 系统的边界](/posts/cruby-shape-system/)——跨版本差异（freeze 变成翻一位、`object_id` 占掉字段 0）、

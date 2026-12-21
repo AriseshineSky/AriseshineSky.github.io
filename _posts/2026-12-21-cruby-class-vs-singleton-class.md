@@ -13,13 +13,14 @@ description: >-
 ---
 
 > 源码：[ruby/ruby](https://github.com/ruby/ruby)，commit `e83592ba14`（`ruby 4.1.0dev`，2026-11-02），行号以该版本为准，文末有 permalink 索引。
+> 术语地图：[CRuby 内部术语地图](/posts/cruby-internals-glossary/)。
 > 实验：本机用该 commit 自编的 `ruby 4.1.0dev` 跑出，输出贴在对应小节。
 >
 > 分工（避免和已有几篇重复）：
 > 类对象的字段全表与 `rb_classext_t` 布局在 [CRuby 的类对象结构](/posts/cruby-rclass-classext-singleton/)；
 > 方法表 `m_tbl`、方法项与 `super` 的查找算法在 [CRuby 的方法存在哪、怎么找](/posts/cruby-methods-memory-model/)；
 > `include` / `extend` / `prepend` 的祖先链在 [Ruby 的 include、extend、prepend 与方法查找链](/posts/ruby-include-extend-prepend-lookup/)；
-> `RBasic` 这个堆对象公共头（`flags` + `klass`）的定义在 [术语地图 · 堆对象的前缀 RBasic](/posts/cruby-internals-glossary/#12-堆对象的前缀rbasic)。
+> `RBasic` 这个堆对象公共头（`flags` + `klass`）的定义在 [术语地图 · 堆对象的前缀 RBasic](/posts/cruby-internals-glossary/#12-堆对象的前缀rbasic)；实例侧的 `RObject`、对象分配与 `object_id` 在 [CRuby 的对象结构](/posts/cruby-object-rbasic-robject/)。
 > **这篇只回答一个问题**：普通类和单例类在 CRuby 里到底哪里不一样？
 
 ## TL;DR

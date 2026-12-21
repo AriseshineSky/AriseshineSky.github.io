@@ -5,13 +5,15 @@ categories: [ruby, internals]
 tags: [ruby, cruby, source-code, closure, env, proc, binding, define_method, gc]
 description: >-
   局部变量平时住在 `vm_stack` 上，但一旦有 Proc / Binding 要“活过这一帧”，
-  `vm_make_env_each` 就会把 `local_size + 4` 个字整段拷到堆上的 `rb_env_t`（`imemo_env`），
-  把栈上 `ep[0]` 改写成这个 env 的指针当 GC 标记，并把 `cfp->ep` 与子帧的 `specval` 一起改指过去。
-  之后每次 `setlocal` 都走 `vm_env_write` 的写屏障分支。这篇把整套搬迁顺序、`define_method` 的 bmethod 接法，
+  `vm_make_env_each` 就会把 `local_size`（局部变量表 N + 3 个环境头）个字整段拷到堆上的 `rb_env_t`（`imemo_env`），
+  再额外分配一个 envval 槽（共 N + 4 个字），把栈上 `ep[0]` 改写成这个 env 的指针当 GC 标记，
+  并把 `cfp->ep` 与子帧的 `specval` 一起改指过去。逃逸后的第一次 `setlocal` 走 `vm_env_write` 的写屏障分支，
+  之后非 shareable env 清掉 `WB_REQUIRED` 回到快路径（只有 shareable env 每次写都要屏障）。这篇把整套搬迁顺序、`define_method` 的 bmethod 接法，
   以及可以用 `ObjectSpace.count_imemo_objects` 数出来的实验一起落地。
 ---
 
 > 源码：[ruby/ruby](https://github.com/ruby/ruby)，commit `e83592ba14`（`ruby 4.1.0dev`）。行号以该版本为准，文末有 permalink 索引。
+> 术语地图：[CRuby 内部术语地图](/posts/cruby-internals-glossary/)。
 > 母篇：[CRuby 的方法存在哪、怎么找](/posts/cruby-methods-memory-model/)（§5.3、§5.4 是本篇的起点）。
 > 邻篇：[执行上下文与帧链](/posts/cruby-execution-context-frames/)、[环境指针 ep](/posts/cruby-ep-environment-pointer/)。
 > 实验用本机同一 commit 的 `./ruby` 加 `objspace` 扩展跑出。
@@ -22,13 +24,13 @@ description: >-
 - **`rb_env_t` 只有 5 个字段**：`flags`（imemo 头）、`iseq`、`ep`、`env`、`env_size`（`vm_core.h:1408-1414`），外壳是 `imemo_env`。
 - **搬迁的形状是“原样平移 + 多一个 envval”**：`[lvar1..lvarN, me/cref, SPECVAL, FLAGS]` 拷成 `[lvar1..lvarN, me/cref, SPECVAL, FLAGS, Envval]`，`ep` 指向新数组里同一个相对位置（`vm.c:1196-1204`）。
 - **栈上那份 `ep[0]` 会被改写成 env 指针**（`VM_STACK_ENV_WRITE(ep, 0, (VALUE)env)`，`vm.c:1248`），专门给还在扫栈的 GC/信号处理用；真正的 `ep` 已经换成堆上那个。
-- **逃逸之后每次写局部变量都走写屏障**：flags 里 `WB_REQUIRED` 置位，`setlocal` 从 `VM_STACK_ENV_WRITE` 变成 `vm_env_write_slowpath`（`vm_insnhelper.c:514-547`）。
+- **逃逸后的第一次写局部变量走写屏障，之后回到快路径**：flags 里 `WB_REQUIRED` 置位后，`setlocal` 从 `VM_STACK_ENV_WRITE` 变成 `vm_env_write_slowpath`；非 shareable env 在 `rb_gc_writebarrier_remember` 后清掉 `WB_REQUIRED`，后续写入直接走快路径，只有 shareable（isolated proc）env 因 `WB_REQUIRED` 保持置位而每次都要跑 `rb_gc_writebarrier`（`vm_insnhelper.c:514-547`）。
 - **`define_method` 的帧是“块帧 + 方法语义”**：`self` 用调用时的 receiver，`specval` 用 proc 捕获的 `ep`，所以它能读到定义处的局部变量、又不像闭包那样固定 `self`（`vm_insnhelper.c:4175-4222`）。
 
 <details markdown="1">
 <summary>English · TL;DR</summary>
 
-Locals live on the VM stack until something must outlive the frame: creating a `Proc`, creating a `Binding`, or converting the whole stack to the heap. Then `vm_make_env_each` copies `local_size + 4` words into a heap `rb_env_t` (`imemo_env`), re-points `cfp->ep` and the child frame's `specval`, and overwrites the on-stack flags word with the env pointer so conservative scanners still find it. After that, local writes go through `vm_env_write` and its write barrier. `define_method` builds a bmethod frame whose `specval` is the proc's captured `ep` and whose `self` is the runtime receiver.
+Locals live on the VM stack until something must outlive the frame: creating a `Proc`, creating a `Binding`, or converting the whole stack to the heap. Then `vm_make_env_each` copies `local_size` words (the N locals plus the three header words) into a heap `rb_env_t` (`imemo_env`) and allocates one extra `envval` slot (N + 4 words total), re-points `cfp->ep` and the child frame's `specval`, and overwrites the on-stack flags word with the env pointer so conservative scanners still find it. After that, the first local write goes through `vm_env_write` and its write barrier; for non-shareable envs it clears `WB_REQUIRED` and later writes return to the fast path, while shareable (isolated proc) envs keep the barrier on every write. `define_method` builds a bmethod frame whose `specval` is the proc's captured `ep` and whose `self` is the runtime receiver.
 
 </details>
 
@@ -155,7 +157,7 @@ vm_env_write(const VALUE *ep, int index, VALUE v)
 }
 ```
 
-慢路径（`vm_insnhelper.c:514-536`）做两件事：`rb_gc_writebarrier(envval, v)` 保证“老 env → 新对象”这条边被记住；然后清掉 `WB_REQUIRED`（`rb_gc_writebarrier_remember` 之后就不必每次全屏障）。shareable（isolated proc）的 env 更严格：`WB_REQUIRED` 保持置位，因为跨 Ractor 的边永远要记。
+慢路径（`vm_insnhelper.c:514-536`）分两支：非 shareable 的 env 走 `rb_gc_writebarrier_remember(envval)`（把整段 env 记进 remembered set）+ 直接写 + 清掉 `WB_REQUIRED`，之后再写就回到快路径；shareable（isolated proc）的 env 走 `rb_gc_writebarrier(envval, v)`，只记这一条边，并保留 `WB_REQUIRED`（后面的写还要继续记）。
 
 这条分支也解释了为什么闭包写变量比写普通局部变量慢：**不是查表，而是一次屏障判断 + 可能的 remembered set 插入**。
 
@@ -192,7 +194,7 @@ vm_call_bmethod_body(rb_execution_context_t *ec, struct rb_calling_info *calling
 | --- | --- |
 | `define_method(:dm) { body_temp }` 能读到类体的局部变量 | 帧的 `specval` 是 proc 捕获的（已逃逸的）env，`getlocal_WC_1` 沿它走 |
 | `define_method(:who) { self }` 返回**调用者**而不是定义类 | `self` 传 `calling->recv` |
-| `block_given?` 在 bmethod 里恒为 `false` | 帧的 `specval` 已被 `prev_ep` 占用，块处理器只能从 `cfp[5] block_code` 找 |
+| `block_given?` 读到的是**定义处环境根**的块：class 体 / 顶层 `define_method` 恒为 `false`（根帧是 class/top，`VM_ENV_BLOCK_HANDLER` 对 boxed 帧直接返回 NONE）；在方法体里 `define_method` 会继承该方法调用时收到的块（传了块就为 `true`，没传为 `false`） | `bmethod` 帧自己的 `specval` 是 `prev_ep`；`VM_CF_BLOCK_HANDLER` 先看 `VM_ENV_BOXED_P`，再 `VM_EP_LEP` 走到环境根读 specval（`vm.c:213-224`）。调用时传进来的块只能用 `|&b|` 拿 |
 
 ```ruby
 class Body
@@ -334,6 +336,7 @@ p Body.new.dm
 
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
+| `vm.c` | L213-L224 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L213-L224) |
 | `vm.c` | L1135-L1251 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L1135-L1251) |
 | `vm.c` | L1146-L1158 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L1146-L1158) |
 | `vm.c` | L1160-L1167 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L1160-L1167) |

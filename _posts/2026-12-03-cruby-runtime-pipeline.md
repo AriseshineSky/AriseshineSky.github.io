@@ -10,6 +10,7 @@ description: >-
 ---
 
 > 对照版本：**CRuby 4.0.3**（`+PRISM`），源码钉在 [`ruby/ruby@v4.0.3`](https://github.com/ruby/ruby/tree/v4.0.3)。
+> 术语地图：[CRuby 内部术语地图](/posts/cruby-internals-glossary/)。
 > 三篇之一：[八个关键机制](/posts/cruby-eight-mechanisms/) / **本篇** / [类是怎么构建的](/posts/cruby-class-building/)。
 
 ## 零、四个阶段

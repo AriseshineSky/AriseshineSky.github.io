@@ -17,6 +17,7 @@ description: >-
 > [方法存在哪、怎么找](/posts/cruby-methods-memory-model/)、
 > [类对象结构](/posts/cruby-rclass-classext-singleton/)、
 > [类与单例类](/posts/cruby-class-vs-singleton-class/)、
+> [CRuby 的对象结构](/posts/cruby-object-rbasic-robject/)、
 > [实例变量与 shape](/posts/cruby-ivar-shape-fields/)、
 > [shape 系统的边界](/posts/cruby-shape-system/)、
 > [执行上下文与帧链](/posts/cruby-execution-context-frames/)、
@@ -108,7 +109,7 @@ struct RBasic {
 
 `flags` 不是只存类型：分代晋升位 `RUBY_FL_PROMOTED`、frozen、WB protected、shareable，以及低 5 位的 `T_*` 类型位都在里面；mark 位不在 `flags`，而在 `heap_page` 的 `mark_bits` 位图里（`gc/default/default.c:1177-1191`）。`klass` 是它的类，C 里声明成 `const`；普通对象在 Ruby 层不能换类，但 `RBasic.klass` 会在第一次创建单例类时被 `make_singleton_class` 改写成新的单例类（见 [类与单例类](/posts/cruby-class-vs-singleton-class/)）。
 
-`RBasic` 是堆对象的**公共头**，不是对象标识（identity）：对象身份由 `VALUE` 槽位地址表达，`object_id` 从它派生；`RBasic` 只回答「这个堆槽位的开头长什么样、它的类是谁」。
+`RBasic` 是堆对象的**公共头**，不是对象标识（identity）：对象身份由 `VALUE` 槽位地址表达，`object_id` 从它派生；`RBasic` 只回答「这个堆槽位的开头长什么样、它的类是谁」。实例侧的 `RObject` 身体、分配路径与 `object_id` 细节见 [CRuby 的对象结构](/posts/cruby-object-rbasic-robject/)。
 
 `T_*` 类型枚举定义了对象在 C 层的“具体形态”，例如 `T_OBJECT` 是普通 `RObject`，`T_STRING` 是 `RString`，`T_CLASS`/`T_MODULE` 都是 `RClass`，`T_ICLASS` 是 include 产生的隐藏类，`T_IMEMO` 装 ISeq、方法项、callcache 这类 VM 内部对象（`include/ruby/internal/value_type.h:113-146`）。`T_NONE` 是已回收槽位，`T_MOVED` 是 compaction 期间的转发标记，之后讲 GC 会再遇到。
 
@@ -478,27 +479,27 @@ ruby -e 'GC.start; p GC.stat.slice(:count, :minor_gc_count, :major_gc_count, :he
 
 | 文件 | 引用位置 | 源码 |
 | --- | --- | --- |
-| `include/ruby/internal/value.h` | L40 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/internal/value.h#L40) |
+| `include/ruby/internal/value.h` | L40、L102-L110、L112-L121 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/internal/value.h#L40) |
 | `include/ruby/internal/core/rbasic.h` | L58-L62、L81-L92 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/internal/core/rbasic.h#L58-L62) |
 | `include/ruby/internal/value_type.h` | L113-L146、L143 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/internal/value_type.h#L113-L146) |
-| `shape.h` | L23-L38、L99、L115-L125、L154-L164 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/shape.h#L23-L38) |
+| `shape.h` | L23-L38、L99、L115-L125、L154-L164、L356-L364 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/shape.h#L23-L38) |
 | `shape.c` | L755-L800、L893-L907 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/shape.c#L755-L800) |
 | `internal/class.h` | L39-L86、L39-L102、L43、L62-L65、L90-L102、L104-L108、L204-L213 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/internal/class.h#L39-L86) |
-| `vm_insnhelper.c` | L2379-L2390、L5199-L5213、L5231-L5281、L6364-L6396 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_insnhelper.c#L2379-L2390) |
+| `vm_insnhelper.c` | L2263、L2379-L2390、L4212-L4222、L5199-L5213、L5231-L5281、L6364-L6396 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_insnhelper.c#L2263) |
 | `vm_method.c` | L314-L320、L1891-L1917、L2090-L2107、L2109-L2169 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_method.c#L314-L320) |
-| `vm_core.h` | L261-L290、L440、L541、L555-L556、L610、L610-L613、L956-L967、L1090-L1103 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_core.h#L261-L290) |
+| `vm_core.h` | L261-L290、L440、L541、L555-L556、L610、L610-L613、L956-L967、L1090-L1103、L1408-L1414、L1529-L1532、L1669-L1723 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_core.h#L261-L290) |
 | `gc/README.md` | L5-L8 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/gc/README.md#L5-L8) |
-| `gc/default/default.c` | L1009-L1011、L1086-L1087、L1135-L1137、L1145-L1190、L6142、L6485、L8560-L8605、L9607-L9611 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/gc/default/default.c#L1009-L1011) |
+| `gc/default/default.c` | L1009-L1011、L1086-L1087、L1135-L1137、L1145-L1190、L1177-L1191、L6142、L6485、L8560-L8605、L9607-L9611 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/gc/default/default.c#L1009-L1011) |
 | `prism_compile.c` | L661 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/prism_compile.c#L661) |
 | `include/ruby/internal/core/robject.h` | L51-L75 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/internal/core/robject.h#L51-L75) |
 | `vm_callinfo.h` | L292-L310 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_callinfo.h#L292-L310) |
-| `vm.c` | L538-L550、L538-L580、L568-L580 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L538-L550) |
+| `vm.c` | L538-L550、L538-L580、L568-L580、L1208-L1213 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L538-L550) |
 | `include/ruby/internal/special_consts.h` | L97-L106 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/internal/special_consts.h#L97-L106) |
 | `include/ruby/internal/globals.h` | L173-L196 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/internal/globals.h#L173-L196) |
+| `variable.c` | L2098-L2118、L3377-L3464 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/variable.c#L2098-L2118) |
 | `method.h` | L45-L51、L55-L69、L117-L132 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/method.h#L45-L51) |
 | `class.c` | L1697-L1703、L1737-L1744、L1970-L1991、L1996-L2010 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/class.c#L1697-L1703) |
-| `variable.c` | L3377-L3464 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/variable.c#L3377-L3464) |
-| `iseq.c` | L1284-L1290 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/iseq.c#L1284-L1290) |
+| `iseq.c` | L1284-L1290、L2929-L2946 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/iseq.c#L1284-L1290) |
 | `vm_exec.c` | L45 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_exec.c#L45) |
 | `insns.def` | L77-L85 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/insns.def#L77-L85) |
 | `cont.c` | L281 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L281) |

@@ -10,6 +10,7 @@ description: >-
 ---
 
 > 对照版本：**CRuby 4.0.3**，源码钉在 [`ruby/ruby@v4.0.3`](https://github.com/ruby/ruby/tree/v4.0.3)。
+> 术语地图：[CRuby 内部术语地图](/posts/cruby-internals-glossary/)。
 > 三篇之三：之一 [八个关键机制](/posts/cruby-eight-mechanisms/) / 之二 [怎么跑起来](/posts/cruby-runtime-pipeline/) / **本篇**。
 > 配套：[CRuby 的方法存在哪、怎么找：m_tbl、方法查找、super 与变量内存模型](/posts/cruby-methods-memory-model/)（方法项/定义体、cc_tbl 缓存、super 与栈帧/变量位置）。
 

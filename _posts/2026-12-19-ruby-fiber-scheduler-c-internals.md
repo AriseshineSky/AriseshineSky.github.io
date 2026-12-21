@@ -11,6 +11,7 @@ description: >-
 ---
 
 > 源码：[ruby/ruby](https://github.com/ruby/ruby)，commit `e83592ba14`（`ruby 4.1.0dev`）。行号以该版本为准，文末有 permalink 索引。
+> 术语地图：[CRuby 内部术语地图](/posts/cruby-internals-glossary/)。
 > 这是《协程实现》专栏第 7 篇的 C 层补充（7b）。第 7 篇讲**生态与覆盖面**，这一篇讲**桥接**：C 在哪些地方停下来问 Ruby。
 > 实验在本机 `ruby 3.3.8`（arm64 macOS）上跑，与 4.1 的接口差异单独标注。
 

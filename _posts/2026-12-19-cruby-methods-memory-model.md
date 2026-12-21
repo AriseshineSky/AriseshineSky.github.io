@@ -11,6 +11,8 @@ description: >-
 ---
 
 > 源码：[ruby/ruby](https://github.com/ruby/ruby)，commit `e83592ba14`（`ruby 4.1.0dev`）。行号以该版本为准，文末有 permalink 索引。
+> 术语地图：[CRuby 内部术语地图](/posts/cruby-internals-glossary/)。
+> 对象侧详版：[CRuby 的对象结构：RBasic、RObject、对象分配与 object_id](/posts/cruby-object-rbasic-robject/)。
 > 关联篇：[CRuby 的类是怎么构建出来的](/posts/cruby-class-building/)（类与 iclass 的构造）、
 > [Ruby 的 include、extend、prepend 与方法查找链](/posts/ruby-include-extend-prepend-lookup/)（祖先链的 Ruby 视角）。
 > 本篇那张总图已拆成五篇详版：[执行上下文与帧链](/posts/cruby-execution-context-frames/)、
@@ -119,7 +121,7 @@ RBASIC(obj)       // (struct RBasic *)(obj)
 RBASIC_CLASS(obj) // RBASIC(obj)->klass；调用方必须保证 !RB_SPECIAL_CONST_P(obj)
 ```
 
-槽位大小由 GC 的 size class 决定（最小槽位是 `RBasic` + 内嵌 3 个 `VALUE`，`gc/default/default.c:1035`）；`RBasic.flags` 的位布局是**示意图**（具体翻位见 `include/ruby/internal/fl_type.h:141-147`、`shape.h:154-164`）：
+槽位大小按 GC 的 size class 取整（64 位是 32/40/64/80/96/128/160/…，`gc/default/default.c:247-251`），对象需要 `sizeof(RBasic) + capacity * 8` 字节，所以 `Object.new` 用 32 字节槽、内嵌 2 个字段（`shape.h:356-364`、`internal/object.h:83-90`）。`gc/default/default.c:1035` 的 `RVALUE_SLOT_SIZE`（`RBasic` + 3 个 `VALUE` = 40）只是默认 RVALUE 尺寸，不是最小槽位。`RBasic.flags` 的位布局是**示意图**（具体翻位见 `include/ruby/internal/fl_type.h:141-147`、`shape.h:154-164`）：
 
 ```text
 一个堆槽位（按 VALUE 对齐）
@@ -329,7 +331,7 @@ lookup_method_table(VALUE klass, ID id)
 
 ```c
 typedef struct rb_method_entry_struct {
-    VALUE flags;                       // 低两位存可见性，另有 basic/cached 等位
+    VALUE flags;                       // 可见性在 IMEMO_FL_USER0|USER1，另有 basic/cached/invalidated 等位
     VALUE defined_class;               // 找到这条方法时所在的节点（T_CLASS / T_ICLASS）
     struct rb_method_definition_struct * const def; // 共享的方法体
     ID called_id;                      // 调用名（alias 时与 original_id 可不同）
@@ -406,7 +408,7 @@ def foo; ...; end
                       └─ rb_method_table_insert(klass, mtbl, mid, me) vm_method.c:877 → 1622
 ```
 
-`rb_method_entry_alloc` 在 `vm_method.c:1233-1250` 用 `SHAREABLE_IMEMO_NEW(..., imemo_ment, ...)` 分配 entry，`rb_method_definition_create` 在 `vm_method.c:1221-1230` 用 `ZALLOC` 分配定义，并把 `reference_count` 置初值；`rb_add_method` 入口创建 def 后，`rb_method_definition_set` 里调 `method_definition_addref`（`vm_method.c:1066-1077`）增引用，所以两条 entry 可以指向同一份 def。重定义同名方法时先 `rb_method_entry_make` 里找到旧 entry、比较旧 def、发出 redefined 警告，然后建新 entry 覆盖 `m_tbl` 槽位；旧 def 的引用计数减到 0 才释放（`vm_method.c:948-972`）。
+`rb_method_entry_alloc` 在 `vm_method.c:1233-1250` 用 `SHAREABLE_IMEMO_NEW(..., imemo_ment, ...)` 分配 entry，`rb_method_definition_create` 在 `vm_method.c:1221-1230` 用 `ZALLOC` 分配定义，并把 `reference_count` 置初值；`rb_add_method` 入口创建 def 后，`rb_method_definition_set` 里调 `method_definition_addref`（`vm_method.c:1066-1077`）增引用，所以两条 entry 可以指向同一份 def。重定义同名方法时，`rb_method_entry_make` 比较旧 def 并发出 redefined 警告（`vm_method.c:1540-1590`，整体 `:1492-1625`），再建新 entry 覆盖 `m_tbl` 槽位；旧 def 的引用计数减到 0 才 `SIZED_FREE`（`vm_method.c:947-970`）。
 
 插入 `m_tbl` 时若目标是共享方法表的 iclass，`rb_method_table_insert0` 会沿 `RBASIC(table_owner)->klass` 找到真实模块做写屏障（`vm_method.c:876-894`）。
 
@@ -953,7 +955,7 @@ p Body.instance_variables  # => [:@c_ivar]
 p Body.class_variables     # => [@@c_var]
 ```
 
-`body_temp` 是**类体那一次方法调用的局部变量**：它住在 `class Body ... end` 的类体帧 `ep[-3]` 这类槽位里，`class Body` 的类体本身就是一个 ISeq（`defineclass` 执行它，像普通方法一样压帧；`vm_insnhelper.c:5924` 附近的 `vm_define_class`）。方法 `m` 有一个全新的局部变量作用域，`def` 不会关闭类体帧的 `ep`，所以 `defined?(body_temp)` 是 `nil`，硬写 `body_temp` 会抛 `NameError`。
+`body_temp` 是**类体那一次方法调用的局部变量**：它住在 `class Body ... end` 的类体帧 `ep[-3]` 这类槽位里，`class Body` 的类体本身就是一个 ISeq（`defineclass` 执行它，像普通方法一样压帧；`vm_define_class` 在 `vm_insnhelper.c:6181-6233`）。方法 `m` 有一个全新的局部变量作用域，`def` 不会关闭类体帧的 `ep`，所以 `defined?(body_temp)` 是 `nil`，硬写 `body_temp` 会抛 `NameError`。
 
 但 `define_method(:dm) { body_temp }` 的块不同：块捕获定义处的作用域（`ep` 链）。当这个块被 proc 保存下来、类体帧已弹出后，CRuby 会把环境提升到堆上的 `imemo_env`（`rb_env_t`，`vm_core.h:1408-1414`）：
 
@@ -1144,7 +1146,7 @@ hash_table_index(struct rb_id_table *tbl, id_key_t key)
 }
 ```
 
-插入时若 `used + (used >> 1) >= capa`（约 2/3 负载）就扩容到 `round_capa(num + num/2)`，重放旧表（`id_table.c:230-253`）；`round_capa` 把容量规整成 4 的倍数且二进制为 `...111` 的模式，方便 `& mask`（`id_table.c:97-108`）。`rb_id_table_lookup` / `insert` / `delete` 只是 `hash_table_index` + `hash_table_raw_insert` / `hash_delete_index` 的包装（`id_table.c:272-314`）。
+插入时若 `used + (used >> 1) >= capa`（约 2/3 负载）就扩容到 `round_capa(num + num/2)`，重放旧表（`id_table.c:230-253`）；`round_capa` 把容量规整成 `4 * 2^k`（4/8/16/…），于是 `capa - 1` 低位全 1，`key & mask` 才是合法的取模（`id_table.c:97-108`、`:175-187`）。`rb_id_table_lookup` / `insert` / `delete` 只是 `hash_table_index` + `hash_table_raw_insert` / `hash_delete_index` 的包装（`id_table.c:272-314`）。
 
 **`rb_id_table` 自身不负责 GC**：它只存裸 `VALUE`，不知道 value 是不是 Ruby 对象。比如 `rb_method_table_insert0` 在插入后显式 `RB_OBJ_WRITTEN(table_owner, Qundef, (VALUE)me)`（`vm_method.c:885-893`）；`const_tbl` 的插入也走 `RB_OBJ_WRITTEN`（`variable.c:3900-3910` 附近）。如果表的值需要 GC 标记/压缩更新，就得用下面 7.4 的 managed/marked 包装，或者像 `generic_fields_tbl_` 那样交给专门的 weak sweep/compact 遍历。
 
@@ -1422,16 +1424,17 @@ rb_current_receiver(void)
 | `include/ruby/internal/globals.h` | L173-L203 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/internal/globals.h#L173-L203) |
 | `class.c` | L586-L604、L953-L987、L1337-L1364、L1452-L1484、L1509-L1518、L1696-L1722、L1708-L1714、L1820-L1919、L1865-L1879、L1969-L1994、L1996-L2011、L2149-L2168、L2895-L2904 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/class.c#L586-L604) |
 | `include/ruby/internal/core/rbasic.h` | L67-L96 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/internal/core/rbasic.h#L67-L96) |
-| `gc/default/default.c` | L1035 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/gc/default/default.c#L1035) |
+| `gc/default/default.c` | L247-L251、L1035 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/gc/default/default.c#L247-L251) |
+| `shape.h` | L115-L123、L115-L125、L154-L164、L284、L356-L364、L422-L431、L695-L709 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/shape.h#L115-L123) |
+| `internal/object.h` | L83-L90 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/internal/object.h#L83-L90) |
 | `include/ruby/internal/fl_type.h` | L141-L147 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/internal/fl_type.h#L141-L147) |
-| `shape.h` | L115-L123、L115-L125、L154-L164、L284、L422-L431、L695-L709 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/shape.h#L115-L123) |
 | `internal/class.h` | L31-L37、L39-L56、L99-L102、L110-L113、L203-L213、L512-L516、L530-L539 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/internal/class.h#L31-L37) |
 | `include/ruby/internal/value_type.h` | L111-L146、L113-L146 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/internal/value_type.h#L111-L146) |
 | `internal/imemo.h` | L32-L49、L250-L264、L250-L266、L294-L300 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/internal/imemo.h#L32-L49) |
 | `object.c` | L247-L290 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/object.c#L247-L290) |
-| `vm_method.c` | L25-L123、L125-L135、L326-L345、L354-L356、L876-L894、L885-L893、L948-L972、L1066-L1077、L1221-L1230、L1233-L1250、L1252-L1265、L1373-L1384、L1492-L1625、L1599、L1776-L1793、L1796-L1807、L1891-L1917、L1944-L1991、L1957-L1975、L2029-L2056、L2029-L2088、L2058-L2088、L2078-L2087、L2090-L2107、L2188-L2191 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_method.c#L25-L123) |
+| `vm_method.c` | L25-L123、L125-L135、L326-L345、L354-L356、L876-L894、L885-L893、L947-L970、L1066-L1077、L1221-L1230、L1233-L1250、L1252-L1265、L1373-L1384、L1492-L1625、L1540-L1590、L1599、L1776-L1793、L1796-L1807、L1891-L1917、L1944-L1991、L1957-L1975、L2029-L2056、L2029-L2088、L2058-L2088、L2078-L2087、L2090-L2107、L2188-L2191 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_method.c#L25-L123) |
 | `method.h` | L55-L69、L71-L77、L117-L132、L187-L210 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/method.h#L55-L69) |
-| `vm_insnhelper.c` | L372-L416、L513-L547、L816-L828、L1981-L2028、L2096-L2150、L2096-L2169、L2393-L2401、L2395、L3498-L3511、L3896-L3917、L3909-L3917、L4152-L4168、L4212-L4216、L5199-L5213、L5231-L5324、L5905-L5913、L5924、L6275-L6295、L6442-L6465 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_insnhelper.c#L372-L416) |
+| `vm_insnhelper.c` | L372-L416、L513-L547、L816-L828、L1981-L2028、L2096-L2150、L2096-L2169、L2393-L2401、L2395、L3498-L3511、L3896-L3917、L3909-L3917、L4152-L4168、L4212-L4216、L5199-L5213、L5231-L5324、L5905-L5913、L6181-L6233、L6275-L6295、L6442-L6465 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_insnhelper.c#L372-L416) |
 | `vm_eval.c` | L332-L354、L370-L379、L863-L895、L1081-L1099、L2233-L2290、L2327-L2332、L2390-L2398、L2496-L2504 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_eval.c#L332-L354) |
 | `vm_core.h` | L541、L560、L923-L931、L956-L967、L1090-L1095、L1408-L1414、L1521-L1524、L1529-L1534、L1735-L1750、L1759-L1768、L1993-L2007 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_core.h#L541) |
 | `include/ruby/internal/core/robject.h` | L51-L75 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/internal/core/robject.h#L51-L75) |

@@ -13,6 +13,7 @@ description: >-
 > [CRuby 的类是怎么构建出来的](/posts/cruby-class-building/) ·
 > 专栏：[Ruby 源码研究](/learning/ruby/)、[Active Support 工具箱研究](/learning/rails-activesupport/)。
 > 实测环境：Ruby 3.3.8；Rails 侧 `activesupport` 8.1.3（Concern 行号以该版本为准）。
+> 术语地图：[CRuby 内部术语地图](/posts/cruby-internals-glossary/)。
 
 `include`、`extend`、`prepend` 经常被简化成"`include` 加实例方法、`extend` 加类方法"，
 但这句话既不全对，也解释不了 `super` 为什么能穿到下一层、`extend A, B` 的顺序为什么和两次 `extend`

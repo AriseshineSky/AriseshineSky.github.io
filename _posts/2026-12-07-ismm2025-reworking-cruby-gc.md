@@ -16,6 +16,7 @@ description: >-
 > [PDF](https://www.steveblackburn.org/pubs/papers/ruby-ismm-2025.pdf)（CC BY 4.0）
 >
 > 落地检查用的版本：**CRuby 4.0.3**（源码钉 [`ruby/ruby@v4.0.3`](https://github.com/ruby/ruby/tree/v4.0.3)）。
+> 术语地图：[CRuby 内部术语地图](/posts/cruby-internals-glossary/)。
 > 这篇属于 [CRuby GC 源码研究](/learning/ruby-gc/) 专栏，和 [GC 全景](/posts/cruby-gc-internals/)、
 > 以及 `ruby-gc-notes/` 的 01-11 章互为"为什么 / 怎么做"两面。
 

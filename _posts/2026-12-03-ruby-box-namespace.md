@@ -11,6 +11,7 @@ description: >-
 ---
 
 > 源码：[ruby/ruby](https://github.com/ruby/ruby)，对照本机 `~/src/ruby` 的 **master**（commit `e83592ba14`，`ruby 4.1.0dev`）。文中行号均以该版本为准。
+> 术语地图：[CRuby 内部术语地图](/posts/cruby-internals-glossary/)。
 > 完整分章见仓库 [`cruby-notes/`](https://github.com/AriseshineSky/AriseshineSky.github.io/tree/master/cruby-notes)，导航页：[CRuby 源码笔记](/learning/cruby/)。
 
 Monkey patch 是 Ruby 最顺手的能力，也是最容易出事的地方：两个 gem 各自给 `String` 加方法，谁后加载谁生效；两个 gem 依赖不同版本的同一个库，只能升或只能改。进程内想"各过各的"，历史上只有三条路——refinement（只改方法查找）、Ractor（隔离内存、通信受限）、子进程（隔离一切、但贵）。

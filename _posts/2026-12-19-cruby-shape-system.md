@@ -13,6 +13,7 @@ description: >-
 ---
 
 > 源码：[ruby/ruby](https://github.com/ruby/ruby)，commit `e51fcfbc30`（`ruby 4.1.0dev`，2026-12-19），行号以该版本为准，文末有 permalink 索引。
+> 术语地图：[CRuby 内部术语地图](/posts/cruby-internals-glossary/)。
 > 实验：本机用该 commit 自编的 `ruby 4.1.0dev`，配一个 20 行的 C 扩展读 `flags >> 32`；对照 `3.3.8`、`3.4.11`。
 >
 > 分工（避免和已有几篇重复）：

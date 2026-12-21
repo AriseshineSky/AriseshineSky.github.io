@@ -11,23 +11,24 @@ description: >-
 ---
 
 > 源码：[ruby/ruby](https://github.com/ruby/ruby)，commit `e83592ba14`（`ruby 4.1.0dev`）。行号以该版本为准，文末有 permalink 索引。
+> 术语地图：[CRuby 内部术语地图](/posts/cruby-internals-glossary/)。
 > 母篇：[CRuby 的方法存在哪、怎么找：m_tbl、方法查找、super 与变量内存模型](/posts/cruby-methods-memory-model/)（那张「每个线程/执行上下文的一侧」总图的展开）。
 > 邻篇：[环境指针 ep 解剖](/posts/cruby-ep-environment-pointer/)（`ep[1]/ep[0]/ep[-1]/...` 各是什么）、
 > [块环境逃逸](/posts/cruby-block-env-escape/)（栈帧上的 env 什么时候搬到堆）。
-> 实验用本机同一 commit 编出来的 `./ruby`（`ruby 4.1.0dev (2025-11-02 ruby_4_1 e83592ba14) +PRISM [arm64-darwin24]`），输出贴在对应小节。
+> 实验用本机同一 commit 编出来的 `./ruby`（`ruby 4.1.0dev (2026-11-02T08:40:53Z master e83592ba14) +PRISM [x86_64-linux]`），输出贴在对应小节。
 
 ## TL;DR
 
 - **`ec` 挂在 fiber 上，不挂在 thread 上**：`rb_thread_t` 只有一个 `rb_execution_context_t *ec` 指针（`vm_core.h:1197`），指向“当前正在跑的那个 fiber 的 `ec`”。线程启动时先造一个 root fiber，把 `th->ec = &fiber->cont.saved_ec`（`cont.c:2869`）；`Fiber#resume` 只是把 `th->ec` 换成另一个 fiber 的 `saved_ec`（`cont.c:1061`）。所以 `vm_stack`/`cfp` 天然是 fiber-local 的。
-- **一份 `ec` 里有两段栈**：Ruby 值栈 `vm_stack`（`VALUE *` + 元素个数，`vm_core.h:1092-1093`）和 C 机器栈的边界（`ec->machine.stack_start/stack_end`，`vm_core.h:1142-1151`）。前者是 VM 自己排的帧，后者只给 GC 做保守扫描。
+- **一份 `ec` 里有两段栈**：Ruby 值栈 `vm_stack`（`VALUE *` + 元素个数，`vm_core.h:1092-1093`）和 C 机器栈的边界（`ec->machine.stack_start/stack_end/stack_maxsize`，`vm_core.h:1142-1151`）。前者是 VM 自己排的帧，后者不只给 GC 做保守扫描：它还用于 C 机器栈溢出检查（`stack_check` / `rb_ec_stack_check`，`gc.c:2861-2929`），C 扩展里调用 `rb_funcall`/cfunc 前会检查（`vm_eval.c:383-389`）。
 - **`vm_stack` 里两个方向相反的生长**：值（局部变量、操作数栈）从低地址往高地址压，`rb_control_frame_t` 从高地址往低地址排（`RUBY_VM_NEXT_CONTROL_FRAME(cfp)` 就是 `cfp - 1`，`vm_core.h:1798`）。撞上就是 `SystemStackError`，判定只有一句 `if (cfp <= &bound[1])`（`vm_core.h:2141-2144`）。
 - **一个帧就是 7 个机器字**：`pc`、`sp`、`_iseq`、`self`、`ep`、`block_code`、`jit_return`（`vm_core.h:956-967`）。`self` 是帧上的字段而不是局部变量，`GET_SELF()` 就是读它（`vm_insnhelper.h:132`）。
-- **默认大小是“字”不是“字节”**：线程 128K words（64 位 ≈ 1 MB），fiber 16K words（≈ 128 KB）（`vm_core.h:889-895`），可用 `RUBY_THREAD_VM_STACK_SIZE` / `RUBY_FIBER_VM_STACK_SIZE` 覆盖（`vm.c:3858-3869`）。实测 `def f(n) = f(n+1)` 在 main 上约 10900 层、在 fiber 里约 1485 层。
+- **默认大小是“字”不是“字节”**：线程 128K words（64 位 ≈ 1 MB），fiber 16K words（≈ 128 KB）（`vm_core.h:889-895`），可用 `RUBY_THREAD_VM_STACK_SIZE` / `RUBY_FIBER_VM_STACK_SIZE` 覆盖（`vm.c:3858-3869`）。实测同一份 `def f(n) = f(n+1)` 递归在 main 上约 10918 层、fiber 约 1362 层；换成 lambda 变体则约 11911 / 1485 层（帧形状不同，每帧 words 也不同）。
 
 <details markdown="1">
 <summary>English · TL;DR</summary>
 
-An `rb_execution_context_t` belongs to a fiber; a thread only points at the running fiber's context (`th->ec = &fiber->cont.saved_ec`), and `Fiber#resume` swaps that pointer. One context holds two stacks: the Ruby value stack (`vm_stack` + `vm_stack_size`) and the bounds of the machine stack, used only by the conservative GC. Inside `vm_stack`, values grow upward while `rb_control_frame_t` entries grow downward (`RUBY_VM_NEXT_CONTROL_FRAME` is `cfp - 1`); when they meet you get `SystemStackError` from a single pointer comparison. A frame is seven words: `pc`, `sp`, `_iseq`, `self`, `ep`, `block_code`, `jit_return`. Defaults are 128K words per thread and 16K words per fiber, both overridable by environment variables.
+An `rb_execution_context_t` belongs to a fiber; a thread only points at the running fiber's context (`th->ec = &fiber->cont.saved_ec`), and `Fiber#resume` swaps that pointer. One context holds two stacks: the Ruby value stack (`vm_stack` + `vm_stack_size`) and the bounds of the machine stack, which are used both by the conservative GC and by the C-stack overflow check (`rb_ec_stack_check`). Inside `vm_stack`, values grow upward while `rb_control_frame_t` entries grow downward (`RUBY_VM_NEXT_CONTROL_FRAME` is `cfp - 1`); when they meet you get `SystemStackError` from a single pointer comparison. A frame is seven words: `pc`, `sp`, `_iseq`, `self`, `ep`, `block_code`, `jit_return`. Defaults are 128K words per thread and 16K words per fiber, both overridable by environment variables.
 
 </details>
 
@@ -97,14 +98,14 @@ p f.resume
 两个容易看漏的点：
 
 - **`gen_fields_cache`**（`vm_core.h:1136-1139`）是 `rb_obj_fields` 给 String/Array 这类没有 `RObject` 布局的对象准备的「对象 → 它的 `imemo_fields`」一级缓存。它是 `ec` 级的，因为这种对象的 `fields_obj` 关系在单个 fiber 内稳定，跨 fiber 复用反而要处理弱引用失效。
-- **`machine`**（`vm_core.h:1142-1151`）里存的是 `jmp_buf regs`。GC 会把这些“寄存器里可能还攥着对象”的字当成 `VALUE` 逐个扫（`gc.c:3447-3448`）：
+- **`machine`**（`vm_core.h:1142-1151`）里存着 `stack_start/stack_end/stack_maxsize` 和 `jmp_buf regs`。GC 会把这些“寄存器里可能还攥着对象”的字当成 `VALUE` 逐个扫（`gc.c:3447-3448`）：
 
 ```c
     int num_regs = sizeof(ec->machine.regs)/(sizeof(VALUE));
     each_location(ctx, (VALUE*)&ec->machine.regs, num_regs, gc_mark_machine_stack_location_maybe, data);
 ```
 
-也就是说：**同一个 ec 里，VM 栈是显式数组，机器栈靠边界 + 保存寄存器做保守扫描**。这两件事没有共用一套元数据。
+也就是说：**同一个 ec 里，VM 栈是显式数组，机器栈靠边界 + 保存寄存器做保守扫描**。这两件事没有共用一套元数据。另外，`machine.stack_maxsize` 还参与 C 机器栈溢出检查：`rb_ec_stack_check`（`gc.c:2925-2929`）调 `stack_check`（`gc.c:2902-2913`），在 `vm_eval.c:383-389` 等调用 cfunc 前触发，撞上同样抛 `SystemStackError`；Fiber 也会用它算机器栈用量（`cont.c:1485-1493`）。
 
 ## 二、`vm_stack` 的布局：一上一下，中间相撞
 
@@ -165,22 +166,30 @@ ec->vm_stack                                                    ec->vm_stack + v
 | `RUBY_VM_FIBER_VM_STACK_SIZE` | `16 * 1024 * sizeof(VALUE)` | 128 KB |
 | `RUBY_VM_THREAD_MACHINE_STACK_SIZE` | `128 * 1024 * sizeof(VALUE)` | 1 MB |
 
-**实测一：默认能压多少帧**（`def f(n) = f(n+1)`，每帧约 12 个 word）：
+**实测一：默认能压多少帧**（同一段递归，分别跑 `def` 版与 lambda 版）：
 
 ```ruby
 $depth = 0
 def f(n) = ($depth = n; f(n + 1))
 begin; f(0); rescue SystemStackError; end
 puts "main depth=#{$depth}"
+
+lam = ->(n) { $depth = n; lam.(n + 1) }
+begin; lam.(0); rescue SystemStackError; end
+puts "lambda depth=#{$depth}"
 ```
 
 ```text
-main depth=10919
-thread depth=11911     # Thread.new 里同样的递归
-fiber  depth=1485      # Fiber.new 里同样的递归
+main   depth=10918   # def 版，每帧约 12 words
+thread depth=10919   # Thread.new 里同样的 def 递归
+fiber  depth=1362    # Fiber.new 里同样的 def 递归
+
+main   depth=11911   # lambda 版，每帧约 11 words
+thread depth=11912
+fiber  depth=1485
 ```
 
-1 MB / 10919 ≈ 96 字节 ≈ 12 words/帧；128 KB / 1485 ≈ 88 字节。数字对得上，说明限制就是 `vm_stack_size`。
+main 与 thread 深度几乎一致，因为共享同一份 128K words 默认值；fiber 只有约 1/8（16K words）。按 1 MB / 10918 ≈ 96 字节 ≈ 12 words/帧、128 KB / 1362 ≈ 96 字节验算，限制确实就是 `vm_stack_size`；lambda 版每帧少一个槽，所以能多跑约 1000 层。
 
 **实测二：改环境变量，深度按比例变**：
 
@@ -190,8 +199,8 @@ RUBY_FIBER_VM_STACK_SIZE=524288   ./ruby -e '...'
 ```
 
 ```text
-thread depth=43687    # 默认 10919 ≈ ×4
-fiber  depth=5954     # 默认 1485  ≈ ×4
+thread depth=43687    # 默认 def 版 10918 ≈ ×4
+fiber  depth=5458     # 默认 def 版 1362  ≈ ×4
 ```
 
 `RUBY_THREAD_VM_STACK_SIZE=1048576`（正好等于默认的 131072 words）时深度不变，这也反过来证明默认值就是它。读取与对齐在 `vm_default_params_setup`（`vm.c:3858-3869`）：它只保证不低于 `*_MIN`、并按 `RUBY_VM_SIZE_ALIGN` 向上取整。
@@ -199,8 +208,8 @@ fiber  depth=5954     # 默认 1485  ≈ ×4
 **实测三：局部变量也吃这份栈**——同样是递归，多声明 10 个局部变量：
 
 ```text
-lambda 帧上限=11910
-10 个局部变量时=5955    # 每帧多约 8 个 word，深度腰斩
+lambda 帧上限=11911
+10 个局部变量时=6239    # 每帧多约 10 个 word（11 → 21），深度腰斩
 ```
 
 局部变量不是“名字在表里、值在堆上”，它的值就在这一帧 `ep` 下面的连续槽里。这也是为什么深递归时“少写几个局部变量”真的能多跑几千层。
@@ -344,12 +353,17 @@ caller_locations at depth 1000: 1001
 | `vm_core.h` | L2141-L2144 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_core.h#L2141-L2144) |
 | `cont.c` | L1055-L1073 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1055-L1073) |
 | `cont.c` | L1061 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1061) |
+| `cont.c` | L1485-L1493 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L1485-L1493) |
 | `cont.c` | L2869 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/cont.c#L2869) |
+| `gc.c` | L2861-L2929 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/gc.c#L2861-L2929) |
+| `gc.c` | L2902-L2913 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/gc.c#L2902-L2913) |
+| `gc.c` | L2925-L2929 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/gc.c#L2925-L2929) |
+| `gc.c` | L3447-L3448 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/gc.c#L3447-L3448) |
+| `vm_eval.c` | L383-L389 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_eval.c#L383-L389) |
 | `vm_insnhelper.h` | L132 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_insnhelper.h#L132) |
 | `vm.c` | L950 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L950) |
 | `vm.c` | L3858-L3869 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L3858-L3869) |
 | `vm.c` | L4216 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L4216) |
-| `gc.c` | L3447-L3448 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/gc.c#L3447-L3448) |
 | `vm_insnhelper.c` | L59-L79 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_insnhelper.c#L59-L79) |
 | `vm_insnhelper.c` | L372-L441 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_insnhelper.c#L372-L441) |
 | `vm_insnhelper.c` | L394-L415 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_insnhelper.c#L394-L415) |

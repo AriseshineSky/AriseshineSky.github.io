@@ -13,6 +13,7 @@ description: >-
 > `gc/default/default.c`，仓库根的 `gc.c` 变成接口层，并多了 Modular GC（`RUBY_GC_LIBRARY`、MMTk）与
 > `GC.config`；结构变化单独写在专栏第 10 篇。全部十一篇在
 > [CRuby GC 源码研究](/learning/ruby-gc/)。
+> 术语地图：[CRuby 内部术语地图](/posts/cruby-internals-glossary/)。
 
 "Ruby 的 GC 是停顿的"这句话信息量约等于零。有用的问法是三个：**一次扫描要碰多少对象**、
 **什么时候会强制全扫**、**停顿花在标记还是清扫上**。这篇按这三个问题组织。
