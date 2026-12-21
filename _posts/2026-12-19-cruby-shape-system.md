@@ -57,8 +57,9 @@ T_CLASS is the interesting case: `rb_obj_shape_id` composes the class's layout+c
 | 钩子 | 给什么 | 备注 |
 | --- | --- | --- |
 | `ObjectSpace.dump(obj)` | `shape_id` | 只给 `& SHAPE_ID_OFFSET_MASK` 后的下标（`ext/objspace/objspace_dump.c:415`），看不到容量/标志位 |
-| `ObjectSpace.dump_shapes(output: :string)` | 整棵 shape 树（`id`/`parent_id`/`depth`/`shape_type`/`edge_name`/`edges`） | 实验方法，签名不保证兼容 |
-| `RubyVM.stat(:next_shape_id)` | 已分配节点数 | 等价于 `rb_shapes_count()` |
+| `ObjectSpace.dump_shapes(output: :string, since: n)` | 整棵（或 `since` 之后新创建的）shape 树，每行一个 JSON 节点（`id`/`parent_id`/`depth`/`shape_type`/`edge_name`/`edges`） | 实验方法，签名不保证兼容；也支持 `output: :stdout` |
+| `RubyVM.stat(:next_shape_id)` | 已分配节点数 / 下一个可用 shape id | 等价于 `rb_shapes_count()`；进程级单调计数，跨进程不可比 |
+| `RubyVM::Shape.of(obj)` | 对象当前 shape 的 Struct（`id`/`offset`/`parent_offset`/`edge_name`/`next_field_index`/`embedded_capacity`/`type`/`capacity`，另有 `parent`/`edges`/`depth`/`complex?`/`layout`） | **只在 `SHAPE_DEBUG`（`VM_CHECK_MODE > 0`）构建存在**；默认构建里是 `NameError`，本文主线不依赖它 |
 
 要看**完整的 32 位**，写个小 C 扩展就行——`RBasic.flags` 是公开的，高 32 位就是 shape：
 
@@ -72,6 +73,97 @@ static VALUE sid_shape_id(VALUE self, VALUE obj) {
 ```
 
 后文所有 `0x...` 都是这个扩展在这台机器（arm64 macOS）上打出来的，`3.3.8` / `3.4.11` 用同一份 `sid.c` 各编译一次做对照。
+
+### 0.1 本地实验设计：一个可复现的 `shape_demo.rb`
+
+先澄清一个版本细节：`RubyVM::Shape.of(object)` 并不是默认 CRuby 里随手可用的稳定接口，而是 `SHAPE_DEBUG` 构建才注册的调试接口（本机默认 4.1.0dev 里 `defined?(RubyVM::Shape)` 返回 `nil`，见 §十三局限第 2 条）。所以下面这套本地实验只依赖三个默认可用的钩子：
+
+- `RubyVM.stat(:next_shape_id)`：记录当前节点计数，作为 `since` 游标；
+- `ObjectSpace.dump(obj)`：看某个对象的 `shape_id` 下标、`slot_size`、`ivars`；
+- `ObjectSpace.dump_shapes(output: :string, since: cursor)`：只看游标之后新建的节点，避免每次打印整棵树。
+
+如果你有 `SHAPE_DEBUG` 构建，可以额外在脚本里加一段：
+
+```ruby
+if defined?(RubyVM::Shape)
+  s = RubyVM::Shape.of(u1)
+  p [s.id, s.offset, s.edge_name, s.depth, s.layout]
+  p s.parent
+  p s.edges
+end
+```
+
+主脚本如下（保存为 `shape_demo.rb`；故意用 `@demo_*` 这种不常见的 ivar 名）：
+
+```ruby
+require 'objspace'
+require 'json'
+
+class User; end
+class Product; end
+
+def brief(obj)
+  d = JSON.parse(ObjectSpace.dump(obj))
+  [d["shape_id"], d["slot_size"], d["ivars"], d["embedded"]]
+end
+
+def new_nodes(since)
+  ObjectSpace.dump_shapes(output: :string, since: since).lines.map do |line|
+    s = JSON.parse(line)
+    [s["id"], s["shape_type"], s["edge_name"], s["parent_id"]]
+  end
+end
+
+start = RubyVM.stat(:next_shape_id)
+puts "start next_shape_id=#{start}"
+
+u0 = User.new
+puts "User.new brief=#{brief(u0).inspect} new=#{new_nodes(start).inspect}"
+
+n = RubyVM.stat(:next_shape_id)
+u1 = User.new
+u1.instance_variable_set(:@demo_name, "Alice")
+puts "u1 @demo_name brief=#{brief(u1).inspect} new=#{new_nodes(n).inspect}"
+
+n = RubyVM.stat(:next_shape_id)
+u1.instance_variable_set(:@demo_age, 32)
+puts "u1 @demo_age brief=#{brief(u1).inspect} new=#{new_nodes(n).inspect}"
+
+n = RubyVM.stat(:next_shape_id)
+u2 = User.new
+u2.instance_variable_set(:@demo_name, "Bob")
+u2.instance_variable_set(:@demo_age, 25)
+puts "u2 same layout brief=#{brief(u2).inspect} new=#{new_nodes(n).inspect}"
+
+n = RubyVM.stat(:next_shape_id)
+p1 = Product.new
+p1.instance_variable_set(:@demo_price, 100)
+puts "Product @demo_price brief=#{brief(p1).inspect} new=#{new_nodes(n).inspect}"
+```
+
+本机用同一 commit 的 `./ruby -robjspace` 跑出来（默认构建）：
+
+```text
+start next_shape_id=13
+User.new brief=[0, 32, 0, true] new=[]
+u1 @demo_name brief=[13, 32, 1, true] new=[[13, "IVAR", "@demo_name", 0]]
+u1 @demo_age brief=[14, 32, 2, true] new=[[14, "IVAR", "@demo_age", 13]]
+u2 same layout brief=[14, 32, 2, true] new=[]
+Product @demo_price brief=[15, 32, 1, true] new=[[15, "IVAR", "@demo_price", 0]]
+```
+
+怎么读这五步：
+
+1. **`User.new` 不产生 shape**：`brief` 的 `shape_id` 还是根 shape 0，`new=[]`。`User` 这个类本身不会创建 ivar shape 节点，节点是对象第一次写 ivar 时才长出来的。
+2. **`@demo_name` 从根节点长出一个新分支**：节点 13 的 `shape_type` 是 `IVAR`、`edge_name` 是 `@demo_name`、`parent_id = 0`。
+3. **`@demo_age` 在 13 下面继续挂**：节点 14 的 `parent_id = 13`，这就是「插入顺序就是下标顺序」的树形证据。
+4. **第二个 `User` 按相同顺序写 ivar 复用节点 14**：`u2` 的 `shape_id` 仍是 14，`new=[]`。shape 树是**全局共享**的，不是每个类一棵；所以同类同顺序的对象会命中同一个节点。
+5. **`Product` 的 `@demo_price` 从根节点另开分支**：节点 15 的 `parent_id = 0`，和 13 是兄弟节点。
+
+两个容易踩的坑：
+
+- **`@name` 这种常见 ivar 名可能已经有节点**。本机进程里 `require 'objspace'` / `require 'json'` 之后，全局树里已经有 `@name` 节点（id 2），所以直接写 `@name` 可能看到 `new=[]`，不是因为 shape 没生效，而是命中了既有边。实验要用不常见的名字，或每次看 `new_nodes` 的 `parent_id` / `edge_name` 而不是只看绝对 `next_shape_id`。
+- **`next_shape_id` 是进程级的**。启动时的库、`require` 顺序、Ruby 版本都会改变起点（本例起点是 13）；它也不是某个对象的当前 shape_id。记录差值或 `since:` 结果，不要跨进程比较绝对数字。
 
 ---
 
