@@ -22,7 +22,7 @@ description: >-
 > `ElMassimo/vite_ruby` **vite_rails@3.0.19 / vite_ruby@3.9.2**（`6df6c968`）、`ddollar/foreman` **v0.90.0**。
 > 正文里的 `file:line` 以 `<目录>/` 前缀区分仓库（`rails/`、`jsbundling/`、`cssbundling/`、
 > `tailwindcss/`、`vite/`、`foreman/`）。
-> 站内相关：[Expand/Contract 迁移](/posts/rails-expand-contract-migrations/)、[Rails 资源管线全景](/posts/rails-asset-pipelines-2026/)。
+> 站内相关：[Foreman 详解](/posts/foreman-procfile-process-manager/)、[Expand/Contract 迁移](/posts/rails-expand-contract-migrations/)、[Rails 资源管线全景](/posts/rails-asset-pipelines-2026/)。
 
 Rails 的开发体验一直以「一条命令跑起来」著称，但这条命令背后其实有两层东西：一层是 Rails 8 已经
 默认生成好的 `bin/setup` / `bin/dev` / `bin/ci` 工作流，另一层是官方文档几乎没展开的**数据库角色与授权**。
