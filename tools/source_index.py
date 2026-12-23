@@ -45,7 +45,7 @@ END = "<!-- source-index:end -->"
 # 反引号里的 path:line 或 path:line-line2，扩展名限定在源码/配置类
 CITATION = re.compile(
     r"`(?P<path>[A-Za-z0-9_][A-Za-z0-9_./+-]*"
-    r"(?:\.(?:c|h|cc|cpp|def|rb|py|S|s|y|rake|gemspec|mk|yml|yaml|adoc|txt|md|js|ts|mjs|cjs|jsx|tsx|tt|dev)|/dev))"
+    r"(?:\.(?:c|h|cc|cpp|go|def|rb|py|S|s|y|rake|gemspec|mk|yml|yaml|adoc|txt|md|js|ts|mjs|cjs|jsx|tsx|tt|dev)|/dev))"
     r":(?P<start>\d+)(?:-(?P<end>\d+))?`"
 )
 
