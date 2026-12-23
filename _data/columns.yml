@@ -48,6 +48,23 @@
     - { slug: ecosystem, title: gem、社区与维护 }
     - { slug: gems, title: gem 结构与打包 }
 
+# 1.75：RubyKaigi 是 Ruby 运行时与语言内部的主场，紧跟 Rails 官方演讲
+- slug: rubykaigi
+  title: RubyKaigi 精读
+  icon: fas fa-mountain-sun
+  order: 1.75
+  blurb: 追踪 RubyKaigi 官方频道 2023–2026 四届共 228 条视频：JIT/GC/Ractor 的四年演进、解析器与类型系统、Web 服务器与 I/O、profiler 与调试工具、gem 与嵌入式 Ruby。按技术价值取舍，中文归纳 + 英文折叠，每条 talk 登记一句结论，技术密度高的写成单篇精读。
+  topics:
+    - { slug: jit-vm, title: JIT、VM 与字节码 }
+    - { slug: gc-memory, title: GC、内存与分配 }
+    - { slug: concurrency, title: Ractor、线程与 I/O }
+    - { slug: parser-types, title: 解析器、类型与语言设计 }
+    - { slug: web-io, title: Web 服务器与网络 }
+    - { slug: tooling, title: Profiler、调试与测试 }
+    - { slug: ecosystem, title: Bundler、RubyGems 与发布 }
+    - { slug: embedded-wasm, title: 嵌入式 Ruby 与 Wasm }
+    - { slug: security, title: 安全与内存安全 }
+
 # 2.5：Sidekiq 是 Rails 生态里最常用的后台作业框架，紧跟 ruby / rails-talks
 - slug: sidekiq
   title: Sidekiq 从入门到精通
