@@ -14,6 +14,7 @@ description: >-
 > 合入提交：[`9ddfd2ca004d1952be79cf1b84c52c79a55978f4`](https://github.com/ruby/ruby/commit/9ddfd2ca004d1952be79cf1b84c52c79a55978f4)（Ruby 3.2 周期）。
 > 站内相关（实现侧）：[实例变量存在哪：shape、内联字段与 imemo_fields](/posts/cruby-ivar-shape-fields/)、
 > [CRuby shape 系统的边界](/posts/cruby-shape-system/)、[CRuby 内部术语地图](/posts/cruby-internals-glossary/)。
+> 源码导读地图：文末 [§九](#九cruby-shape-源码导读地图) 把这篇的每个概念落到现代 CRuby 的文件与行号上。
 
 现有两篇 shape 笔记讲的是「现代 CRuby 里的 shape 长什么样、读写路径怎么走」。这篇补的是更前面的部分：
 **2022 年 Object Shapes 被提出时，设计者想解决什么问题、做了哪些取舍、评审里被追问了什么。**
@@ -601,6 +602,122 @@ This post draws on the issue itself; below are the **official sources** directly
 - **Community (unofficial)**: [Writing Object Shape friendly code in Ruby](https://island94.org/2023/10/writing-object-shape-friendly-code-in-ruby) (Ben Sheldon, 2023-10): shape-friendly patterns from an application-code perspective.
 
 </details>
+
+## 九、CRuby shape 源码导读地图
+
+把提案里的概念落到今天的源码上，按「先读哪、再读哪」排成一条路线。对照版本固定为
+[`ruby/ruby@e83592ba14`](https://github.com/ruby/ruby/tree/e83592ba14)（`ruby 4.1.0dev`，2026-11-02，与
+[实例变量存在哪](/posts/cruby-ivar-shape-fields/) 同一份源码；[shape 系统的边界](/posts/cruby-shape-system/)
+用的是更晚的 `e51fcfbc30`，`rb_shape` 字段命名和行号会有少量偏移）。正文行号以该 commit 为准，文末索引给 permalink。
+
+```text
+shape.h  32 位 shape_id 的位图 / rb_shape / rb_getivar_cache / rb_setivar_cache
+  │
+  ├─ shape.c   Init_default_shapes → shape_alloc → get_next_shape_internal
+  │            → shape_get_next → rb_shape_get_iv_index / remove
+  ├─ vm_insnhelper.c   vm_getivar / vm_setivar / slowpath（解释器 IC 快路径）
+  ├─ variable.c        rb_ivar_lookup / obj_field_set / class_ivar_set / freeze / delete
+  ├─ gc.c              分配容量、mark、compaction 收回字段、object_id
+  ├─ internal/class.h  fields_obj / max_iv_count / variation_count
+  ├─ yjit/src/codegen.rs  gen_get_ivar / gen_set_ivar 的 shape guard
+  └─ ext/objspace + test/ruby/test_shapes.rb  观测、调试与回归测试
+```
+
+### 9.1 第一站：`shape.h`——先认清那 32 位
+
+- 位图定义在 `shape.h:23-37`：0-18 是树节点下标，19-25 是内嵌容量，26 complex，27 frozen，28 有过 `object_id`，29-30 是物理布局。提案里 16 位/65,536 的争论，落地后变成了这段位域。
+- 节点结构 `rb_shape` 与 `enum shape_type` 在 `shape.h:109-123`（`edges`、`edge_name`、`ancestor_index`、`parent_offset`、`next_field_index`、`capacity`、`type`）；全局的 `rb_shape_tree_t` 在 `shape.h:135-139`。根 shape、带 `object_id` 的根、变体上限分别在 `shape.h:99-107`。
+- 配套的容量/下标宏：`shape.h:328-364` 把容量位换算成 slot 字节数，`shape.h:391-414` 给出 `RSHAPE_CAPACITY` / `RSHAPE_LEN` / `RSHAPE_INDEX`。先记住 `RSHAPE_INDEX = RSHAPE_LEN - 1`，再看后面的转移就顺了。
+
+### 9.2 第二站：`shape.c` 前半——全局树怎么长出来
+
+- **初始化**：`shape.c:1602-1670` 的 `Init_default_shapes` 就是提案 note #25 的落地——`mmap` 按 `SHAPE_BUFFER_SIZE` 映射 shape 列表、root 固定在 0、root 的第一个孩子是 `SHAPE_OBJ_ID` 节点（`ROOT_SHAPE_WITH_OBJ_ID = 1`）。
+- **分配节点**：`shape.c:437-451` 的 `shape_alloc` 用 CAS 递增 `shape_next_id`，超过 `MAX_SHAPE_ID` 返回 NULL（形状用尽）；`shape.c:525-553` 的 `rb_shape_alloc_new_child` 在字段数超过容量时调用 `shape_grow_capa`，超过 10 个字段时建祖先索引。
+- **找边/建边**：`shape.c:626-690` 的 `get_next_shape_internal` 是核心：`edges` 为 0 时直接把打 tag 的子节点指针写进去，有第二个孩子才升级成 `id_table`；变体受限或全局节点用尽时返回 NULL。多 Ractor 下的 CAS 版本在 `shape.c:555-624`。
+- **上限与警告**：`shape.c:754-803` 的 `shape_get_next` 检查 127 字段上限、`SHAPE_MAX_VARIATIONS`，更新类的 `max_iv_count`，第 8 次变体时打 `-W:performance` 警告。常量定义在 `shape.c:23-34`。
+
+### 9.3 第三站：`shape.c` 后半——转移、查询与退化
+
+- **加 ivar / 删 ivar**：`shape.c:893-907` 的 `rb_obj_shape_transition_add_ivar` 找不到/建不出新节点时退回 `shape.h:510-523` 的 complex；删除走 `shape.c:863-891`，内部递归重建链在 `shape.c:827-861`（所以删了再加会改下标）。
+- **object_id**：`shape.c:692-710` 的 `rb_shape_transition_object_id` 把 `SHAPE_OBJ_ID` 作为 root 第一条边、占掉字段 0；反查在 `shape.c:712-726`。
+- **查下标**：`shape.c:923-977` 的 `rb_shape_get_iv_index_with_hint` 是 IC miss 时的路径（用上次的 shape 提示缩短回溯）；`shape.c:980-1048` 是 `shape_find_ivar` / `rb_shape_find_ivar` / `rb_shape_get_iv_index`。字段数 ≥ 10 才用的祖先红黑树在 `shape.c:481-503`。
+
+### 9.4 第四站：对象头与 inline cache——`shape.h` + `vm_insnhelper.c` + `variable.c`
+
+- **对象头读写**：`shape.h:154-172` 的 `RBASIC_SHAPE_ID` / `_FOR_READ`，`shape.h:178-188` 写入 flags 高 32 位；`shape.h:240-259` 的 `RBASIC_SET_SHAPE_ID` 只覆盖语义位、保留对象自己的 layout+capacity。32 位平台多出来的独立字段在 `include/ruby/internal/core/rbasic.h:58-62` 和 `include/ruby/internal/core/rbasic.h:94-96`。
+- **规范化掩码与缓存**：`shape.h:86-92` 定义读写两种 mask；`shape.h:595-665` 是 `rb_getivar_cache` / `rb_setivar_cache` 的 64 位打包，`shape.h:667-693` 是写缓存校验（比较的是清掉非规范位后的 shape offset）。
+- **解释器快路径**：`insns.def:207-230` 的两条指令分别进入 `vm_insnhelper.c:1242-1384` 的 `vm_getivar`（命中只比 `cache.shape_offset == shape_id`）和 `vm_insnhelper.c:1620-1645` 的写入入口；`vm_setivar` 在 `vm_insnhelper.c:1484-1522`，类分支在 `vm_insnhelper.c:1426-1455`、默认对象分支在 `vm_insnhelper.c:1457-1482`，miss 写回缓存在 `vm_insnhelper.c:1390-1412`。
+- **冷路径与四条写路径**：`variable.c:1599-1642` 是 `rb_ivar_lookup`；`variable.c:1973-1997` 的 `generic_shape_ivar` 与 `variable.c:1999-2057` 的 `obj_field_set` 覆盖「覆盖已有槽、追加、换 `imemo_fields`、退化 `st_table`」四种情况。
+
+### 9.5 第五站：容量、内嵌与 GC——`variable.c` + `gc.c`
+
+- **分配时定容量**：`gc.c:1289-1330` 的 `rb_class_allocate_instance_capa` 用类上的 `RCLASS_MAX_IV_COUNT` 算 slot 大小；`gc.c:1174-1183` 的 `newobj_body` 再按实际 slot 大小重写 capacity 位。
+- **内嵌/外挂切换与收回**：写路径在 `variable.c:1999-2057`；GC 标记只看 layout 位，`gc.c:3940-3956`；compaction 时如果容量够了把 `imemo_fields` 收回对象体内，`gc.c:4820-4847`；slot 大小变化改写 capacity 位在 `shape.h:542-546`。
+- **三个非规范位**：freeze 只翻一位，`variable.c:2098-2125` + `shape.h:504-507`；object_id 的转移与写入在 `gc.c:2416-2433`；complex 退化在 `variable.c:1704-1715`，8 次变体警告在 `shape.c:786-799`。
+
+### 9.6 第六站：类对象与 complex——`shape.c` + `variable.c` + `internal/class.h`
+
+- 类上的三个相关字段在 `internal/class.h:39-85` 的 `rb_classext_struct`：`fields_obj`（行 42）、`max_iv_count`（行 77）、`variation_count`（行 78）。
+- **拼装规则**：`shape.c:402-421` 的 `rb_obj_shape_id` 把类自己的 layout+capacity 与 `fields_obj` 的节点下标拼在一起；写入时 `variable.c:4625-4644` 的 `class_ivar_set` 把 `fields_obj` 的 shape 镜像到类头上（含那句 TODO）。
+- **类 ivar 快路径**：读用 `variable.c:1652-1685` 的 `rb_ivar_get_at` 直接按下标取 `fields_obj[index]`；解释器里的类分支在读 `vm_insnhelper.c:1254-1275`、写 `vm_insnhelper.c:1426-1455`。
+
+### 9.7 第七站：JIT、观测与测试
+
+- **YJIT**：`yjit/src/codegen.rs:2905-2909` 的多态链上限 8；`yjit/src/codegen.rs:2929-3017` 的 `gen_get_ivar` 把 shape guard 编成一次比较；`yjit/src/codegen.rs:3187-3346` 的 `gen_set_ivar` 在需要转移时直接写回 `next_shape_id`。
+- **观测**：`vm.c:879-915` 暴露 `RubyVM.stat(:next_shape_id)` / `shape_cache_size`；`ext/objspace/objspace_dump.c:414-418` 是对象 dump 里的 `shape_id`；`ext/objspace/objspace_dump.c:830-876` 输出单个 shape 节点 JSON，入口在 `ext/objspace/objspace_dump.c:933-940`；调试用的 `RubyVM::Shape` 只在 `SHAPE_DEBUG` 构建里由 `shape.c:1672-1716` 注册。
+- **测试**：`test/ruby/test_shapes.rb:120-176`（complex / max_iv_count）、`test/ruby/test_shapes.rb:254-303`（用尽 shape / 类 ivar）、`test/ruby/test_shapes.rb:701-782`（object_id + complex）、`test/ruby/test_shapes.rb:1034-1080`（顺序、下标、删了再加）。
+
+### 9.8 把提案段落和源码对上
+
+| 提案里的点 | 现代源码先看 |
+| --- | --- |
+| 全局 shape 树与「一次 ivar 一条边」 | `shape.h:109-123`、`shape.c:626-690` |
+| inline cache 只比 shape ID | `shape.h:667-693`、`vm_insnhelper.c:1291` |
+| 16 位 → 32 位与 flags 高位 | `shape.h:23-37`、`include/ruby/internal/core/rbasic.h:58-62` |
+| frozen 作为 shape 属性 | `shape.h:504-507`、`variable.c:2098-2125` |
+| `mmap` 按需分配 shape 列表 | `shape.c:1602-1670` |
+| 类实例变量数组化与镜像 | `shape.c:402-421`、`variable.c:4625-4644` |
+| shape 观测与回收 | `vm.c:879-915`、`ext/objspace/objspace_dump.c:933-940` |
+
+<details markdown="1">
+<summary>English</summary>
+
+This map pins the modern implementation to `ruby/ruby@e83592ba14` (`ruby 4.1.0dev`, 2026-11-02) and orders the reading path by topic:
+
+1. **`shape.h`** — the 32-bit layout comment, `rb_shape`, the transition tree global, capacity/slot macros, and `RSHAPE_INDEX`.
+2. **`shape.c`, first half** — `Init_default_shapes` (mmap, root, OBJ_ID root), `shape_alloc` (CAS id allocation, exhaustion), `rb_shape_alloc_new_child` (capacity growth, ancestor index), `get_next_shape_internal` (tagged single child, upgrade to `id_table`), and the limit/variation warning checks.
+3. **`shape.c`, second half** — add/remove ivar transitions, the `SHAPE_OBJ_ID` transition, `rb_shape_get_iv_index_with_hint`, ivar lookup, and the red-black ancestor cache.
+4. **Object header + inline cache** — `RBASIC_SHAPE_ID` and set helpers, packed read/write caches, `vm_getivar`/`vm_setivar` fast paths in `vm_insnhelper.c`, and the cold write paths in `variable.c`.
+5. **Capacity, GC and flags** — allocation sizing from `max_iv_count`, marking by layout bit, compaction re-embedding, freeze/object_id/complex transitions.
+6. **Classes and complex fallback** — `rb_classext_struct` fields, `rb_obj_shape_id` composition, `class_ivar_set` mirroring, and `rb_ivar_get_at`.
+7. **JIT, observability, tests** — YJIT shape guards, `RubyVM.stat(:next_shape_id)`, `ObjectSpace.dump_shapes`, and `test/ruby/test_shapes.rb`.
+
+A final mapping table ties each proposal topic (global tree, IC key, 16→32 bits, frozen, mmap, class ivars, diagnostics) to the exact files and lines.
+
+</details>
+
+<!-- source-index:begin -->
+
+## 源码索引
+
+对照版本：[`ruby/ruby@e83592ba14`](https://github.com/ruby/ruby/tree/e83592ba14)（`ruby 4.1.0dev`，2026-11-02）。正文里的 `file:line` 均以该版本为准，链接是 permalink——上游代码后续变动不会让它们指错位置。
+
+| 文件 | 引用位置 | 源码 |
+| --- | --- | --- |
+| `shape.h` | L23-L37、L86-L92、L99-L107、L109-L123、L135-L139、L154-L172、L178-L188、L240-L259、L328-L364、L391-L414、L504-L507、L510-L523、L542-L546、L595-L665、L667-L693 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/shape.h#L23-L37) |
+| `shape.c` | L23-L34、L402-L421、L437-L451、L481-L503、L525-L553、L555-L624、L626-L690、L692-L710、L712-L726、L754-L803、L786-L799、L827-L861、L863-L891、L893-L907、L923-L977、L980-L1048、L1602-L1670、L1672-L1716 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/shape.c#L23-L34) |
+| `include/ruby/internal/core/rbasic.h` | L58-L62、L94-L96 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/internal/core/rbasic.h#L58-L62) |
+| `insns.def` | L207-L230 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/insns.def#L207-L230) |
+| `vm_insnhelper.c` | L1242-L1384、L1254-L1275、L1291、L1390-L1412、L1426-L1455、L1457-L1482、L1484-L1522、L1620-L1645 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_insnhelper.c#L1242-L1384) |
+| `variable.c` | L1599-L1642、L1652-L1685、L1704-L1715、L1973-L1997、L1999-L2057、L2098-L2125、L4625-L4644 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/variable.c#L1599-L1642) |
+| `gc.c` | L1174-L1183、L1289-L1330、L2416-L2433、L3940-L3956、L4820-L4847 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/gc.c#L1174-L1183) |
+| `internal/class.h` | L39-L85 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/internal/class.h#L39-L85) |
+| `yjit/src/codegen.rs` | L2905-L2909、L2929-L3017、L3187-L3346 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/yjit/src/codegen.rs#L2905-L2909) |
+| `vm.c` | L879-L915 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L879-L915) |
+| `ext/objspace/objspace_dump.c` | L414-L418、L830-L876、L933-L940 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/ext/objspace/objspace_dump.c#L414-L418) |
+| `test/ruby/test_shapes.rb` | L120-L176、L254-L303、L701-L782、L1034-L1080 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/test/ruby/test_shapes.rb#L120-L176) |
+
+<!-- source-index:end -->
 
 ## 参考
 
