@@ -309,6 +309,7 @@ note #13 的更新贴出了 YJIT-bench 数据，出现明显回退（比如 `get
 实现方先发现是误用 debug 模式跑的数据，换 release 模式后确认**设置类 ivar 确实更慢**：YJIT 调用 `rb_vm_setinstancevariable`，
 分支上的 C 代码让编译器把数据 spill 到了栈上。Maxime 认为 spill 影响应该不大，更可疑的是 `getivar` 的 side-exit；
 后续 note #25 显示修复完成，YJIT 里 ivar 的守卫比较指令从 **3 次比较 + 4 次内存读**减少为 **1 次比较 + 1 次内存读**。
+Jemma 在 RubyConf AU 2023 的同一主题演讲里给了修复后的实测：YJIT 的 ivar get 相对解释器从 **3.76x 提升到 5.42x**，相对 shape 前的 YJIT 约快 **45%**。
 
 ### 4.3 naruse 的合并标准
 
@@ -337,7 +338,7 @@ byroot asked how relevant 32-bit systems are and whether 32-bit builds could gro
 
 ### 4.2 Why YJIT initially regressed
 
-Update #13 posted YJIT-bench results with regressions (e.g. `getivar` interp/yjit from 9.95 to 1.01). Maxime suggested a draft PR and checking for side exits. The team first realized they had benchmarked in debug mode; in release mode, setting class ivars was indeed slower: YJIT calls out to `rb_vm_setinstancevariable`, and the new C code spilled values to the stack. Maxime suspected `getivar` side exits more than the spills. Update #25 reports the fix: YJIT's ivar guard went from **3 comparisons + 4 memory reads** to **1 comparison + 1 memory read**.
+Update #13 posted YJIT-bench results with regressions (e.g. `getivar` interp/yjit from 9.95 to 1.01). Maxime suggested a draft PR and checking for side exits. The team first realized they had benchmarked in debug mode; in release mode, setting class ivars was indeed slower: YJIT calls out to `rb_vm_setinstancevariable`, and the new C code spilled values to the stack. Maxime suspected `getivar` side exits more than the spills. Update #25 reports the fix: YJIT's ivar guard went from **3 comparisons + 4 memory reads** to **1 comparison + 1 memory read**. In the RubyConf AU 2023 version of the talk, Jemma gives the post-fix numbers: YJIT's ivar get goes from **3.76x to 5.42x** faster than the interpreter, about **45% faster** than pre-shapes YJIT.
 
 ### 4.3 naruse's merge bar
 
@@ -405,6 +406,11 @@ if (shape_id == source_shape_id) {
 代价也要记一笔：类实例变量（`@c_ivar`）此前没有 inline cache，一直走非缓存慢路径；shape 让这条慢路径略慢，
 所以 `vm_ivar_of_class_set` 在更新里反而小幅退步（数据里约 1.03x 反向），后续由 John Hawthorn 的类 ivar 数组化计划解决。
 
+RubyConf AU 2023 的演讲还补了两个 issue 数字里不太显眼的收益：
+
+- **3.1 分配对象时要先把内联槽填成 `Qundef`**（`instance_variables` 靠扫描非 undef 槽判断哪些 ivar 存在）；shape 树本身已经描述了完整字段链，3.2 之后不再需要这轮填充。现代源码里只剩 `RUBY_DEBUG` 构建在分配后做 `ptr[i] = Qundef` 的检查性初始化（`gc.c:1301-1314`）。
+- **容量与变量宽度分配（VWA）的 size pool 是 shape 的一部分**：同一个 shape 保证内嵌/外挂与槽布局一致，JIT 才能省掉额外的布局检查；演讲里把这一点和 YJIT 的 ivar get 汇编变短直接联系起来。
+
 <details markdown="1">
 <summary>English</summary>
 
@@ -454,6 +460,8 @@ if (shape_id == source_shape_id) {
 
 One cost: class instance variables (`@c_ivar`) had no inline cache and always took the uncached slow path; shapes made that slow path slightly slower, so `vm_ivar_of_class_set` regressed slightly in the measurements — addressed later by John Hawthorn's follow-up to store class ivars in arrays.
 
+The RubyConf AU 2023 talk adds two less obvious benefits not visible in the issue numbers: in Ruby 3.1, object allocation filled inline slots with `Qundef` so `instance_variables` could scan for non-undef slots; with shapes the field chain is already known, so 3.2 drops that initialization (modern source only keeps a debug-only `ptr[i] = Qundef` check under `RUBY_DEBUG`, `gc.c:1301-1314`). And the capacity/size pool from variable-width allocation is encoded in the shape, which guarantees the same embedded/extended layout for equal shapes and lets JITs omit extra layout checks.
+
 </details>
 
 ## 六、合入之后：现代 CRuby 里的 shape 和这份提案差多少
@@ -502,6 +510,8 @@ From Ruby 3.2 to today's 4.1, implementation details moved on. How the proposal'
 | 自定义容器或 DSL 动态设 ivar | 想清楚是否会产生大量 shape；全局 shape 节点数有上限（现代实现约 52 万节点） |
 | 读过时的 shape 文章 | 注意区分「2022 原始提案（16 位、shape GC 计划、frozen 作节点/根）」和「现代 32 位打包 shape_id」两套描述 |
 
+反过来的建议也值得记：RubyConf AU 2023 的 Q&A 里有人问，要不要把 `if/else` 里两种不同顺序的 ivar 赋值改成统一顺序；Jemma 的回答是**不要只为了 shape 去改**——如果改完确实更好读、更好维护，那是代码质量的理由；单纯为了 shape 硬凑顺序不值得。
+
 <details markdown="1">
 <summary>English</summary>
 
@@ -514,6 +524,8 @@ From Ruby 3.2 to today's 4.1, implementation details moved on. How the proposal'
 | Seeing the `-W:performance` shape warning | The class exceeded 8 shape variations; audit inconsistent or conditional ivar definitions |
 | Custom containers or DSLs setting ivars dynamically | Consider how many shapes they create; global shape-node count is bounded (~524k nodes in modern CRuby) |
 | Reading older shape articles | Distinguish the 2022 proposal (16-bit IDs, planned shape GC, frozen as node/root) from the modern 32-bit packed `shape_id` |
+
+A related counterpoint from the RubyConf AU 2023 Q&A: asked whether to reorder ivar assignments in an `if/else` to unify shapes, Jemma said **not to change code just for shapes** — if the reordered version is genuinely clearer and easier to maintain, that is the reason to change it, not shape-friendliness alone.
 
 </details>
 
@@ -549,6 +561,7 @@ From Ruby 3.2 to today's 4.1, implementation details moved on. How the proposal'
 
 - [RubyKaigi 2022 — Implementing Object Shapes in CRuby](https://rubykaigi.org/2022/presentations/jemmaissroff.html)（Jemma Issroff；页面带 [录像](https://www.youtube.com/watch?v=So-KvN3p-eE) 与 [Slides](https://docs.google.com/presentation/d/1tVWltL9-jcrPuTrxjGz1YAxqnYnZ8z1_ipYms6HWSfw/edit)）。讲 CRuby 的 shape 实现、为什么做、实现细节。
 - [EuRuko 2022 — Implementing Object Shapes in CRuby](https://2022.euruko.org/schedule/day-1/jemma-issroff/)：同一主题的 EuRuko 场次页面。
+- [RubyConf AU 2023 — Implementing Object Shapes for CRuby](https://www.youtube.com/watch?v=0lg9Y8gj3FI)（Jemma Issroff，34:38）。Ruby 3.2 发布后的版本：前半用「3.1 的类级 ivar 名表 + 类作缓存 key」对照 shape 树，后半讲 frozen 检查移出快路径、去掉对象分配时的 `Qundef` 填充、容量/size pool 对 YJIT 的意义，以及 YJIT ivar get 相对解释器 3.76x → 5.42x（相对 shape 前约 +45%）的实测。注意它是 3.2 时代录像：当时 frozen 还是「走 frozen edge 建新节点」，和 §六 里 4.1 的 frozen 位不同。
 - 前置背景（提案里引用，见 §一）：[Chris Seaton — RubyKaigi 2021 Keynote](https://rubykaigi.org/2021-takeout/presentations/chrisgseaton.html)、[Maxime Chevalier-Boisvert — RubyKaigi 2021 talk](https://www.youtube.com/watch?v=PBVLf3yfMs8&t=1100s)。
 
 ### 8.4 一线工程博客与社区文章
@@ -593,6 +606,7 @@ This post draws on the issue itself; below are the **official sources** directly
 
 - [RubyKaigi 2022 — Implementing Object Shapes in CRuby](https://rubykaigi.org/2022/presentations/jemmaissroff.html) (Jemma Issroff; page includes [video](https://www.youtube.com/watch?v=So-KvN3p-eE) and [slides](https://docs.google.com/presentation/d/1tVWltL9-jcrPuTrxjGz1YAxqnYnZ8z1_ipYms6HWSfw/edit)).
 - [EuRuko 2022 — Implementing Object Shapes in CRuby](https://2022.euruko.org/schedule/day-1/jemma-issroff/): same talk at EuRuko.
+- [RubyConf AU 2023 — Implementing Object Shapes for CRuby](https://www.youtube.com/watch?v=0lg9Y8gj3FI) (Jemma Issroff, 34:38). Recorded after Ruby 3.2 shipped: compares 3.1's class-level ivar-name table/cache keyed on class with shape trees, then covers moving the frozen check off the fast path, removing allocation-time `Qundef` filling, what capacity/size pools mean for YJIT, and YJIT ivar get improving from 3.76x to 5.42x faster than the interpreter (~45% faster than pre-shapes YJIT). Caveat: it is a 3.2-era recording where frozen still created a new shape via a frozen edge, unlike the 4.1 frozen bit in §6.
 - Background talks cited by the proposal (see §1): [Chris Seaton — RubyKaigi 2021 Keynote](https://rubykaigi.org/2021-takeout/presentations/chrisgseaton.html), [Maxime Chevalier-Boisvert — RubyKaigi 2021 talk](https://www.youtube.com/watch?v=PBVLf3yfMs8&t=1100s).
 
 ### 8.4 First-party engineering blogs and community posts
@@ -1103,6 +1117,7 @@ Section 9.0 defines a small Fiddle helper (64-bit only) that reads the high 32 b
 
 | 文件 | 引用位置 | 源码 |
 | --- | --- | --- |
+| `gc.c` | L1174-L1183、L1289-L1330、L1301-L1314、L2416-L2433、L3940-L3956、L4820-L4847 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/gc.c#L1174-L1183) |
 | `ext/objspace/objspace_dump.c` | L414-L418、L830-L876、L933-L940 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/ext/objspace/objspace_dump.c#L414-L418) |
 | `include/ruby/internal/core/rbasic.h` | L58-L62、L94-L96 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/internal/core/rbasic.h#L58-L62) |
 | `shape.h` | L23-L37、L41-L78、L86-L92、L96-L98、L109-L123、L154-L164、L166-L172、L178-L188、L250-L259、L273-L279、L327-L331、L328-L364、L333-L337、L356-L364、L391-L414、L504-L507、L510-L523、L595-L665、L667-L693 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/shape.h#L23-L37) |
@@ -1111,7 +1126,6 @@ Section 9.0 defines a small Fiddle helper (64-bit only) that reads the high 32 b
 | `internal/class.h` | L39-L85、L62-L65、L78、L90-L96 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/internal/class.h#L39-L85) |
 | `vm_insnhelper.c` | L1242-L1384、L1254-L1275、L1286-L1296、L1291、L1390-L1412、L1426-L1455、L1457-L1482、L1484-L1522、L1499-L1506、L1620-L1645 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_insnhelper.c#L1242-L1384) |
 | `insns.def` | L207-L230 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/insns.def#L207-L230) |
-| `gc.c` | L1174-L1183、L1289-L1330、L2416-L2433、L3940-L3956、L4820-L4847 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/gc.c#L1174-L1183) |
 | `yjit/src/codegen.rs` | L2905-L2909、L2929-L3017、L3187-L3346、L3319-L3341 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/yjit/src/codegen.rs#L2905-L2909) |
 | `vm.c` | L879-L915 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm.c#L879-L915) |
 | `test/ruby/test_shapes.rb` | L120-L176、L254-L303、L701-L782、L1034-L1080 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/test/ruby/test_shapes.rb#L120-L176) |
