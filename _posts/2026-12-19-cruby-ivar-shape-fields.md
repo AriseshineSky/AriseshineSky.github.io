@@ -56,7 +56,7 @@ require "objspace"
 [0, 1, 2, 3, 5, 64, 200].each do |n|
   o = Object.new
   n.times { |i| o.instance_variable_set(:"@v#{i}", i) }
-  s = +""; ObjectSpace._dump(o, s)
+  s = ObjectSpace.dump(o)
   puts format("ivars=%-3d shape_id=%-4s slot=%-3s embedded=%s%s",
               n, s[/"shape_id":(\d+)/, 1], s[/"slot_size":(\d+)/, 1],
               s[/"embedded":(\w+)/, 1] || "false",
@@ -80,8 +80,7 @@ ivars=200 shape_id=0    slot=32  embedded=false (complex)
 
 ```ruby
 def info(o)
-  s = +""
-  ObjectSpace._dump(o, s)
+  s = ObjectSpace.dump(o)
   [s[/"shape_id":(\d+)/, 1], s[/"slot_size":(\d+)/, 1], s[/"embedded":(\w+)/, 1] || "extended"]
 end
 class Many
@@ -148,7 +147,7 @@ struct rb_shape {
 “加”是树状分叉，“查”是沿父链回溯——所以**赋值顺序决定形状**：
 
 ```ruby
-def sid(o) = (s = +""; ObjectSpace._dump(o, s); s[/"shape_id":(\d+)/, 1])
+def sid(o) = ObjectSpace.dump(o)[/"shape_id":(\d+)/, 1]
 a = Object.new; a.instance_variable_set(:@a, 1); a.instance_variable_set(:@b, 2)
 b = Object.new; b.instance_variable_set(:@a, 1); b.instance_variable_set(:@b, 2)
 c = Object.new; c.instance_variable_set(:@b, 2); c.instance_variable_set(:@a, 1)
@@ -180,7 +179,7 @@ It is recommended to define instance variables in a consistent order, for instan
 
 判定与计数在 `shape_get_next`（`shape.c:772`、`shape.c:786-798`）：`RCLASS_VARIATION_COUNT(klass) < SHAPE_MAX_VARIATIONS` 才允许新建分支，创建后自增；到顶再在 `rb_warning_category_enabled_p(RB_WARN_CATEGORY_PERFORMANCE)` 时告警。所以“把 ivar 都在 `initialize` 里老老实实按同一个顺序赋值”不是洁癖，是能让 shape 树不长枝的唯一手段。
 
-`objspace` 还能把整棵 shape 树倒出来（`ObjectSpace._dump_shapes(io, since_shape_id)`，`ext/objspace/objspace_dump.c:934-940`）。设完 `@a`、`@b` 之后从 id 0 开始导：
+`objspace` 还能把整棵 shape 树倒出来（`ObjectSpace.dump_shapes(output: io, since: since_shape_id)`，底层是私有的 `_dump_shapes`，`ext/objspace/objspace_dump.c:934-940`）。设完 `@a`、`@b` 之后从 id 0 开始导：
 
 ```text
 {"address":"0x1055ec120", "type":"SHAPE", "id":9, "parent_id":0, "depth":2, "shape_type":"IVAR","edge_name":"@a", "edges":1, "memsize":32}
@@ -368,5 +367,5 @@ imemo_fields_new(VALUE owner, shape_id_t shape_id, size_t size, bool is_shareabl
 ## 参考
 
 - CRuby `e83592ba14`：`shape.h`、`shape.c`、`variable.c`、`imemo.c`、`gc.c`、`internal/object.h`、`include/ruby/internal/core/robject.h`
-- `ext/objspace/objspace.c` 里的 `ObjectSpace._dump` / `_dump_shapes`（调试 shape 的现成工具）
+- `ext/objspace/objspace_dump.c` 里的 `ObjectSpace.dump` / `dump_shapes`（内部调私有的 `_dump` / `_dump_shapes`，调试 shape 的现成工具）
 - 关联：[方法存在哪、怎么找](/posts/cruby-methods-memory-model/)、[类对象结构](/posts/cruby-rclass-classext-singleton/)

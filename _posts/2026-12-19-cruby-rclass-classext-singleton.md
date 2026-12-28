@@ -209,7 +209,7 @@ k = Body.singleton_class
 Class -> Module
 ```
 
-而 `#<Class:Body>` 自己也是个类对象，它也有自己的 `klass`——那个元类在 Ruby 层基本不可见，因为 `Body.singleton_class.class` 走 `rb_obj_class` → `class_real`，会一路跳过 `FL_SINGLETON` 直到 `Class`。所以“元类的元类是什么”在 Ruby 里问不出准确答案，只能看 `RBasic.klass`（`_dump` 的 `"class"` 字段就是它）。
+而 `#<Class:Body>` 自己也是个类对象，它也有自己的 `klass`——那个元类在 Ruby 层基本不可见，因为 `Body.singleton_class.class` 走 `rb_obj_class` → `class_real`，会一路跳过 `FL_SINGLETON` 直到 `Class`。所以“元类的元类是什么”在 Ruby 里问不出准确答案，只能看 `RBasic.klass`（`ObjectSpace.dump` 的 `"class"` 字段就是它）。
 
 这套“类 → 单例类 → 元单例类”的结构解释了三条日常经验：
 
@@ -222,7 +222,8 @@ Class -> Module
 ## 四、实测：一个类对象在堆里长什么样
 
 ```ruby
-def dump(o) = (s = +""; ObjectSpace._dump(o, s); s)
+require "objspace"
+def dump(o) = ObjectSpace.dump(o)
 def brief(o)
   s = dump(o)
   {
@@ -254,7 +255,7 @@ p singleton: brief(Body.singleton_class)
 
 要点：
 
-- **`shape_id` 也管类**：`Body` 有 `@c_ivar`、`@@c_var` 两个字段，`_dump` 里看到 `shape_id = 10`——注意 dump 打印的是**掩码后的 shape 树节点下标**（`& SHAPE_ID_OFFSET_MASK`，`ext/objspace/objspace_dump.c:413-416`），类对象真正的完整 shape_id 还要或上 `rclass` 布局和 18 槽容量（见 [shape 系统的边界](/posts/cruby-shape-system/) §7.2）；节点本身和“两个 ivar 的普通对象”共用同一棵 shape 树，因为 `fields_obj` 就是 `imemo_fields`（邻篇）。
+- **`shape_id` 也管类**：`Body` 有 `@c_ivar`、`@@c_var` 两个字段，`ObjectSpace.dump` 里看到 `shape_id = 10`——注意 dump 打印的是**掩码后的 shape 树节点下标**（`& SHAPE_ID_OFFSET_MASK`，`ext/objspace/objspace_dump.c:413-416`），类对象真正的完整 shape_id 还要或上 `rclass` 布局和 18 槽容量（见 [shape 系统的边界](/posts/cruby-shape-system/) §7.2）；节点本身和“两个 ivar 的普通对象”共用同一棵 shape 树，因为 `fields_obj` 就是 `imemo_fields`（邻篇）。
 - **`references` 里 6 个指针**对应 `super`、`m_tbl`、`const_tbl`、`fields_obj`、`cc_tbl`、`callable_m_tbl` 这类“类活着就活着”的对象。
 - **`memsize` 不等于槽位**：`306 = 160（槽位）+ 表 + 字符串`。空类只有 184；下面这个有 100 个方法 + 100 个常量的类到了 6416：
 
