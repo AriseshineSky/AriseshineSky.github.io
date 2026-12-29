@@ -137,6 +137,8 @@ struct rb_shape {
 };
 ```
 
+> 逐字段详解（字节偏移、`edges` 的三态、`ancestor_index` 的红黑缓存、`capacity` 为什么不是对象实际槽数）见 [shape 系统 §3.0](/posts/cruby-shape-system/#30-struct-rb_shape-逐字段详解)。注意本篇 pin 的 `e83592ba14` 里还是 `ID edge_name`（8 字节，节点 32 字节），那篇 pin 的 `e51fcfbc30` 已换成 `rb_id_serial_t edge_serial`（4 字节，节点 24 字节）。
+
 两个方向，两套操作：
 
 | 方向 | 做什么 | 代码 |

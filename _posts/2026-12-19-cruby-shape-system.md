@@ -233,21 +233,64 @@ shape 换了个思路：**把"这个对象有哪些 ivar、按什么顺序"从�
 
 ## 三、shape 树怎么长
 
-树节点只有 7 个字段（`shape.h:116-124`）：
+### 3.0 `struct rb_shape` 逐字段详解
+
+树节点只有 7 个字段（`shape.h:116-124`），一字不改抄下来：
 
 ```c
 struct rb_shape {
-    VALUE edges;              // 单孩子时是打了标记的指针，多孩子时是 id_table
-    rb_id_serial_t edge_serial; // 从父节点到这里的那个 ivar（ID 的紧凑序列号，不是 ID 本身）
-    redblack_id_t ancestor_index; // 字段数 >= 10 后建的祖先索引
+    VALUE edges; // id_table from ID (ivar) to next shape
+    rb_id_serial_t edge_serial; // rb_id_serial_t (ivar) for transition from parent to rb_shape
+    redblack_id_t ancestor_index;
     shape_id_t parent_offset;
-    attr_index_t next_field_index; // 这个节点的"字段数"
-    attr_index_t capacity;         // 走这条路需要的槽数
-    enum shape_type type : 8;      // ROOT / IVAR / OBJ_ID
+    attr_index_t next_field_index; // Fields are either ivars or internal properties like `object_id`
+    attr_index_t capacity; // Total capacity of the object with this shape
+    enum shape_type type : 8;
 };
+
+typedef struct rb_shape rb_shape_t;
 ```
 
-三个值得单独拎的设计：
+64 位平台上这 7 个字段自然对齐后排进 **24 字节**：
+
+| 偏移 | 大小 | 字段 | 存的是什么 |
+| --- | --- | --- | --- |
+| 0 | 8 | `edges` | 子节点：`0` / 打标记的单孩子指针 / `id_table` |
+| 8 | 4 | `edge_serial` | 从父节点到这里的边名（ivar 的 serial，不是 `ID`） |
+| 12 | 4 | `ancestor_index` | 全局红黑祖先缓存的节点号，`0` = 没有 |
+| 16 | 4 | `parent_offset` | 父节点在 `shape_list` 里的下标；根节点是 `INVALID_SHAPE_ID` |
+| 20 | 1 | `next_field_index` | 从根走到这里的字段数（= 自己那条边的下标 + 1） |
+| 21 | 1 | `capacity` | 走这条路至少需要的内嵌槽容量 |
+| 22 | 1 | `type : 8` | `SHAPE_ROOT` / `SHAPE_IVAR` / `SHAPE_OBJ_ID` |
+| 23 | 1 | — | 尾部填充 |
+
+自己量一遍最快——把几个 typedef 照抄进一个 `.c`，`offsetof` 一打就出来了：
+
+把 `shape.h:8-9` 的 typedef 照抄（`attr_index_t = uint8_t`、`shape_id_t = uint32_t`）编译 `offsetof`，输出是：
+
+```text
+sizeof(struct rb_shape) = 24
+edges=0  edge_serial=8  ancestor_index=12  parent_offset=16
+next_field_index=20  capacity=21  type=22
+```
+
+**`edges`：三态值，不是普通指针。** 它有三种状态：`0`（还没有孩子，叶子）、`TAG_SINGLE_CHILD(child)`（恰好一个孩子，把节点指针的最低位或上 `0x1` 当标记）、以及一个受 GC 管理的 `id_table` 的 `VALUE`（两个孩子及以上，键是 `ID`，值是 `rb_shape_t *`）（`shape.c:25-31`）。之所以敢往指针上打标记，是因为节点住在 mmap 出来的 `shape_list` 里、从 GC 堆外分配，既不会搬移也保证偶数地址。这也决定了 GC 的标记方式：`shape_tree_mark_and_move` 只对**不是**单孩子标记的 `edges` 调 `rb_gc_mark_and_move(&cursor->edges)`，单孩子那条裸指针不碰（`shape.c:327-340`）。`rb_shape_memsize` 算的也正是「24 字节本体 + 多孩子时那张表的字节数」（`shape.c:1186-1195`）——这就是 §3.3 里 `memsize` 看到 24-44 的来源。
+
+**`edge_serial`：边的名字，而且存的是 serial 不是 ID。** `rb_id_serial_t` 是 `uint32_t`，`rb_id_to_serial(id)` 把 `ID` 压成 serial（`ID` 的低位是 tag，去掉后剩下的序列号在同一次运行里与 `ID` 一一对应），树的查找全程只拿 serial 比，省掉每次移位还原。它有两条用途：向下找孩子时比 `child->edge_serial == serial`，向上找 ivar 定义时比 `shape->edge_serial == serial`。`SHAPE_ROOT` 的 `edge_serial` 是 0；`SHAPE_OBJ_ID` 那条边的 serial 来自内部 ID `rb_shape_tree.serial_object_id`（`shape.c:1643-1644`）。值得记一笔版本差：本系列[实例变量篇](/posts/cruby-ivar-shape-fields/) pin 的 `e83592ba14` 里这个字段还叫 `edge_name`、类型是完整的 `ID`（8 字节），后来才缩成 4 字节 serial，整节点相应从 **32 字节** 缩到 **24 字节**——在 524288 个节点的上限下，满树差了 4 MiB。
+
+**`ancestor_index`：指向另一块 mmap 的整数句柄。** 它不是指针，而是全局红黑树缓存里的节点号（`id + 1`，`0` 表示 `LEAF`/没有），那张缓存是 `REDBLACK_CACHE_SIZE = SHAPE_BUFFER_SIZE * 32` 个节点的固定 mmap 区（`shape.c:23`、`shape.c:1647-1666`）。节点值里还塞了红黑着色位（`RED = 1 << 26`，正好落在 shape_id 的 complex 位位置上），所以取出来要先 `redblack_value()` 掩掉。写入时机在 `rb_shape_alloc_new_child`：`next_field_index > ANCESTOR_CACHE_THRESHOLD`（10）才调 `redblack_cache_ancestors`（`shape.c:543-547`）；后者递归继承父节点的树，只有 `SHAPE_IVAR` 才插入 `edge_serial → SHAPE_OFFSET(shape)`，非 `SHAPE_IVAR` 直接共用父节点的树号（`shape.c:483-506`）。查询侧是 `shape_cache_find_ivar`（`shape.c:994-1008`）。两个容易看漏的细节：(1) 建索引的条件是 `> 10`（第 11 个字段起），查询判断却是 `ancestor_index && next_field_index >= 10`，靠 `ancestor_index == 0` 兜住边界；(2) 一旦节点带了 `ancestor_index`，`rb_shape_find_ivar` 缓存未命中就直接返回 `false`，**不会**退回沿 `parent_offset` 的线性回溯（`shape.c:1025-1048`）——缓存的完整性是正确性前提。没有 mmap 的构建里 `redblack_cache_ancestors` 直接返回 `LEAF`，整个优化被编译掉；环境变量 `RUBY_SHAPE_REDBLACK_CACHE=disable` 也能关掉它。另外 `ANCESTOR_SEARCH_MAX_DEPTH = 2` 属于带 hint 的 `rb_shape_get_iv_index`（`shape.c:953-990`），和 `ancestor_index` 是两套机制，别混。
+
+**`parent_offset`：数组下标，不是字节偏移。** `SHAPE_OFFSET(shape) = shape - rb_shape_tree.shape_list`（`shape.c:377-382`），建节点时写的是 `SHAPE_OFFSET(parent)`，flags 全被剥掉——节点的父指针不携带任何对象私有信息（容量、布局、frozen 都不该在这里）。名字里的 "offset" 指它在 `shape_list` 里的下标：整棵树的节点住在一块 `SHAPE_BUFFER_SIZE × sizeof(rb_shape_t)` 的连续 mmap 区（512Ki × 24B ≈ 12 MiB 虚拟地址，`shape.c:1626-1640`），节点地址 = 基址 + 下标 × 24，所以 32 位下标就够。根节点填 `INVALID_SHAPE_ID = SHAPE_BUFFER_SIZE - 1 = 0x7ffff`，于是所有向上回溯都能统一写成 `while (shape->parent_offset != INVALID_SHAPE_ID)`，不用单独判 root；也正因为 sentinel 是 `0x7ffff` 而不是 `0`，shape 0 只能属于 ROOT。节点从不释放、从不搬移，下标在 VM 生命周期内永远有效；代价是 `remove_instance_variable` 只能新建一条链（§四），旧节点留在数组里。
+
+**`next_field_index`：既是「字段数」也是「下标 + 1」。** `SHAPE_ROOT` 是 0；每个 `SHAPE_IVAR` / `SHAPE_OBJ_ID` 孩子等于父节点 + 1（`shape.c:533-547`）。ivar 下标 = `RSHAPE_INDEX = next_field_index - 1`；`SHAPE_OBJ_ID` 走的是同一个自增分支，这就是「`object_id` 吃掉字段 0、后面 ivar 整体 +1」（§六）的代码依据。向上查找时它还用来剪枝：`while (depth > 0 && shape->next_field_index > index_hint)`（`shape.c:961`）。1 字节宽、理论到 255，但容量位先把它截在 127（§2.1）。
+
+**`capacity`：这条路至少要多大的槽，不是某个对象的实际槽数。** 从父节点抄，只有当 `shape->next_field_index >= shape->capacity`（再加一个字段就装不下）时才调 `shape_grow_capa`，按 `rb_obj_embedded_size` 向上取到下一个 GC size class 能提供的容量（`shape.c:514-525`、`shape.c:536-539`）。对象的实际容量存在对象自己 `shape_id` 的 19-25 位（`SHAPE_ID_FL_PRIVATE_MASK`），可以比节点的大：空对象节点 capacity=0，而 32 字节槽的对象 capacity=2。源码注释写的是 "Total capacity of the object with this shape"，读的时候按「下界」理解才对。
+
+**`type`：决定这条边消不消耗字段、进不进缓存。** `SHAPE_ROOT`(0) 只有节点 0，`parent_offset` 必须是 `INVALID_SHAPE_ID`，`rb_shape_alloc_new_child` 对它的分支是 `rb_bug("Unreachable")`；`SHAPE_IVAR`(1) 让 `next_field_index` 自增、可能扩 `capacity`，也是唯一被插进祖先缓存的类型；`SHAPE_OBJ_ID`(2) 与 `SHAPE_IVAR` 共享那段自增逻辑（所以它一样占槽），区别在于 `rb_shape_object_id` 会一路向上找 `type == SHAPE_OBJ_ID` 的节点，而 `shape_find_ivar` 命中时断言 `shape->type == SHAPE_IVAR`（`shape.c:1011-1016`）。
+
+最后是三件**不在节点里**的事，正好解释了这 24 字节为什么能被所有类共享：类相关的信息（`RCLASS_VARIATION_COUNT` 之类）挂在类上；对象相关的位（frozen / has_object_id / 实际 capacity / layout）在对象 `shape_id` 的高位；字段值在对象槽或 `imemo_fields` 里。节点创建后除 `edges` 和 `ancestor_index` 的惰性写入外不再变化，而且 `ancestor_index` 没有显式初始化——`rb_shape_alloc_with_parent_offset` 只写 `edge_serial` / `next_field_index` / `parent_offset` / `edges`（`shape.c:456-466`），靠 `shape_list` 来自 mmap/xcalloc 的零页。
+
+看完字段，还有三个值得单独拎的设计：
 
 ### 3.1 单孩子用指针打标记
 
@@ -285,9 +328,9 @@ if (!edges_table) {
 #define ANCESTOR_CACHE_THRESHOLD 10
 ```
 
-超过 10 个字段的节点会把祖先链上的 `edge_serial → 节点` 插进一棵全局红黑树（`shape.c:483-505`）。查 ivar 时先用红黑树找"最近的、定义了该 ivar 的祖先"，找不到再退化到沿 `parent_offset` 线性回溯（`shape.c:953-990`）。
+超过 10 个字段的节点会把祖先链上的 `edge_serial → 节点` 插进一棵全局红黑树（`shape.c:483-505`）。查 ivar 时先用红黑树找"最近的、定义了该 ivar 的祖先"（`shape.c:994-1008`）；只有没带索引的节点才沿 `parent_offset` 线性回溯（`shape.c:1009-1022`），而带索引却查不到时直接判否，不会退化（`shape.c:1025-1048`，见 §3.0）。
 
-在本机这个只 `require "objspace"` + `require "json"` 的脚本里：`150` 个节点，`ROOT` 有 20 个孩子，最深链 `depth=49`（stdlib 里有些深链），节点 memsize 24-44 字节。
+在本机这个只 `require "objspace"` + `require "json"` 的脚本里：`150` 个节点，`ROOT` 有 20 个孩子，最深链 `depth=49`（stdlib 里有些深链），节点 memsize 24-44 字节——24 是节点本体（§3.0），多出来的部分就是多孩子节点升级后的 `edges` 表（`shape.c:1186-1195`）。另外注意一旦节点带了 `ancestor_index`，缓存未命中就直接判否、不再线性回溯（`shape.c:1025-1048`），所以这里的「退化」只发生在 `ancestor_index == 0` 的节点上。
 
 ## 四、插入顺序就是字段下标
 
@@ -699,6 +742,7 @@ RubyVM.stat(:next_shape_id)
 | 文件 | 位置 | 源码 |
 | --- | --- | --- |
 | `shape.h` | L8 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.h#L8) |
+| `shape.h` | L8-L9 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.h#L8-L9) |
 | `shape.h` | L24-L37 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.h#L24-L37) |
 | `shape.h` | L40 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.h#L40) |
 | `shape.h` | L56-L66 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.h#L56-L66) |
@@ -716,16 +760,35 @@ RubyVM.stat(:next_shape_id)
 | `shape.h` | L640-L683 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.h#L640-L683) |
 | `shape.h` | L685-L712 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.h#L685-L712) |
 | `include/ruby/internal/core/rbasic.h` | L58-L62 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/include/ruby/internal/core/rbasic.h#L58-L62) |
+| `shape.c` | L23 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L23) |
+| `shape.c` | L25-L31 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L25-L31) |
+| `shape.c` | L327-L340 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L327-L340) |
+| `shape.c` | L377-L382 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L377-L382) |
 | `shape.c` | L406-L424 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L406-L424) |
 | `shape.c` | L440-L455 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L440-L455) |
+| `shape.c` | L456-L466 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L456-L466) |
 | `shape.c` | L483-L505 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L483-L505) |
+| `shape.c` | L483-L506 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L483-L506) |
+| `shape.c` | L514-L525 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L514-L525) |
 | `shape.c` | L528-L560 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L528-L560) |
+| `shape.c` | L533-L547 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L533-L547) |
+| `shape.c` | L536-L539 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L536-L539) |
+| `shape.c` | L543-L547 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L543-L547) |
 | `shape.c` | L629 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L629) |
 | `shape.c` | L768-L783 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L768-L783) |
 | `shape.c` | L803-L812 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L803-L812) |
 | `shape.c` | L877-L905 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L877-L905) |
 | `shape.c` | L953-L990 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L953-L990) |
+| `shape.c` | L961 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L961) |
+| `shape.c` | L994-L1008 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L994-L1008) |
+| `shape.c` | L1009-L1022 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L1009-L1022) |
+| `shape.c` | L1011-L1016 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L1011-L1016) |
+| `shape.c` | L1025-L1048 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L1025-L1048) |
+| `shape.c` | L1186-L1195 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L1186-L1195) |
 | `shape.c` | L1231 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L1231) |
+| `shape.c` | L1626-L1640 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L1626-L1640) |
+| `shape.c` | L1643-L1644 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L1643-L1644) |
+| `shape.c` | L1647-L1666 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L1647-L1666) |
 | `shape.c` | L1698-L1741 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/shape.c#L1698-L1741) |
 | `variable.c` | L1780 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/variable.c#L1780) |
 | `variable.c` | L2112-L2146 | [查看](https://github.com/ruby/ruby/blob/e51fcfbc30/variable.c#L2112-L2146) |
