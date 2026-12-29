@@ -156,7 +156,7 @@ Import maps map bare specifiers to URLs; `config/importmap.rb` is the source of 
 
 - `rails javascript:install:esbuild`（还有 `bun` / `rollup` / `webpack`）生成 `package.json` 的 `build` 脚本，把入口 `app/javascript/application.js` 编到 **`app/assets/builds/application.js`**，该目录默认 `.gitignore`。
 - 布局里仍然写 `<%= javascript_include_tag "application", defer: true %>`——Propshaft 把它当普通资产做指纹。
-- `bin/dev` 同时起 Rails 与 `yarn build --watch`（若同时用 cssbundling 会一起起）。
+- `bin/dev` 被安装器换成 foreman 前端：`Procfile.dev` 里 `web:` 起 Rails、`js:` 起 `yarn build --watch`（同时用 cssbundling 就再多一行 `css:`）。它不再是 Rails 生成的那两行 Ruby，详见 §2.7。
 - 生产：`javascript:build` **挂到 `assets:precompile` 上**；测试：挂到 `test:prepare`。所以 CI 里不需要额外一步，但**不要跳过 `test:prepare` 的测试框架**（README 明确提醒）。
 
 适合：**需要 npm 包但不想引入 webpack 生态**的中型应用；用 esbuild 时构建速度是数量级优势。
@@ -168,7 +168,7 @@ Import maps map bare specifiers to URLs; `config/importmap.rb` is the source of 
 <details markdown="1">
 <summary>English · jsbundling-rails</summary>
 
-Installers wire a `package.json` build script (esbuild/bun/rollup/webpack) that emits into `app/assets/builds`, which Propshaft then fingerprints; `bin/dev` runs Rails plus the watcher, and `javascript:build` hooks into both `assets:precompile` and `test:prepare`.
+Installers wire a `package.json` build script (esbuild/bun/rollup/webpack) that emits into `app/assets/builds`, which Propshaft then fingerprints, and `javascript:build` hooks into both `assets:precompile` and `test:prepare`. The `bin/dev` that runs Rails plus the watcher is not Rails' own: the installer overwrites it with a foreman shim (§2.7).
 
 It is a convention, not a framework: no HMR, no code splitting, manual multi-entry listing. In exchange you keep the pipeline's fingerprinting and can swap bundlers freely.
 
@@ -219,6 +219,86 @@ Shakapacker (webpack 5 / Rspack, manifest bridge, HMR, full webpack ecosystem, h
 Speed claims are vendor-reported: Rspack's own benchmark via the Shakapacker README (~8× production builds, ~17× HMR), and a 2–4× incremental improvement reported by Academia.edu. Pick these when the front-end is the product.
 
 </details>
+
+### 2.7 `bin/dev` 归谁管：一条会被安装器覆盖的启动脚本
+
+先说结论：**Rails 8 的 `bin/dev` 只是 `bin/rails server` 的同义词；装了 bundling gem 之后，它被整文件覆盖成一段 POSIX sh，负责 `foreman start -f Procfile.dev`。谁最后装，谁说了算。**
+
+纯 Rails 8.x 生成出来的 `bin/dev` 是两行（模板 `bin/dev.tt`；`#!/usr/bin/env ruby` 由生成器给 `bin/` 下每个文件统一加上，`--ruby` 可改）：
+
+```ruby
+#!/usr/bin/env ruby
+exec "./bin/rails", "server", *ARGV
+```
+
+它没有任何「多进程」含义：`*ARGV` 原样转发，`bin/dev -p 4001` 就是 `bin/rails server -p 4001`。还有一个容易被记错的点——**7.x 里这个文件根本不存在**：v7.2.3.1 的 app 模板 `bin/` 只有 `brakeman.tt`、`rails.tt`、`rake.tt`、`rubocop.tt`、`setup.tt`，`dev.tt` 是 **8.0.0** 才加进去的。所以 7.x 项目里的 `bin/dev` 一律来自下面这些 gem，而不是 Rails。
+
+装上 bundling gem 后，`bin/dev` 被覆盖（`copy_file "lib/install/dev", "bin/dev", force: true` + `chmod 0755`），且**不再是 Ruby 脚本**。jsbundling-rails 1.3.1 的 `lib/install/dev` 原文如下（cssbundling-rails 1.4.3 的同名文件与它逐字节相同）：
+
+```sh
+#!/usr/bin/env sh
+
+if gem list --no-installed --exact --silent foreman; then
+  echo "Installing foreman..."
+  gem install foreman
+fi
+
+# Default to port 3000 if not specified
+export PORT="${PORT:-3000}"
+
+exec foreman start -f Procfile.dev --env /dev/null "$@"
+```
+
+tailwindcss-rails 4.7.1 的 shim 是另一份：检测写法不同（`gem list foreman -i --silent`）、多导出 `RUBY_DEBUG_OPEN` / `RUBY_DEBUG_LAZY`、且**不传** `--env /dev/null`。
+
+vite_rails 3.11.1 是唯一**不写 `bin/dev`** 的：它只往已存在的 `Procfile.dev` 追加 `vite: bin/vite dev` 和 `web: bin/rails s`（去重），而这些 FileUtils 包装都带 `rescue nil`——`Procfile.dev` 不存在时它静默跳过，不会报错也不会新建。
+
+| gem（代码实查 2026-12-22） | `bin/dev` | `Procfile.dev` | 进程行 |
+| --- | --- | --- | --- |
+| （无，纯 Rails 8.x） | 生成为 `exec ./bin/rails server` | — | 单进程 |
+| jsbundling-rails 1.3.1 | 覆盖（shared shim） | 无则建，有则追加 `js:` | `web: env RUBY_DEBUG_OPEN=true bin/rails server`<br>`js: yarn build --watch` |
+| cssbundling-rails 1.4.3 | 覆盖（同一份 shim） | 无则建，有则追加 `css:` | 追加 `css: yarn build:css --watch` |
+| tailwindcss-rails 4.7.1 | 覆盖（另一份 shim） | 无则建，有则追加 `css:` | `web: bin/rails server`<br>`css: bin/rails tailwindcss:watch` |
+| vite_rails 3.11.1 | **不写** | 只追加，不创建 | `web: bin/rails s`、`vite: bin/vite dev` |
+
+（表中 tailwindcss-rails 已是 4.7.1，比 §一 版本表里 4.7.0 的快照再晚一个补丁版；其余四个 gem 版本未变。）
+
+由此产生的坑，按被踩到的概率排序：
+
+- **最后装的那个赢**。js/css 两份 shim 完全相同，tailwind 的不同；`force: true` 意味着你手改过的 `bin/dev` 会被静默丢弃，`Procfile.dev` 则只追加不改写，于是「`bin/dev` 是哪一版」与「`Procfile.dev` 里有几行」会错位。
+- **foreman 不在 Gemfile 里**。三个 bundling gem 只在「第一次创建 `Procfile.dev`」时 `gem install foreman`（`unless Procfile.dev.exist?` 分支，所以第二个 gem 进来时不装），之后靠 shim 里的运行时自检补装。后果：`bundle exec bin/dev` 会因 lockfile 里没有 foreman 而失败，`bin/dev` 必须直接执行；CI/Docker 里要么预装 foreman，要么干脆不用 `bin/dev`。
+- **`--env /dev/null`** 是显式告诉 foreman「不加载任何 env 文件」（foreman 默认会读 `.env`），把 dotenv 的职责留给 Rails。tailwind 的 shim 没有这个参数——混装时同一台机器上两种行为并存。
+- **`rails app:update` 会把 `bin/dev` 改回 Rails 版**（`bin_when_updating` → `bin`，与 `rails new` 走同一套模板 + shebang），一旦覆盖，`Procfile.dev` 就成了没人读的死文件；这是升级 Rails 后「`bin/dev` 忽然不起 JS 了」的常见成因。
+- **只有 vite 时 `bin/dev` 仍只起 Rails**：想要一条命令起两个进程，得自己写 `Procfile.dev`（`web: bin/rails s` + `vite: bin/vite dev`）并自己写 `bin/dev`（或预装 foreman 后手写一行 `exec foreman start -f Procfile.dev`）。vite 自己的文档也只教 `bin/vite dev`。
+- **想回到单进程**：把 `bin/dev` 改回那两行 Ruby 即可（或直接 `bin/rails server`），`Procfile.dev` 删不删都行。
+
+<details markdown="1">
+<summary>English · who owns bin/dev</summary>
+
+Rails 8 generates a two-line `bin/dev` whose only job is `exec "./bin/rails", "server", *ARGV` — it passes argv through and means nothing more. The file did not exist before 8.0 (7.2's `bin/` templates are brakeman/rails/rake/rubocop/setup only), so in 7.x projects any `bin/dev` came from a bundling gem.
+
+jsbundling-rails and cssbundling-rails then overwrite it (`force: true`) with byte-identical POSIX-sh shims that lazily `gem install foreman`, default `PORT=3000`, and exec `foreman start -f Procfile.dev --env /dev/null "$@"`; tailwindcss-rails writes a different shim (extra `RUBY_DEBUG_*` exports, no `--env`). vite_rails never touches `bin/dev` — it appends `vite:` / `web:` lines to an existing `Procfile.dev` and swallows missing-file errors via `rescue nil`.
+
+The consequences: whoever installs last wins; foreman is a global gem, so `bundle exec bin/dev` breaks; `.env` loading differs between shims; `rails app:update` restores the Rails version and strands `Procfile.dev`; and with vite alone `bin/dev` still starts only Rails.
+
+</details>
+
+代码出处（全部钉到 tag；`file:line` 以该版本为准）：
+
+| 仓库 | 文件 | 位置 |
+| --- | --- | --- |
+| [rails@v8.1.4.1](https://github.com/rails/rails/tree/v8.1.4.1) | [`bin/dev.tt`](https://github.com/rails/rails/blob/v8.1.4.1/railties/lib/rails/generators/rails/app/templates/bin/dev.tt#L1) | L1 |
+| rails@v8.1.4.1 | [`app_generator.rb`](https://github.com/rails/rails/blob/v8.1.4.1/railties/lib/rails/generators/rails/app/app_generator.rb#L111-L121) | L111-L121（`bin` / `bin_when_updating`） |
+| rails@v8.1.4.1 | [`generators/base.rb`](https://github.com/rails/rails/blob/v8.1.4.1/railties/lib/rails/generators/base.rb#L396-L412) | L396-L412（`shebang`） |
+| [jsbundling-rails@v1.3.1](https://github.com/rails/jsbundling-rails/tree/v1.3.1) | [`lib/install/dev`](https://github.com/rails/jsbundling-rails/blob/v1.3.1/lib/install/dev#L1-L11) | L1-L11 |
+| jsbundling-rails@v1.3.1 | [`lib/install/install.rb`](https://github.com/rails/jsbundling-rails/blob/v1.3.1/lib/install/install.rb#L34-L36) | L34-L36（覆盖 `bin/dev`） |
+| jsbundling-rails@v1.3.1 | [`lib/install/install_procfile.rb`](https://github.com/rails/jsbundling-rails/blob/v1.3.1/lib/install/install_procfile.rb#L1-L9) | L1-L9 |
+| [cssbundling-rails@v1.4.3](https://github.com/rails/cssbundling-rails/tree/v1.4.3) | [`lib/install/install.rb`](https://github.com/rails/cssbundling-rails/blob/v1.4.3/lib/install/install.rb#L48-L60) | L48-L60 |
+| cssbundling-rails@v1.4.3 | [`lib/install/dev`](https://github.com/rails/cssbundling-rails/blob/v1.4.3/lib/install/dev#L1-L11) | L1-L11 |
+| [tailwindcss-rails@v4.7.1](https://github.com/rails/tailwindcss-rails/tree/v4.7.1) | [`lib/install/dev`](https://github.com/rails/tailwindcss-rails/blob/v4.7.1/lib/install/dev#L1-L16) | L1-L16 |
+| tailwindcss-rails@v4.7.1 | [`install_tailwindcss.rb`](https://github.com/rails/tailwindcss-rails/blob/v4.7.1/lib/install/install_tailwindcss.rb#L40-L52) | L40-L52 |
+| [vite_ruby@3.11.1](https://github.com/ElMassimo/vite_ruby/tree/vite_ruby@3.11.1) | [`vite_ruby/lib/vite_ruby/cli/install.rb`](https://github.com/ElMassimo/vite_ruby/blob/vite_ruby@3.11.1/vite_ruby/lib/vite_ruby/cli/install.rb#L64-L80) | L64-L80 |
+| [vite_rails@3.11.1](https://github.com/ElMassimo/vite_ruby/tree/vite_rails@3.11.1) | [`vite_rails/lib/vite_rails/cli.rb`](https://github.com/ElMassimo/vite_ruby/blob/vite_rails@3.11.1/vite_rails/lib/vite_rails/cli.rb#L28-L35) | L28-L35（`web:` 去重追加） |
 
 ## 三、决策矩阵
 
