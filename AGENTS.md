@@ -115,6 +115,7 @@ bundle exec htmlproofer _site --disable-external \
 
 ## Verification checklist before finishing a task
 
+0. `python3 tools/check_posts.py` passes for changed posts (front matter, filename date, citation/source-index coverage, agent-engineering bilingual folds; CI checks the pushed commit via `--changed-in HEAD`).
 1. `bundle exec jekyll b` succeeds with no errors.
 2. `bash tools/test.sh` passes when content or config changed.
 3. Generated output landed in `_site/` as expected (spot-check the affected page).

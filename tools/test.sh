@@ -56,6 +56,9 @@ main() {
 
   read_baseurl
 
+  # incremental post convention checks (front matter / citations / folds)
+  python3 "$(dirname "$0")/check_posts.py"
+
   # build
   JEKYLL_ENV=production bundle exec jekyll b \
     -d "$SITE_DIR$_baseurl" -c "$_config"

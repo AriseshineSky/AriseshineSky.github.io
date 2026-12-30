@@ -93,6 +93,19 @@ sources:
     status: ref
     note: 把四层做成可安装的 skill；/correct 就是“把纠正移动到环境里”的命令形态。
 
+  - id: poteto-ai-insider-part2
+    track: poteto
+    kind: talk
+    title: "SpaceX AI engineer Lauren Tan part 2（B 站 56 分钟访谈原片）"
+    speaker: Lauren Tan
+    org: Ai insider
+    url: https://www.youtube.com/watch?v=vFYVF7IC8Zw
+    published: 2026-09-11
+    layer: [L1, L2, L3, L4]
+    status: done
+    post: /posts/agent-autonomy-audit/
+    note: 开场即 "the best use of AI is a pair-programming partner"；verification skill、pstack、evals、本地→云→外循环。同场 part 1 = I_oMJk6barY；B 站 BV1vb1fz4EDA 的中文字幕搬运即取自本片。
+
   - id: poteto-matt-pocock
     track: poteto
     kind: podcast

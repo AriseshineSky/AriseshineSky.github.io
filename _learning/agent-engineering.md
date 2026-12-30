@@ -25,6 +25,7 @@ group: tools
 | 素材 | 形式 · 日期 · 时长 | 我的结论 | 状态 |
 | --- | --- | --- | --- |
 | [All Code Is Slop (Except Mine)](https://www.youtube.com/watch?v=O_zcc6Xl12g) | AI Engineer · 2026-11-14 · 17:31 | 最该看的一场：四层环境的取舍顺序 + Dune 的四条禁令 | 已精读（第 1 篇） |
+| [SpaceX AI engineer Lauren Tan part 2](https://www.youtube.com/watch?v=vFYVF7IC8Zw) | Ai insider · 2026-09-11 · 55:06 | B 站 56 分钟搬运的原片：verification skill、pstack、evals、本地→云外循环 | 已精读（第 7 篇） |
 | [why your AI code is slop (and how to fix it)](https://www.youtube.com/watch?v=hlmqHG-KDtw) | 她本人重传 · 2026-11-17 · 17:31 | 同一场，字幕更干净；核对术语时用这条 | 备查 |
 | [The Rise Of AI Coworkers](https://www.youtube.com/watch?v=y1-9yeYLJUo) | Y Combinator · 2026-11-14 · 1:00:06 | 运行时与成本那一侧最全：cycles、独立 VM、权限继承、token 账 | 已精读（第 2 篇） |
 | [Forget About Memo](https://www.youtube.com/watch?v=lvhPq5chokM) | React Conf · 2024-07-25 · 33:21 | 编译器视角；`$` 缓存数组、依赖粒度、bail-out、eslint 插件 | 已精读（第 3 篇） |
