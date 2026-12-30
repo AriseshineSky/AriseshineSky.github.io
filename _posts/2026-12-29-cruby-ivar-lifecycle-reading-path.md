@@ -114,6 +114,17 @@ rb_obj_ivar_set_m(VALUE obj, VALUE iv, VALUE val)
 }
 ```
 
+读这个函数先看参数——三个 `VALUE` 各是什么、谁保证它们有效，再看函数体：
+
+| 参数 | 类型 | Ruby 层对应 | 函数里怎么用 |
+| --- | --- | --- | --- |
+| `obj` | `VALUE`，借用的 receiver 引用 | `obj.instance_variable_set` 里的 `obj`，任意对象 | ① 传给 `id_for_var`：名字非法时 `obj` 被放进 `NameError`（实测 `e.receiver.equal?(obj)` 为 `true`）；② 传给 `rb_ivar_set`：frozen/Ractor 检查，再按 `T_OBJECT`/`T_CLASS`/其它类型分派写入路径 |
+| `iv` | `VALUE`，Symbol / String / 能 `to_str` 的对象 | 变量名，`:@a` 或 `"@a"` | `rb_check_id` 查 ID 但不 intern（未 intern 的字符串得 0；非 Symbol/String 且不能 `to_str` 时在这里抛 `TypeError`，`symbol.c:1306-1313`）；`rb_is_instance_id` / `rb_is_instance_name` 校验 `@` 前缀（`object.c:2435-2452`）；`id == 0` 时函数体补一次 `rb_intern_str(iv)` |
+| `val` | `VALUE`，任意 Ruby 对象（含 `nil`/`false`） | 要写入的值，不复制、不检查类型 | 只被写进槽位；`rb_ivar_set` 原样返回它，函数返回值就是 `val` |
+| 返回值 | `VALUE` | 与 `val` 同一个对象 | `obj.instance_variable_set(:@a, x).equal?(x)` 为 `true` |
+
+`static` 且注册时 arity 写 2（`rb_define_method(rb_mKernel, "instance_variable_set", rb_obj_ivar_set_m, 2)`，`object.c:4609`）：参数个数由 VM 在进入前检查，所以函数体里没有 `argc`，也不判断参数是否存在；三个 `VALUE` 在调用期间都由调用者栈帧持有，不需要 `RB_GC_GUARD`。
+
 这条路径做三件事：
 
 1. `id_for_var` 展开为 `check_setter_id`：从 Symbol/String 里拿 ID，并检查它是不是合法的实例变量名（`object.c:2435-2452`）。名字不合法会抛 `NameError`；字符串尚未 intern 时 `rb_check_id` 返回 0，set 会补一次 `rb_intern_str`。
@@ -743,7 +754,7 @@ C: shape_id=15 slot_size=32 embedded=true ivars=2
 
 | 文件 | 引用位置 | 源码 |
 | --- | --- | --- |
-| `object.c` | L2435-L2452、L2440-L2452、L3090-L3098、L3124-L3129 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/object.c#L2435-L2452) |
+| `object.c` | L2435-L2452、L2440-L2452、L3090-L3098、L3124-L3129、L4609 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/object.c#L2435-L2452) |
 | `variable.c` | L1273-L1285、L1403-L1444、L1600-L1627、L1600-L1642、L1600-L1650、L1629-L1639、L1645-L1650、L1718-L1825、L1748-L1755、L1765-L1774、L1776-L1780、L1776-L1787、L1788-L1792、L1894-L1912、L1974-L1989、L1974-L2057、L2000-L2057、L2060-L2065、L2068-L2084、L2127-L2147、L2127-L2161、L2134-L2136、L2134-L2146、L2150-L2155、L2152、L2591-L2608、L4551-L4623、L4626-L4644 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/variable.c#L1273-L1285) |
 | `insns.def` | L207-L230、L222-L230 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/insns.def#L207-L230) |
 | `compile.c` | L2474-L2477、L2914-L2928、L2920-L2923、L2924-L2927、L11299-L11308、L11420-L11428 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/compile.c#L2474-L2477) |
@@ -751,6 +762,7 @@ C: shape_id=15 slot_size=32 embedded=true ivars=2
 | `shape.c` | L19-L21、L23-L310、L25-L31、L32、L325-L335、L358-L367、L438-L451、L438-L477、L515-L523、L526-L553、L526-L624、L556-L624、L627-L631、L627-L690、L668-L683、L729-L752、L755-L803、L772-L799、L786-L800、L828-L891、L828-L907、L837-L853、L883-L889、L894-L907、L926-L977、L926-L1048、L980-L1048、L1603-L1670、L1673-L1716 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/shape.c#L19-L21) |
 | `shape.h` | L23-L38、L67-L76、L86-L90、L86-L92、L91-L92、L99、L115-L123、L154-L164、L166-L172、L240-L258、L356-L364、L422-L431、L525-L531、L595-L665、L595-L693、L637-L665、L669-L693、L686、L711-L716 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/shape.h#L23-L38) |
 | `vm_sync.h` | L40-L54、L42-L54 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_sync.h#L40-L54) |
+| `symbol.c` | L1306-L1313 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/symbol.c#L1306-L1313) |
 | `vm_core.h` | L292-L295、L1462-L1468 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/vm_core.h#L292-L295) |
 | `iseq.c` | L3174-L3202 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/iseq.c#L3174-L3202) |
 | `include/ruby/internal/core/rbasic.h` | L58-L62、L67-L96、L94-L96 | [查看](https://github.com/ruby/ruby/blob/e83592ba14/include/ruby/internal/core/rbasic.h#L58-L62) |
