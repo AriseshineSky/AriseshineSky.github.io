@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+#
+# pg-lab — 管理 pg-notes 的临时 PostgreSQL 18 集群。
+#
+# 只监听 unix socket（listen_addresses=''），不碰系统集群，也不对外开放 TCP。
+#
+#   bin/pg-lab setup     initdb（若还没初始化）+ start + 建库 pg_lab
+#   bin/pg-lab start     pg_ctl start
+#   bin/pg-lab stop      pg_ctl stop
+#   bin/pg-lab status    pg_ctl status + pg_isready
+#   bin/pg-lab psql [args...]   用 psql 连到 pg_lab
+#   bin/pg-lab reset     删库重建 pg_lab（会丢掉所有实验数据）
+#   bin/pg-lab env       打印连接参数（shell eval 用）
+#   bin/pg-lab destroy   停掉并删除数据目录
+#
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DATA_DIR="${PG_LAB_DATA_DIR:-$HERE/.pgdata}"
+SOCKET_DIR="${PG_LAB_SOCKET_DIR:-/tmp/pg-lab-$(id -un)}"
+PORT="${PG_LAB_PORT:-55432}"
+DB="${PG_LAB_DB:-pg_lab}"
+LOG_FILE="$DATA_DIR/server.log"
+
+# 连接参数集中在这里；lib/lab.rb 与下面的函数读同一套默认值。
+psql_admin() { psql -h "$SOCKET_DIR" -p "$PORT" -U "$(id -un)" "$@"; }
+
+is_running() { pg_ctl -D "$DATA_DIR" status >/dev/null 2>&1; }
+
+init() {
+  if [ -f "$DATA_DIR/PG_VERSION" ]; then
+    echo "data dir already initialized: $DATA_DIR"
+    return 0
+  fi
+  mkdir -p "$SOCKET_DIR"
+  chmod 700 "$SOCKET_DIR"
+  # 数据目录权限必须是 0700，initdb 会检查。
+  mkdir -p "$DATA_DIR"
+  chmod 700 "$DATA_DIR"
+  initdb -D "$DATA_DIR" -U "$(id -un)" -E UTF8 --locale=C.UTF-8 \
+    --auth-local=trust --auth-host=reject >/dev/null
+  echo "initialized $DATA_DIR (PostgreSQL $(postgres --version | awk '{print $3}'))"
+}
+
+start() {
+  if is_running; then
+    echo "already running (socket $SOCKET_DIR, port $PORT)"
+    return 0
+  fi
+  mkdir -p "$SOCKET_DIR"
+  chmod 700 "$SOCKET_DIR"
+  pg_ctl -D "$DATA_DIR" -l "$LOG_FILE" -w \
+    -o "-p $PORT -k $SOCKET_DIR -c listen_addresses='' -c unix_socket_permissions=0700" \
+    start >/dev/null
+  echo "started (socket $SOCKET_DIR, port $PORT, log $LOG_FILE)"
+}
+
+stop() {
+  if ! is_running; then
+    echo "not running"
+    return 0
+  fi
+  pg_ctl -D "$DATA_DIR" -m fast -w stop >/dev/null
+  echo "stopped"
+}
+
+ensure_db() {
+  if ! psql_admin -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='$DB'" | grep -q 1; then
+    createdb -h "$SOCKET_DIR" -p "$PORT" -U "$(id -un)" "$DB"
+    echo "created database $DB"
+  fi
+}
+
+setup() { init; start; ensure_db; }
+
+case "${1:-}" in
+  setup) shift; setup "$@" ;;
+  init) shift; init "$@" ;;
+  start) shift; start "$@" ;;
+  stop) shift; stop "$@" ;;
+  status)
+    pg_ctl -D "$DATA_DIR" status || true
+    pg_isready -h "$SOCKET_DIR" -p "$PORT" || true
+    ;;
+  psql) shift; psql -h "$SOCKET_DIR" -p "$PORT" -U "$(id -un)" -d "$DB" "$@" ;;
+  reset)
+    setup
+    dropdb -h "$SOCKET_DIR" -p "$PORT" -U "$(id -un)" --if-exists "$DB"
+    createdb -h "$SOCKET_DIR" -p "$PORT" -U "$(id -un)" "$DB"
+    echo "reset database $DB"
+    ;;
+  env)
+    echo "export PGHOST='$SOCKET_DIR'"
+    echo "export PGPORT='$PORT'"
+    echo "export PGDATABASE='$DB'"
+    echo "export PGUSER='$(id -un)'"
+    ;;
+  destroy)
+    stop
+    rm -rf "$DATA_DIR"
+    echo "removed $DATA_DIR"
+    ;;
+  *)
+    sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    exit 1
+    ;;
+esac

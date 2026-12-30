@@ -55,3 +55,6 @@ talks
 # Python 工具脚本（tools/*.py）
 __pycache__/
 *.pyc
+
+# pg-notes 的临时 PostgreSQL 集群数据目录
+/pg-notes/.pgdata/

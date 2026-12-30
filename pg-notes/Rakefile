@@ -1,0 +1,80 @@
+# frozen_string_literal: true
+
+# pg-notes 实验入口。用裸 rake/ruby 跑（不要 bundle exec，pg 不在站点 Gemfile 里）。
+#
+#   cd pg-notes
+#   rake lab:setup        # initdb + 启动 + 建库
+#   rake lab:all          # 全部 check.rb
+#   rake 'lab:chapter[01]' # 只跑 01-* 的章节
+#   rake lab:status
+#   rake lab:psql
+
+require "rake"
+
+ROOT = __dir__
+CHECKS = Dir[File.join(ROOT, "[0-9][0-9]-*", "check.rb")].sort
+
+def sh!(cmd)
+  puts "-> #{cmd}" if ENV["VERBOSE"]
+  system(cmd) || abort("command failed: #{cmd}")
+end
+
+def run_check(path, verbose: false)
+  rel = path.delete_prefix("#{ROOT}/")
+  puts "== #{rel}"
+  env = verbose ? {} : { "PG_LAB_VERBOSE" => "1" }
+  ok = system(env, RbConfig.ruby, "-I", File.join(ROOT, "lib"), path, chdir: ROOT)
+  abort("FAIL #{rel}") unless ok
+  true
+end
+
+namespace :lab do
+  desc "初始化并启动临时集群、建库 pg_lab"
+  task :setup do
+    sh! "#{ROOT}/bin/pg-lab setup"
+  end
+
+  desc "停止临时集群"
+  task :stop do
+    sh! "#{ROOT}/bin/pg-lab stop"
+  end
+
+  desc "查看临时集群状态"
+  task :status do
+    sh! "#{ROOT}/bin/pg-lab status"
+  end
+
+  desc "用 psql 连到 pg_lab"
+  task :psql do
+    sh! "#{ROOT}/bin/pg-lab psql"
+  end
+
+  desc "清空并重建库 pg_lab"
+  task :reset do
+    sh! "#{ROOT}/bin/pg-lab reset"
+  end
+
+  desc "跑全部实验（先确保集群在运行）"
+  task :all do
+    sh! "#{ROOT}/bin/pg-lab setup"
+    abort "no checks found under #{ROOT}" if CHECKS.empty?
+    CHECKS.each { |path| run_check(path) }
+    puts "lab: #{CHECKS.size} chapter(s) passed"
+  end
+
+  desc "只跑某个前缀的章节，如 rake 'lab:chapter[01]'"
+  task :chapter, [:prefix] do |_t, args|
+    prefix = args[:prefix].to_s
+    picked = CHECKS.select { |p| File.basename(File.dirname(p)).start_with?(prefix) }
+    abort "no check matches prefix #{prefix.inspect}" if picked.empty?
+    sh! "#{ROOT}/bin/pg-lab setup"
+    picked.each { |path| run_check(path) }
+  end
+
+  desc "停掉并删除临时集群数据目录"
+  task :destroy do
+    sh! "#{ROOT}/bin/pg-lab destroy"
+  end
+end
+
+task default: "lab:all"

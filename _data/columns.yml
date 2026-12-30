@@ -93,6 +93,21 @@
     - { slug: locking, title: 锁与一致性 }
     - { slug: cluster, title: 集群与高可用 }
 
+# 2.57：PostgreSQL 实验室——用 Ruby 把 PG 的特性逐个实现成软件工程机制
+- slug: postgres
+  title: PostgreSQL 实验室
+  icon: fas fa-database
+  order: 2.57
+  blurb: 用 Ruby 驱动，把 PostgreSQL 18 的特性逐个用一遍：约束做规格、范围类型做存证、隔离级别与显式锁、advisory lock、队列与 outbox、限流、索引与 EXPLAIN、全文检索、分区、RLS 多租户、触发器、迁移与零停机 DDL、备份恢复与复制。每章一个可重复运行的实验加一篇实测博文。
+  topics:
+    - { slug: modeling, title: 数据建模与约束 }
+    - { slug: concurrency, title: 事务、锁与并发 }
+    - { slug: middleware, title: 用 PG 造中间件 }
+    - { slug: query, title: 查询与性能 }
+    - { slug: in-database, title: 逻辑下沉到数据库 }
+    - { slug: lifecycle, title: 演进、备份与运维 }
+    - { slug: capstone, title: 综合实战 }
+
 # 2.7：suckless core 的三个"外部件"（mksh / musl / one true awk），紧跟 Sidekiq
 - slug: suckless
   title: suckless 与小工具
