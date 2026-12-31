@@ -96,7 +96,7 @@ sources:
   - id: poteto-ai-insider-part2
     track: poteto
     kind: talk
-    title: "SpaceX AI engineer Lauren Tan part 2（B 站 56 分钟访谈原片）"
+    title: "SpaceX AI engineer Lauren Tan part 2"
     speaker: Lauren Tan
     org: Ai insider
     url: https://www.youtube.com/watch?v=vFYVF7IC8Zw
@@ -104,7 +104,7 @@ sources:
     layer: [L1, L2, L3, L4]
     status: done
     post: /posts/agent-autonomy-audit/
-    note: 开场即 "the best use of AI is a pair-programming partner"；verification skill、pstack、evals、本地→云→外循环。同场 part 1 = I_oMJk6barY；B 站 BV1vb1fz4EDA 的中文字幕搬运即取自本片。
+    note: 开场即 "the best use of AI is a pair-programming partner"；verification skill、pstack、evals、本地→云→外循环、Dune 硬约束。分析只按原视频英文字幕（yt-dlp 抓取，541 条 cue）。
 
   - id: poteto-matt-pocock
     track: poteto

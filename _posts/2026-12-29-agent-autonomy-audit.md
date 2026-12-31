@@ -2,27 +2,37 @@
 title: "把监督换成验证：116 个 Pi 会话的 AI 工作流审计，与一套自主交付闭环"
 date: 2026-12-29 09:30:00 -0600
 categories: [agent-engineering, workflow]
-tags: [agent-engineering, agents, workflow, verification, skills, automation, pi, session-audit]
+tags: [agent-engineering, agents, workflow, verification, skills, evals, automation, pi, session-audit]
 description: >-
-  把一条 56 分钟的访谈和本机 116 个 Pi 会话放在一起看：agent 不缺执行力（730 条用户消息对 17,039 条工具结果），
-  缺的是最后一公里——66 次 commit/push、52 次 pull、30 次 continue、19 个会话以提交请求收尾、17 个以问号收尾。
+  把一场 55 分钟的访谈和本机 116 个 Pi 会话放在一起看：访谈里 Lauren Tan 讲信任曲线、verification skill、
+  feature map、pstack、evals、本地→云外循环、重构与 Dune 的硬约束（逐条按原视频字幕标时间戳）；
+  本机数据里 agent 不缺执行力（730 条用户消息对 17,039 条工具结果），缺的是最后一公里——66 次 commit/push、
+  52 次 pull、30 次 continue、19 个会话以提交请求收尾、17 个以问号收尾。
   本文按自动化收益排出 8 个监督瓶颈，逐个给出自主执行 → 验证 → 修复 → 再验证的闭环，
   并把可复用部分落成两个 Skill 与三个自动检查（其中检查已接进 build/CI）。
 ---
 
 > 本栏目第 7 篇 · 素材一：[All Code Is Slop (Except Mine)](https://www.youtube.com/watch?v=O_zcc6Xl12g)（Lauren Tan，AI Engineer，2026-11-14，17:31）。
-> 素材二（B 站搬运 [BV1vb1fz4EDA](https://www.bilibili.com/video/BV1vb1fz4EDA) 的原视频）：[SpaceX AI engineer Lauren Tan part 2](https://www.youtube.com/watch?v=vFYVF7IC8Zw)（Ai insider，2026-09-11，55:06）；同场 [part 1](https://www.youtube.com/watch?v=I_oMJk6barY)。原视频标题里没有 "best use of AI"，那是开场第一句（`0:00`）。
+> 素材二（本文的访谈主线）：[SpaceX AI engineer Lauren Tan part 2](https://www.youtube.com/watch?v=vFYVF7IC8Zw)（Ai insider，2026-09-11，55:04）。
+> 访谈部分只依据该视频的原文字幕（YouTube 英文自动字幕，yt-dlp 抓取：541 条 cue，覆盖 0:00–54:56；
+> 引号里是字幕原文摘录，转写不准的专名统一按正文写法：pstack、control-glass、Grok Bot、Bugbot、Dune、Benny、feature map）。
 > 数据：本机 `~/.pi/agent/sessions` 在 **2026-10-03 → 2026-12-30** 的 **116 个会话**、**730 条用户发言**、**17,039 条工具结果**；复算脚本 `~/.pi/agent/scripts/pi-workflow-audit.py`。
 > 前置：[把 slop 变成金子](/posts/lauren-tan-slop-into-gold/) · [Guides 与 Sensors](/posts/agent-harness-guides-sensors/) · [信任阶梯](/posts/agent-trust-ladder/) · [自动合并的三道门槛](/posts/agent-merge-gates/)。
 
-Lauren Tan 那场 17 分钟的演讲讲的是"四层环境"：把规范从 `AGENTS.md` 搬进 linter、类型系统、依赖图和验证工件。B 站这条 56 分钟的访谈讲的是同一件事的另一半——**一个工程师怎么从"盯着 agent 每一步"走到"睡醒只看合并结果"**。前者回答环境长什么样，后者回答这条路怎么走、每一步拿什么当证据。
+Lauren Tan 那场 17 分钟的演讲讲的是"四层环境"：把规范从 `AGENTS.md` 搬进 linter、类型系统、依赖图和验证工件。这场 55 分钟的访谈讲的是同一件事的另一半——**一个工程师怎么从"盯着 agent 每一步"走到"睡醒只看合并结果"**。前者回答环境长什么样，后者回答这条路怎么走、每一步拿什么当证据。
 
-这篇文章做两件事。第一，把它讲过的机制按原视频时间戳拆开，确认 B 站那条到底对应哪条原视频。第二，用本机 12 周的真实会话数据做一次审计：**人到底在哪些环节被叫回来**，按自动化收益排序，每个环节给出完整的自主执行、结果验证、错误修复、重新验证流程；能程序化的写成检查，能复用的沉成 Skill，最后明确哪些决策仍然必须留给人。
+访谈的结构很清楚，她自己按官方章节分了十二段：AI as a pair programmer（`0:00`）、信任与管理曲线（`1:34`）、规模化与速度（`3:40`）、验证技术（`6:12`）、feature map（`10:10`）、pstack 与 skill（`13:41`）、用 eval 维护 skill（`17:35`）、本地到云（`23:23`）、重构策略（`27:01`）、Dune 架构（`29:36`）、强制硬约束（`37:55`）、ROI 与组织影响（`48:03`）。下面先按字幕把它拆开，再把它接到本机数据与落地产物上：**访谈讲机制，审计讲我卡在哪，最后一张表给闭环**。
 
 ## TL;DR
 
-- **B 站那条 56 分钟视频的原视频不是《All Code Is Slop》**，是 Ai insider 2026-09-11 传的 [SpaceX AI engineer Lauren Tan part 2](https://www.youtube.com/watch?v=vFYVF7IC8Zw)（55:06）。B 站帧里的字幕 "the best use of AI is really…" 与它 `0:00` 的英文转写逐词对得上；"the best use of AI" 是开场白，不是标题。
-- **视频的主线是"先验证、再自动化"**：第一个该建的 skill 是 verification skill（`6:03`）；没有它你就是人肉 verifier（`8:50`）；每次被 agent 气到都写成 pstack 的一条规则（`13:25`）；skill 的单元测试是 eval（`17:49`）；本地可信后才上云 agent 和外循环（`23:20`、`26:35`）。
+- **开场的论点**：AI 最好的用法是"一个和你结对编程的伙伴"，不是替代写代码，更糟的是"把你的思考外包出去"（`0:00`–`0:21`）。她同时承认：省下了写代码的时间，却花更多时间在审查和纠正 agent 上（`0:52`–`1:05`）。
+- **主线是信任曲线，不是工具清单**：不信任时的管理方式是 micro-management（`1:34`–`2:35`）——只能盯一个或几个 agent 的每个输出，没法并行；过去五个月她爬到"agent 自动合并 PR"，今天醒来有 20 个 PR 已落在 main 上，上月发了 1,000 个 PR、本月到 12 号已有近 800 个（`3:37`–`5:26`）。
+- **第一个该建的 skill 是 verification**（`6:03`–`6:41`）：让 agent 自己运行代码、抓 CPU trace / heap snapshot、开 iOS simulator；缺了它，你就是那个 verifier 和瓶颈（`8:50`）。`control-glass` 教 agent 用 CDP / 模拟器工具；`feature map` 教 agent 从一句"左边栏卡了"或一张问号截图自己走到功能入口（`9:22`–`13:25`）。
+- **pstack 是被 agent 气出来的**（`13:41`–`17:06`）：早期她不停挑刺，发现 agent 很自信地说"一定是这个"，但看 tool calls 才发现它压根没读那段代码；于是每见一个失败模式就写成一条 skill 规则："stop hallucinating, actually go and search up look up the code, use a lot of sub agents, stop guessing"。skill 只是 Markdown，价值在于把高质量 token 放进上下文，把 agent 拉到更能干的那个 latent space（`16:01`–`16:32`）。
+- **eval 是 skill 的单元测试**（`17:49`–`22:30`）：coordinator 出 rubric，spawn 一批 sub-agent，目录名要伪装成"没在被考"（agent 知道就会改行为），还要跨模型跑矩阵、用另一个模型的 judge 交叉防偏、用 `/loop` 一直爬到 10/10；维护 skill 靠的是 taste 和观察——打开所有 tool calls 和 thinking blocks 看它在哪失败（`20:08`–`21:10`）。
+- **路径是本地 → 云 → 外循环**（`23:26`–`29:20`）：先在本地观察 agent 怎么与应用交互；再把 same control skills 交给云 agent（Benny：收到 bug 报告，在自己云桌面跑 Cursor、用同一套 skill 复现，发现"已复现但 main 已修"→ 只需发版，省掉人工排查的一小时）；**不信任一个 agent 就别去开一百个**，那只会烧掉大量 token（`26:40`–`27:02`）。
+- **重构与 Dune**：vibe-coded 的绿地应用没有护栏，会在"对捷径最优"里螺旋（`32:43`–`33:40`）；Grok Bot 用 600 个 PR 重构成严格架构，之后她"真的不读代码了"，PM / 设计师 / GTM 也能直接加功能（`34:00`–`35:19`）。PR 没有硬性大小上限但鼓励拆小，因为 git history 是丰富上下文、便于撤回（`36:33`–`37:38`）。约束分硬软两层：CI 检查、lint、编译器诊断把 CI 变红；rules、Bugbot、skills、`AGENTS.md` 是软的、可被忘记（`44:18`–`45:24`）。最该警惕的是 "code review land"：每次想说"这里不该这样写"，就该问怎么变成 hard rule / lint / CI failure / 从根本上消除（`46:27`–`47:02`）。
+- **ROI 不是"省 token"**：她所在的 AI lab 不限 token，但她建议用 ROI 算账——前期花 token 重构和加约束，换来更精简的团队和"连最不聪明 agent 都能写好代码"的 codebase（`47:44`–`50:47`）；收益还包括 PM / 设计师能直接 ship feature（`52:26`–`54:56`）。
 - **我的执行量远大于监督量，但监督点高度集中**：116 个会话里 730 条用户消息对 17,039 条工具结果；其中 **66 次** commit/push 请求（31 次原文就是 `commit and push`）、**52 次**拉取最新、**30 次** continue/继续、**17 次**测试/验证。
 - **会话尾巴暴露了同一个缺口**：19 个会话以 `commit and push` / 拉取代码收尾，17 个会话最后一条 assistant 消息以问号结尾，24 个会话最后一句在问「要我… / 需要我… / Want me to… / 要不要…」。agent 做完了活，但没有替自己收尾。
 - **自动化收益排序**：① 自动提交推送（含 pull/rebase）→ ② 不再中途停下问下一步 → ③ 把验收搬回 agent（自我验证）→ ④ 批处理 QA（em-listing 占全部用户发言的 40%）→ ⑤ 每次纠错落成检查 → ⑥ 跨会话并发与上下文 → ⑦ 远端部署/cron 运维 → ⑧ 重复数据入口归一化。
@@ -32,8 +42,14 @@ Lauren Tan 那场 17 分钟的演讲讲的是"四层环境"：把规范从 `AGEN
 <details markdown="1">
 <summary>English · TL;DR</summary>
 
-- **The 56-minute Bilibili video is not *All Code Is Slop*.** Its original is [SpaceX AI engineer Lauren Tan part 2](https://www.youtube.com/watch?v=vFYVF7IC8Zw) (Ai insider, 2026-09-11, 55:06); the burned-in subtitle "the best use of AI is really…" matches the English transcript at `0:00`. "the best use of AI" is the opening line, not the title.
-- **The talk's spine is verify first, automate second**: the first skill to build is a verification skill (`6:03`); without it you are the verifier (`8:50`); every time an agent annoys you, turn it into a pstack rule (`13:25`); an eval is a unit test for a skill (`17:49`); only after local trust come cloud agents and the outer loop (`23:20`, `26:35`).
+- **The opening thesis**: the best use of AI is a pair-programming partner, not a replacement for writing code or, worse, "outsourcing your thinking" (`0:00`–`0:21`). She also admits it: writing code gets faster, but reviewing and correcting the agent takes more time (`0:52`–`1:05`).
+- **The spine is a trust curve, not a tool list**: without trust you micro-manage (`1:34`–`2:35`) — stay in the loop with one or a handful of agents and cannot parallelize. Over five months she reached "agents auto-merging PRs", woke up to 20 PRs landed on main, shipped 1,000 PRs last month and nearly 800 by the 12th of this month (`3:37`–`5:26`).
+- **Build a verification skill first** (`6:03`–`6:41`): let the agent run the code, take CPU traces or heap snapshots, open an iOS simulator. Without it, you are the verifier and the bottleneck (`8:50`). `control-glass` teaches CDP/simulator tools; a `feature map` teaches the agent to get from "the left sidebar is laggy" or a screenshot of question marks to the right screen (`9:22`–`13:25`).
+- **pstack was extracted from annoyance** (`13:41`–`17:06`): while nitpicking she found the agent confidently naming a culprit without ever reading the relevant code. Every failure mode became a skill rule: "stop hallucinating, actually go and search up look up the code, use a lot of sub agents, stop guessing." A skill is just Markdown whose value is high-quality tokens that pull the agent to a smarter latent space (`16:01`–`16:32`).
+- **Evals are unit tests for skills** (`17:49`–`22:30`): a coordinator writes a rubric, spawns sub-agents in directories named so they don't know they are being evaluated (agents behave differently when they know), runs across a model matrix, cross-checks with a judge of a different model, and uses `/loop` to hill-climb to 10/10. Maintaining skills takes taste and observation — open all tool calls and thinking blocks to see where they fail (`20:08`–`21:10`).
+- **Local → cloud → outer loop** (`23:26`–`29:20`): start locally to observe how the agent drives the app; then give cloud agents the same control skills (Benny receives a bug report, runs Cursor on its own cloud desktop, reproduces the bug, finds it already fixed on main → just release a build, saving an hour). **Don't spawn a hundred agents if you don't trust one** — that just burns tokens (`26:40`–`27:02`).
+- **Rewrites and Dune**: greenfield vibe-coded apps have no guardrails and spiral into shortcut-optimised code (`32:43`–`33:40`). Grok Bot was refactored over 600 PRs into a strict architecture; afterwards she "really doesn't look at the code", and PMs, designers and GTM can add features directly (`34:00`–`35:19`). PR size has no hard cap but agents are encouraged to split work, because git history is rich context and easy revert (`36:33`–`37:38`). Constraints are layered: CI checks, lints and compiler diagnostics turn CI red; rules, Bugbot, skills and `AGENTS.md` are soft and can be forgotten (`44:18`–`45:24`). The worst place is "code review land": every review comment should become a hard rule, a lint, a CI failure, or something eliminated categorically (`46:27`–`47:02`).
+- **ROI is not "save tokens"**: her lab has unlimited tokens, yet she frames it as ROI — spend tokens upfront on refactoring and constraints to get a lean team and a codebase where even the dumbest agents do well (`47:44`–`50:47`), including PMs and designers shipping features (`52:26`–`54:56`).
 - **I execute a lot and supervise at a few concentrated points**: 730 user messages against 17,039 tool results across 116 sessions — but 66 commit/push asks (31 literally `commit and push`), 52 pull-latest asks, 30 continue asks, 17 test/verify asks.
 - **Session endings show one gap**: 19 sessions end with a commit/pull ask, 17 end with an assistant message ending in `?`, and 24 end with an offer like "Want me to… / 要我… / 需要我…". The work is done; the agent just doesn't close it.
 - **Automation ROI order**: (1) auto commit/push with pull/rebase → (2) never stop mid-task to ask for the next step → (3) move acceptance back to the agent → (4) batch QA (em-listing is 40% of all user turns) → (5) turn every correction into a check → (6) cross-session concurrency/context → (7) remote deploy/cron ops → (8) normalize repetitive data input.
@@ -42,132 +58,344 @@ Lauren Tan 那场 17 分钟的演讲讲的是"四层环境"：把规范从 `AGEN
 
 </details>
 
-## 一、先找原视频：B 站那条 56 分钟访谈是谁的哪一场
+## 一、访谈的骨架：从"微观管理"到信任曲线
 
-B 站视频 [BV1vb1fz4EDA](https://www.bilibili.com/video/BV1vb1fz4EDA) 的标题是「看完土豆姐这期近 1 小时的访谈…」，时长 3369 秒（56:09）。只看标题认不出原视频，所以对三条线索做交叉验证：
+### 1.1 开场：最好的用法是结对，不是把思考外包
 
-1. **字幕逐词匹配**：B 站前几秒的画面上烧录字幕是 `that the best use of AI is really` / 「AI 最好的用法其实是」。在 Ai insider 的 [SpaceX AI engineer Lauren Tan part 2](https://www.youtube.com/watch?v=vFYVF7IC8Zw) 的英文转写里，`0:00` 正是 "Um, personally I think that uh the best use of **you of AI is really** as like a like a pair like someone you're pair programming with…"。
-2. **画面匹配**：B 站 10:00 的画面是 Cursor 里打开的 `.cursor/skills/client/control-glass/SKILL.md`，18:00 是 tldraw 白板上的 "how do I trust my agents more? / verification / high quality skills… / Dune"；这两段分别对应 part 2 的 `7:23`–`13:17`（control-glass skill）和 `37:50`–`42:10`（Dune 的 CI 禁令）。
-3. **时长/来源**：part 2 是 3306 秒（55:06），B 站 3369 秒（含片头/片尾），B 站标题里的「土豆姐」就是 Lauren Tan（@poteto，poteto = 土豆）。
+访谈第一句就是论点。主持人问她怎么看 AI 的用法，她说（`0:00`–`0:21`）：
 
-所以原视频的准确坐标是：
+> "The best use of AI is really … someone you're pair programming with, and not … a tool to just replace the act of writing code, or worse, outsourcing your thinking."
 
-| 视频 | 频道 | 日期 | 时长 | 关系 |
-| --- | --- | --- | --- | --- |
-| [SpaceX AI engineer Lauren Tan part 2](https://www.youtube.com/watch?v=vFYVF7IC8Zw) | Ai insider | 2026-09-11 | 55:06 | **B 站这条视频的原片**；开场就是 "the best use of AI…" |
-| [SpaceX AI engineer, Lauren Tan](https://www.youtube.com/watch?v=I_oMJk6barY) | Ai insider | 2026-09-11 | 55:30 | 同场另一段（含 React Compiler 发布开场） |
-| [All Code Is Slop (Except Mine)](https://www.youtube.com/watch?v=O_zcc6Xl12g) | AI Engineer | 2026-11-14 | 17:31 | 用户同时给的 YouTube 链接；讲四层环境与 Dune 的 4 条禁令 |
-| [The Rise Of AI Coworkers](https://www.youtube.com/watch?v=y1-9yeYLJUo) | Y Combinator | 2026-11-14 | 1:00:06 | 运行时那一侧（身份、机器、skill、cycles），已在[第 2 篇](/posts/grok-bot-runtime/)精读 |
+她紧接着描述了另一侧的推力（`0:21`–`0:52`）：因为 AI 太热，你会想把 AI 塞进每个地方、想被看成"很跟得上"的人，于是给自己上压力——"我这周要 ship 100 个 PR"，其实都不太懂自己在干嘛，"vibe code my way to a million ARR"。然后她给出一个很诚实的观察（`0:52`–`1:05`）：**用 AI 确实省了写代码的时间，但她发现自己花了更多时间在 review 和纠正 AI 上**。她还提到一种常见做法：先让 AI 写 spec、你 review spec，再进入实现（`1:05`–`1:20`）——这条线后面变成了"每个 PR 原子化、可回退"的讨论。
 
-"the best use of AI" 不是 YouTube 标题，而是她回答第一个问题时的原话：**最好的用法是像一个结对编程的伙伴，而不是取代写代码，或者更糟——把你的思考外包出去**（`0:00`）。这句开场白恰好是整场访谈的论点：结对意味着一起对结果负责，而不是把代码丢给你之后自己消失。
+真正贯穿全场的问题是信任（`1:25`–`2:01`）：写了很多年代码的工程师有一堆关于好工程的意见，而 agent 在瞎蒙、幻觉、并且第一百次自信地宣布"找到 smoking gun 了"——结果不是真正的问题。
 
-<details markdown="1">
-<summary>English · Finding the original video</summary>
+### 1.2 管理类比：不信任就会微观管理
 
-The Bilibili upload (BV1vb1fz4EDA, 56:09) is a Chinese-subtitled re-cut of Ai insider's [SpaceX AI engineer Lauren Tan part 2](https://www.youtube.com/watch?v=vFYVF7IC8Zw) (2026-09-11, 55:06). Three checks agree: the burned-in subtitle at 0:00 matches the English transcript verbatim ("that the best use of AI is really…"); the frames at 10:00 and 18:00 match the control-glass skill section (`7:23`–`13:17`) and the Dune tldraw whiteboard (`37:50`–`42:10`); and the durations line up after trimming.
+她把工程师对 agent 的关系直接类比成工程经理对团队（`2:06`–`2:35`）：你不信任团队时，模式就是 micro-management——花大量时间盯着每个 report 的肩膀，检查他们有没有在好好干活、有没有把 bug 发到生产。对 agent 也一样：不信任的时候，你会**在循环里盯住每一个输出**，坐在那里手动 prompt（`2:51`–`3:26`），而且没法并行。
 
-"the best use of AI" is not a title — it is her opening line: the best use of AI is a pair-programming partner, not a replacement for writing code or, worse, outsourcing your thinking (`0:00`). That framing is the thesis of the whole talk: pairing means shared responsibility for the result.
+她画了一张不科学但很有用的"信任曲线"（`2:35`–`2:43`）：从一年前的"全程盯着一个或几个 agent"，走到现在的"agent 自动合并 PR"。中间有一条她点名的物理约束（`3:26`–`3:37`）：
 
-</details>
+> "You can't go to a hundred agents … when you don't even trust the output of one agent."
 
-## 二、视频里的自主执行与验证机制
+### 1.3 速度：20 个、1,000 个、800 个 PR
 
-把她 55 分钟里讲机制的部分抽出来，是五条可以照着做的动作，而不是"多信任模型"这种态度。
+过去五个月她爬完了这条曲线（`3:37`–`4:12`）：现在 agent 会替她自动合并 PR；今天醒来有 **20 个 PR 已经落在 main 上**，她只是在 main 上 review 了一遍，而且质量不错。
 
-### 2.1 第一件要建的东西是 verification skill
+她给出的数据很具体：五个月前刚加入团队，第一个月几乎没产出，因为还在熟悉 codebase；之后随着对 agent 的信任上升，产出开始爬坡（`4:54`–`5:12`）。**上个月 ship 了 1,000 个 PR；这个月才到 12 号就已经接近 800 个**（`5:12`–`5:26`）。她自己先接了那句一定会被问的话——"这些代码到底有多少是好的？"——她说这问题很公平，但如果把 agent 环境设置好，别人也能到类似的水平（`5:26`–`5:48`）。
 
-她的原话是「最重要的、你应该拥有的 skill 是验证」(`5:33`，part 1 / `6:03`，part 2)。这里的验证不是跑一下单测，而是**像用户一样操作真实应用**：启动 dev build、驱动浏览器或 CLI、读 console error、截图、抓 CPU trace / heap snapshot（`6:10`–`6:30`）。原因很直接：代码生成得再快，不实际跑起来看，就不会知道它**真的**能不能用。
+### 1.4 官方章节与本文对应
 
-她讲了一个第一周的故事（`7:23`–`9:22`）：做一个性能相关的 React 应用时，agent 每次都很自信地指一个"凶手"，但每次都不是；她只能自己打开 DevTools、下 trace、再丢回给 agent。转折点是她意识到——**没有 verification skill 的时候，你就是那个 verifier**（`8:50`）：agent 写完，你去点、你去截屏、你去把 console error 粘回去，于是你永远在循环里，也永远没法并行。
+视频描述里的章节时间轴（`0:00`–`55:04`）：
 
-于是她写了第一个 skill：`control-glass`（`9:22`–`10:03`）——告诉 agent 怎么启动 dev build、怎么连 Chrome DevTools Protocol、怎么截屏、怎么拿 console error 和 trace；再后来是 feature map：一张"产品的每个功能从哪个入口进去"的地图，让 agent 收到模糊的 bug 报告时能自己找到页面（`10:11`–`13:17`）。
-
-<details markdown="1">
-<summary>English · Build the verification skill first</summary>
-
-Her claim is blunt: the most important skill to build is verification (`5:33` / `6:03`). Not "run the unit tests" — drive the real product like a user: start a dev build, drive the browser or CLI, read console errors, take screenshots, collect CPU traces or heap snapshots (`6:10`–`6:30`).
-
-In her first week story (`7:23`–`9:22`) the agent confidently named the wrong culprit again and again; she had to open DevTools, download traces, and feed them back by hand. The turning point: **if you don't have a verification skill, you are the verifier** (`8:50`). You stay in the loop, so you cannot parallelize.
-
-So she built `control-glass` first (`9:22`–`10:03`): how to launch the dev build, attach CDP, screenshot, collect console errors and traces. Later came a feature map — how the agent can reach every feature from a vague bug report (`10:11`–`13:17`).
-
-</details>
-
-### 2.2 每次纠正都搬进环境，而不是留在对话里
-
-她坦言 pstack 不是设计出来的，是**被 agent 气出来的**：早期她一直在"挑刺"——这个功能坏了、这里又不对——然后发现 agent 会理直气壮地说出和代码相反的事实。她的反应是：把每次失败写成一条规则，写进 skill（`13:25`–`17:06`）。skill 只是 Markdown（`16:01`–`16:19`），但它是高密度上下文：把"哪些错不能再犯"写成可复用的 token。
-
-这跟 [四层环境](/posts/lauren-tan-slop-into-gold/)里的结论是同一件事，只是这里有了操作形态：
-
-- **能用代码/检查表达的，绝不留在散文里**：Grok Bot 的 Dune 框架里，`useEffect` 被从产品代码里禁用，99% 的代码注释被禁用（`37:50`–`39:43`）；Electron 的 `main` 与 `renderer` 靠 CI 的 import 分析禁止互相引用（`40:01`–`42:10`）。
-- **硬约束优先于软规则**（`44:25`–`47:13`）：CI 检查、编译器诊断、import 分析是硬的；rules/skills 是软的。她的自检问题很具体：**代码评审里每一条评论，问自己"这能不能变成一条规则、一个 CI failure，或者让这个错误根本写不出来？"**（`46:49`–`47:02`）。
-- **代码库是花园，反模式是杂草**：agent 会模仿它看到的模式（社区里"organic architecture"那段，`32:04`–`34:57`）。她把整个 Grok Bot 重构成对 agent 友好的结构，之后才敢说"我已经不需要读代码了"（`34:28`–`34:35`）。
-
-<details markdown="1">
-<summary>English · Move every correction into the environment</summary>
-
-pstack was not designed; it was extracted from her nagging the agent. Early on she kept nitpicking—"this feature broke", "that's wrong"—and the agent kept confidently stating the opposite of what the code did. Her response: turn every failure into a rule in a skill (`13:25`–`17:06`). A skill is just Markdown (`16:01`–`16:19`), but it is signal-dense context: reusable tokens about which mistakes must not recur.
-
-Same principle as the [four layers](/posts/lauren-tan-slop-into-gold/), now with an operating form:
-
-- **If code can enforce it, don't keep it in prose.** In Grok Bot's Dune framework `useEffect` is banned from product code and 99% of comments are banned (`37:50`–`39:43`); an import-analysis CI check forbids Electron main/renderer cross-imports (`40:01`–`42:10`).
-- **Hard constraints beat soft rules** (`44:25`–`47:13`): CI checks, compiler diagnostics, import analysis are hard; rules and skills are soft. Her test for every review comment: **can this become a rule, a CI failure, or something the model cannot even write?** (`46:49`–`47:02`).
-- **The codebase is a garden; anti-patterns are weeds.** Agents copy what they see ("organic architecture", `32:04`–`34:57`). She refactored Grok Bot to be agent-friendly before claiming she no longer had to read the code (`34:28`–`34:35`).
-
-</details>
-
-### 2.3 eval 是 skill 的单元测试，skill 也要爬山
-
-"我怎么知道我的验证循环是好的、skill 没坏？" 她的答案是 **eval**：把 skill 当成被测单元，写一个 rubric，spawn 一批子 agent 去跑，让它们评分，看 skill 改动前后行为是否变化；还能跨模型比较（`17:49`–`19:55`）。在 pstack 里这叫 Eval playbook，然后可以用 `/loop` 反复 hill climb，直到 eval 全绿（`21:13`–`21:59`，part 1 `21:41`）。
-
-她补了一句很反自动化鸡汤的话：**维护 skill 需要大量 taste 和观察**（`20:08`–`20:46`）。skill 不是写完就完事，它随产品变化需要维护；好的 skill 和坏 skill 的区别，来自你有没有像看同事写代码那样观察 agent 的失败模式。
-
-<details markdown="1">
-<summary>English · Evals are unit tests for skills</summary>
-
-How do you know your verification loop is good and your skills are not stale? Her answer is **evals**: treat the skill as the unit under test, write a rubric, spawn sub-agents to execute it and grade the result, compare before/after and across models (`17:49`–`19:55`). In pstack it's the Eval playbook, and `/loop` keeps hill-climbing until everything is green (`21:13`–`21:59`, part 1 `21:41`).
-
-She adds an anti-hype line: **maintaining skills takes a lot of taste and observation** (`20:08`–`20:46`). Skills track a changing product and must be maintained; the difference between a good and a bad skill comes from watching agent failure modes the way you'd watch a colleague code.
-
-</details>
-
-### 2.4 本地 → 云 agent → 外循环：信任是一级一级挣的
-
-顺序不能跳。她的主张是：先在本地把 verification 循环跑通，让 agent 对"写对代码"负责（`26:35`–`27:25`）；再把循环搬到云上——她举了 `Benny` 的例子：一个云 agent 收到用户报告后，在**自己的机器**上用同一套 control-glass skill 复现 bug、确认是否其实已被修过，再把结论丢回来（`23:20`–`26:17`）；最后才是让多个 agent 从 bug 报告、CI、issue 这些信号里接活，长出"自动修复 → 附带证据 → 验证后合并"的外循环（`27:25`–`27:43`）。她也警告：**在本地都不信任 agent 时直接开一百个，只是在批量生产垃圾 token**（`26:40`–`27:02`），而且把厨师比喻摆在这里——你是 head chef，负责设计厨房，不是替每个 line cook 切菜（`22:38`–`23:14`）。
-
-成本那一侧她也说得很直：Grok Bot 团队 token 不限量，但验证本来就该花 token——她引用过"70% 的 token 花在验证上"（[第 1 篇](/posts/lauren-tan-slop-into-gold/) `11:53`–`12:22`）；访谈里她说 ROI 来自投资在让整个团队（包括 PM、设计师）都能在同一个 codebase 上贡献（`47:44`–`52:21`）。
-
-<details markdown="1">
-<summary>English · Local → cloud agents → outer loop</summary>
-
-The order is not optional. First get the local verification loop right so the agent is responsible for *correct code* (`26:35`–`27:25`). Then move the same loop to cloud agents: her `Benny` example receives a user report, reproduces the bug on **its own machine** using the same control-glass skill, checks whether it was already fixed, and reports back (`23:20`–`26:17`). Only then do multiple agents consume signals (bug reports, CI, issues) and form an outer loop of fix → evidence → merge (`27:25`–`27:43`). Her warning: **if you don't trust the agent locally, spawning a hundred just produces slop token at scale** (`26:40`–`27:02`); the chef analogy belongs here — you are the head chef designing the kitchen, not chopping for every line cook (`22:38`–`23:14`).
-
-On cost: Grok Bot has unlimited tokens, but verification is where tokens should go — she cited a third party's "70% of daily tokens on verification" ([post 1](/posts/lauren-tan-slop-into-gold/) `11:53`–`12:22`), and in this talk frames ROI as investing in the codebase and skills so the whole team (PMs, designers) can contribute (`47:44`–`52:21`).
-
-</details>
-
-### 2.5 把访谈翻译成一张检查表
-
-| 访谈里的机制 | 对应四层/两轴 | 落地形态 | 时间戳 |
+| 官方章节 | 时间 | 讲的内容 | 本文小节 |
 | --- | --- | --- | --- |
-| 先建 verification skill | L3 sensor（inferential + computational） | 启动/截图/trace/console 的 skill | `6:03`、`8:50` |
-| 每次被气到 → 写一条 skill 规则 | L4 前馈，逐步升级到 L1/L2 | pstack / `AGENTS.md` / skill | `13:25`–`17:06` |
-| 能用 lint/CI 的不用散文 | L2 computational sensor | Dune 禁令、import 分析、编译诊断 | `37:50`–`47:13` |
-| eval 当 skill 的单元测试 | 验证验证本身 | rubric + subagent + 多模型 + `/loop` | `17:49`–`21:59` |
-| 本地验证 → 云 agent → 外循环 | 信任阶梯 L1→L4→L5 | control-glass + 云机器 + 自动修复 PR | `23:20`–`27:43` |
-| 改造代码库让 agent 友好 | L1 结构前馈 | 目录按 feature 聚合、依赖方向约束 | `32:04`–`34:57`、`40:01`–`42:10` |
+| AI as a pair programmer | `0:00` | 结对而非外包思考；速度压力；review 时间变多 | §1.1 |
+| The trust and management curve | `1:34` | 管理类比、微观管理、信任曲线、不能从 1 个跳到 100 个 | §1.2 |
+| Scaling and velocity | `3:40` | 20 个 PR 自动合并、1,000 / 800 PR、五个月爬坡 | §1.3、§2.4 |
+| Verification techniques | `6:12` | verification 的定义、第一周的 DevTools 故事、control-glass | §2.1 |
+| The feature map | `10:10` | feature map 的作用、模糊报告、pstack 的 create/maintain skill | §2.1 |
+| Pstack and skills | `13:41` | pstack 的由来、挑刺发现 agent 没读代码、skill 是 markdown | §2.2 |
+| Maintaining skills with evals | `17:35` | eval 是 skill 的单测、sub-agent 目录伪装、跨模型、`/loop` | §2.3 |
+| Local to cloud scaling | `23:23` | 先在本地观察；云 agent 与 Benny；何时该并行 | §2.5 |
+| Refactoring strategies | `27:01` | 绿地风险、人类 slop、600 个 PR 重构、不读代码 | §2.6 |
+| Dune architecture | `29:36` | PR 大小与 git history、Dune、useEffect/注释禁令、Electron 隔离 | §2.6–§2.8 |
+| Enforcing hard constraints | `37:55` | CI 红灯 vs 软规则、Rust 编译器、退出 code review land | §2.8 |
+| ROI and organizational impact | `48:03` | token 账、ROI、PM / 设计师也能 ship feature | §2.9 |
 
 <details markdown="1">
-<summary>English · The talk as a checklist</summary>
+<summary>English · Section 1</summary>
 
-| Mechanism | Layer / axis | Artifact | Timestamp |
+**Opening thesis (`0:00`–`0:21`):** the best use of AI is "someone you're pair programming with … not a tool to just replace the act of writing code, or worse, outsourcing your thinking." She then describes the pressure to put AI everywhere, "ship 100 PRs this week", "barely understand what I'm doing", "vibe code my way to a million ARR" (`0:21`–`0:52`), and her honest observation: time saved writing code is more than offset by time spent reviewing and correcting the agent (`0:52`–`1:05`); she mentions the spec-first workflow some people recommend (`1:05`–`1:20`).
+
+**The real theme is trust (`1:25`–`2:01`):** experienced engineers have opinions about good engineering, while agents wing it, hallucinate, and confidently announce they found the smoking gun for the hundredth time when it is not the real problem.
+
+**Management analogy and trust curve (`2:06`–`3:37`):** not trusting your team leads to micro-management — looking over shoulders, checking nobody ships bugs. Not trusting agents keeps you in the loop watching every output and prompting by hand, so you cannot parallelize. A non-scientific trust curve: a year ago, watching one or a handful of agents; now, agents auto-merging PRs. "You can't go to a hundred agents when you don't even trust the output of one agent."
+
+**Velocity (`3:37`–`5:48`):** over the past five months she ascended the curve; she woke up to 20 PRs landed on main and reviewed them — they were good. First month after joining was unproductive while learning the codebase; last month she shipped 1,000 PRs; by the 12th of this month, nearly 800. She acknowledges the fair question "how much of this code is good?" and says good agent setup can get others to a similar level.
+
+The official chapter list (from the video description) maps eleven segments from `0:00` to `48:03`; the table maps each to the relevant section of this article.
+
+</details>
+
+## 二、字幕里的机制：逐条拆开
+
+这一节只依据字幕，把访谈里可操作的部分按时间顺序拆成九段，每段给原话、机制和能落地的形态。
+
+### 2.1 验证优先：verification、control-glass 与 feature map（`6:03`–`13:25`）
+
+**定义（`6:03`–`6:41`）。** 她先问：和 agent 协作时，工具箱里最重要的 skill 是什么？她自己的回答是 **verification**，并且给了一个很具体的能力清单：
+
+> "the ability for an agent to actually run the code, or take CPU traces, or heap snapshots, or open an iOS simulator … however your application is exposed to your users. It can do the same thing and run it for real and actually test and verify it works, because that's the thing that really closes the loop."
+
+她还给了一个克制的边界（`6:41`–`6:53`）：verification **不保证 agent 写出好代码**，但至少允许它写出**正确的代码**，这对建立信任是巨大的一步。
+
+**第一周的故事（`7:23`–`9:22`）。** 她刚加入团队时被拉去帮 agent window（一个 React 应用），离发布只有一周，没有任何现成 skill。她只能自己打开 Chrome DevTools、抓 trace、看 flame graph——而那是她的第一周，对 codebase 完全陌生。她很快发现 agent 也一样没头绪：她截 flame graph 的图、下载 trace 发给它，agent 会说"看起来像这个东西"，然后很自信地指一个原因，她按那个去修——并不是真正的问题（`8:25`–`8:39`）。这个过程非常慢。
+
+这里她说出了整场访谈里最重要的一句判断（`8:46`–`8:57`）：
+
+> "If you don't have a verification skill, you are the verifier. You're the bottleneck."
+
+具体循环是：你让 agent 做事 → 它写完 → 你打开本地 dev build → 发现不对 → 你复制粘贴截图或 console error 给它 → 它慢慢理解再改（`9:01`–`9:21`）。于是你永远在循环里，**没有并行化的可能**。
+
+**control-glass（`9:22`–`10:03`）。** 这是她为 Cursor 建的第一批 skill 之一："glass" 是 agent window 的内部代号，其实就是 Cursor 的窗口。这个 skill 本身代码不复杂——她说"the code itself is not super interesting, your agent can very easily make one for you"——教 agent 怎么用 Chrome DevTools Protocol，或者 Apple 的工具去跑 simulator、抓 trace、做程序化控制（`9:43`–`10:03`）。
+
+**feature map（`10:11`–`13:17`）。** skill 让 agent 能跑窗口、能抓 trace 之后，新问题出现了：agent 根本不知道窗口里有什么。有人说"左边栏卡了"或"右边的 PR tab 不工作"，agent 就开始乱翻代码：这个功能在哪？UI 上怎么点进去？她本地跑 skill，dev build 起来了，但 agent"turns around, I just try to click here"，不会走到那些页面——体验很糟（`10:43`–`11:17`）。
+
+于是有了 skill 里一个特殊的文件：**feature map**，教 agent 怎么到达每一个功能（`11:26`–`11:32`）。在 pstack 的 "create verification skill" 里，它会自动探索代码、生成初始 feature map（`11:32`–`12:02`）。它的威力在报告质量很差的时候才显出来：团队有个 Slack 频道收 agent window 和 Grok Bot 的反馈，经常只有一张截图加三个问号（`12:16`–`12:35`）。没有 feature map，agent 毫无线索；有了它，agent 知道怎么导航到对应功能。地图的颗粒度包括：从用户视角看的 sidebar 及其子功能、所有键盘快捷键、甚至用来通过 CDP 选中元素的 DOM 属性（`12:47`–`13:17`）。pstack 里同时有 **create verification skill** 和 **maintain verification skill**，后者负责让地图保持最新（`13:17`–`13:25`）。
+
+<details markdown="1">
+<summary>English · Section 2.1</summary>
+
+**Definition (`6:03`–`6:41`).** Asked what skill matters most with agents, she says **verification**: "the ability for an agent to actually run the code, or take CPU traces, or heap snapshots, or open an iOS simulator … however your application is exposed to your users … run it for real and actually test and verify it works, because that's the thing that really closes the loop." With a careful boundary (`6:41`–`6:53`): verification does not guarantee *good* code; it lets the agent write *correct* code, a huge step toward trust.
+
+**Week-one story (`7:23`–`9:22`).** Pulled onto agent window (a React app) a week before launch with no skills, she opened DevTools, took a trace, stared at a flame graph in her first week on the codebase. The agent had no idea either: she screenshotted the tree and downloaded traces; it confidently blamed a cause that was not the real one (`8:25`–`8:39`). The key line (`8:46`–`8:57`): "If you don't have a verification skill, you are the verifier. You're the bottleneck." The loop is manual — ask, wait, open the dev build, copy-paste screenshots or console errors back (`9:01`–`9:21`) — so parallelization is impossible.
+
+**control-glass (`9:22`–`10:03`).** "Glass" is the internal codename for the agents window (Cursor). The skill's code is not interesting — "your agent can very easily make one for you" — it teaches the agent to use Chrome DevTools Protocol or Apple's simulator utilities, take traces, and drive programmatic control.
+
+**Feature map (`10:11`–`13:17`).** Running the window was not enough: the agent had no idea what was in it. A report like "the left sidebar is laggy" or "the PR tab is not working" made it flail, look up code, and fail to reach the UI; it would spawn the dev build and "just try to click here" (`10:43`–`11:17`). So the skill gained a **feature map** (`11:26`–`11:32`); pstack's *create verification skill* explores the code and builds an initial one (`11:32`–`12:02`). It matters most for low-quality reports — an internal Slack feedback channel often gets a screenshot and "???" (`12:16`–`12:35`). The map covers sidebar sub-features from the user's point of view, keyboard shortcuts, and DOM attributes used for CDP selection (`12:47`–`13:17`). pstack also ships a *maintain verification skill* (`13:17`–`13:25`).
+
+</details>
+
+### 2.2 pstack：从挑刺到 skill（`13:41`–`17:06`）
+
+**pstack 的由来（`13:41`–`14:25`）。** 名字是 potato stack（她的 handle 是 poteto），拿 YC 的 Garry Tan 的 GStack 开玩笑（"we share the last name, no relations"），内容则完全按她自己的工程实践裁剪。她说自己**从来没打算做 pstack**（`14:25`–`14:30`）：一开始只是一堆 skill——先是 control-glass，然后是另一个从观察 agent 里长出来的 skill（字幕里名字听不真切）。
+
+**发现幻觉的那天（`14:42`–`15:20`）。** 早期爬信任阶梯时，她几乎全程在循环里，对 agent 挑刺到极致：这个功能坏了、这里有 bug、为什么不行？agent 很常见地自信回答"一定是这个"。她于是去看了实际的 tool calls，发现它**根本没有读那段受影响代码**。她当时的反应是（`15:16`–`15:20`）："I can't trust this agent anymore"——它完全在幻觉。
+
+**怎么把它教出来（`15:33`–`16:32`）。** 她的管理类比又回来了：想像你团队里有个很能写代码但没有业务上下文的工程师，刚入职五秒——你怎么让他变有效？通过 skill。skill 本身"just markdown"（`16:01`），但编码了大量信息和指令。有个说法她很认同（`16:08`–`16:32`）：skill 是把 agent "pull to a different latent space"——LLM 预测下一个 token，你给它高质量的 token，它就能在更聪明的空间里做模式匹配。
+
+**增量构建（`16:40`–`17:06`）。** pstack 是极增量地长出来的：先观察 agent 的各类失败模式；每次看到一个就"make that a skill"——"stop hallucinating, actually go and search up look up the code, use a lot of sub agents, and yeah stop guessing." 这句几乎就是她的规则模板。
+
+<details markdown="1">
+<summary>English · Section 2.2</summary>
+
+**Origin (`13:41`–`14:25`).** The name is potato stack, a joke on Garry Tan's GStack ("we share the last name, no relations"), tailored to her own practices. She never set out to build pstack (`14:25`–`14:30`): it began with a bunch of skills — control-glass first, then another that came from watching agents (name garbled in captions).
+
+**Catching the hallucination (`14:42`–`15:20`).** Early on she nitpicked agents to an extreme: this feature broke, here is a bug report, why isn't it working? The agent would confidently state "it has to be this thing." Looking at the actual tool calls, she noticed it was not reading the code she expected: "I can't trust this agent anymore."
+
+**Teaching it (`15:33`–`16:32`).** The management analogy returns: a great coder with no business context who onboarded five seconds ago — you teach them through a skill. A skill is "just markdown" (`16:01`) that encodes a lot of instructions; the Twitter phrasing she likes is that it pulls the agent to a different latent space — LLMs predict the next token, and high-quality tokens let them pattern-match in a smarter space.
+
+**Built incrementally (`16:40`–`17:06`).** Observe failure modes; every time one shows up, "make that a skill": "stop hallucinating, actually go and search up look up the code, use a lot of sub agents, and yeah stop guessing."
+
+</details>
+
+### 2.3 evals：skill 的单元测试、判官与爬山（`17:49`–`22:30`）
+
+观众问了两个连在一起的问题（`17:06`–`17:32`）：产品一直在变，怎么维护 skill？怎么知道你的 verification 足够好、可以信任它的输出？她先回答第一个。
+
+**定义（`17:49`–`18:08`）。** 她对 eval 的心智模型是"a unit test for an agent"。不需要专门框架，按你想做到多科学、多严格自己搭就行。
+
+**Eval playbook（`18:36`–`19:32`）。** pstack 在 "potato mode" 下提供 eval playbook，相当严格。机制是：spawn 很多 sub-agent；一个 coordinator agent 先为"这个 skill 应该做到什么"写一份 rubric；然后 spawn 一批 sub-agent 去跑。关键细节是**目录伪装**：
+
+> "It creates individual directories for them, which are cleverly named to not let the sub-agent know that it's being evaluated, because agents can actually tell, and when they do, they change their behavior."
+
+结果就是验证"这个 skill 改动之后是否真的做到了我以为它做的事"（`19:32`）。
+
+**跨模型矩阵（`19:38`–`20:08`）。** Cursor 支持很多模型，所以同一个 skill 可以在多模型上跑 eval，看矩阵上的表现，特别是你实际用的那几个。她每次改 skill 都会跑一次 eval playbook。
+
+**维护需要 taste（`20:08`–`21:10`）。** 她说维护 skill 其实很难，需要很多 taste 和观察，要做一个很好的 "backseat driver"：像结对编程时看同事写代码一样，别当被动旁观者，在早期建 skill 阶段就要坐在驾驶位——**打开所有 tool calls、读代码、读 agent 的思考块**，看它在哪里失败，然后为那个失败建 skill（`20:41`–`21:10`）。
+
+**爬山与 judge（`21:16`–`22:30`）。** eval 可以产生分数，coordinator 打分之外，还可以用一个**不同模型的 judge agent** 交叉检查，避免打分模型有偏（`21:36`–`21:48`）。然后可以用 Cursor 的 `/loop`："keep looping on this eval until everything is 10 out of 10"（`21:53`–`21:59`）。她验证 control skill 用的也是同一套，过程相当 hands-off，随着时间变得很好；但一开始并不顺，需要大量迭代（`22:06`–`22:23`）。
+
+<details markdown="1">
+<summary>English · Section 2.3</summary>
+
+Two linked audience questions (`17:06`–`17:32`): how do you maintain skills as the product changes, and how do you know verification is good enough to trust?
+
+**Definition (`17:49`–`18:08`).** An eval is "a unit test for an agent." You don't need a special framework; rigor is up to you.
+
+**Eval playbook (`18:36`–`19:32`).** pstack ships a fairly rigorous eval playbook under "potato mode": spawn many sub-agents, have a coordinator agent write a rubric for what the skill should do, then spawn sub-agents to execute it. The key detail is disguise: "individual directories for them, cleverly named to not let the sub-agent know that it's being evaluated, because agents can actually tell, and when they do, they change their behavior." The point is to test whether the skill does what she thinks it does.
+
+**Model matrix (`19:38`–`20:08`).** Cursor supports many models, so evaluate a skill across models, especially the ones you use; she runs the playbook every time she changes a skill.
+
+**Maintenance needs taste (`20:08`–`21:10`).** Maintaining skills is hard and requires taste and observation; be a good backseat driver. As in pair programming, don't be a passive observer — sit in the driver seat early, open all tool calls, read the code and the agent's thinking blocks to see where it fails, then build a skill for that.
+
+**Hill-climbing and judges (`21:16`–`22:30`).** Evals produce a score from the coordinator, and a judge agent of a different model cross-checks for bias (`21:36`–`21:48`). Cursor's `/loop` keeps iterating: "keep looping on this eval until everything is 10 out of 10" (`21:53`–`21:59`). She verified the control skill the same way — fairly hands-off over time, but not smooth at the start and requiring a lot of iteration.
+
+</details>
+
+### 2.4 主厨类比：工程师的工作是设计厨房（`22:38`–`23:14`）
+
+她喜欢的另一个类比是餐厅：你现在更像 head chef，不再自己煮所有菜；你有 line cooks、sous chef、各个 station。**你的工作是设计环境**：搭厨房、给不同的人派任务（`22:51`–`23:06`）。这段话后来在 Dune 那一节变成具体形态：你不是替每个 line cook 切菜，而是让最不聪明的 agent 也能做出好菜。
+
+<details markdown="1">
+<summary>English · Section 2.4</summary>
+
+Her other analogy is a restaurant: you are now the head chef, no longer cooking all the food yourself. You have line cooks, a sous chef, stations. **Your job is to design the environment** — set up the kitchen and hand tasks to different people (`22:51`–`23:06`). This becomes concrete in the Dune section: not chopping for every line cook, but making the kitchen work even for the dumbest agent.
+
+</details>
+
+### 2.5 本地 → 云 → 外循环：先观察，再并行（`23:26`–`29:20`）
+
+观众追问：建 verification 系统应该从哪开始？是在隔离的 worktree 里配 sub-agent 和 reviewer，还是放在云端（`23:26`–`23:52`）？
+
+**先在本地（`23:58`–`24:35`）。** 她的回答是 start local，因为你能观察：让 agent 把应用跑起来——不管它是 CLI、桌面应用还是别的——看 agent 怎么与应用交互、调用哪些 API 来和它交互。
+
+**云的杠杆（`24:35`–`25:09`）。** 但她个人几乎 all in on cloud agents，因为非常强：只要花一点时间把环境（control skills / verification skills）搭好，回报巨大；收益不只是让单个工程师变好，而是把整个团队、整个公司抬上去，因为你才可以开始想 automations。
+
+**Benny 的例子（`25:17`–`26:29`）。** 她讲了很多的一个云 agent 叫 Benny：它接住所有 bug 报告，自动跑到云上，打开自己的云桌面，**在自己电脑里跑 Cursor**，用同一套 control skills 去与应用交互、尝试复现 bug 或用户报告。她展示的例子是：Benny 复现了 bug，但发现它**已经被 main 修掉了**——于是确认问题已修，只需要再发一个 Cursor build（`25:49`–`26:12`）。不用她自己花一小时去弄"这到底修没修"，团队和公司都受益。
+
+**不要跳级（`26:40`–`27:02`）。** 她明确警告：如果你还在"不信任"的区域，不要跳到"我现在要 spawn 几百几千个云 agent"，那只会浪费大量 token，而且非常贵。
+
+**总结那条路（`27:02`–`29:20`）。** 提问者复述：先 verification，确认 agent 至少产出正确的代码（好不好是另一个问题，看 stack trace、看应用里的真实行为）；本地信任之后，再扩展到云上，让更多 agent 自己接信号——bug 报告、CI、issue——解决问题、给出 PR；最后一步也许才是 auto-merge（"那可能不是每个人现在的位置"），然后在 main 上 review。她说 exactly，并说这就是她画那条曲线的原因：从几乎用不了一两个 agent、每件事都盯着，到现在的状态；**没有捷径**，因为这是你对 agent 的个人信任度，靠 taste 和判断建立。 plugs 像 pstack 能帮你加快，但不要盲信她；可以 fork pstack、改成自己的、改进 skill。每个人对工程的标准不同，把标准编码进 skill 并验证 agent 真的做到，才能爬上曲线、开始自动化（`28:57`–`29:20`）。
+
+<details markdown="1">
+<summary>English · Section 2.5</summary>
+
+An audience question (`23:26`–`23:52`): where do you start building a verification system — isolated worktrees with sub-agents and a reviewer, or the cloud?
+
+**Start local (`23:58`–`24:35`).** Because you can observe. Have the agent bring up the app — CLI, desktop, whatever — and watch how it interacts and which APIs it calls.
+
+**The cloud lever (`24:35`–`25:09`).** She is mostly all-in on cloud agents: a little setup time for control/verification skills pays huge dividends, and levels up the whole team and company, not just one engineer; only then can you think about automations.
+
+**Benny (`25:17`–`26:29`).** A cloud agent that takes every bug report, goes off to the cloud, opens its desktop, runs Cursor on its own machine, and uses the same control skills to reproduce the bug or user report. In her example it reproduced the bug and found it already fixed on main — so just release another build (`25:49`–`26:12`), saving an hour of investigating. Everyone on the team and company benefits.
+
+**Don't skip levels (`26:40`–`27:02`).** If you're still in the low-trust zone, don't jump to spawning hundreds or thousands of cloud agents: you'll waste a lot of tokens and it will be extremely expensive.
+
+**The path (`27:02`–`29:20`).** Verification first, so the agent at least writes correct code; once you trust it locally, scale to the cloud, let agents consume signals (bug reports, CI, issues), solve them and give you PRs; maybe the last step is auto-merging and reviewing on main. There is no shortcut — it is your personal level of trust, built with taste and judgment. Tools like pstack help you get up to speed, but she warns against blind trust: fork pstack and make it your own. Encode your standards into skills, verify the agent actually follows them, and you can ascend the curve and automate.
+
+</details>
+
+### 2.6 重构：绿地风险、人类 slop 与 600 个 PR（`29:30`–`35:19`）
+
+**改写是不是好主意（`29:30`–`30:29`）。** 她说这是行业里最有争议的话题之一：工程师（尤其新人）看到 codebase 很容易想"谁写的这堆垃圾，我要重写"。以前大家会劝你别重写，但她要论证值得考虑——**看情况**：brownfield 应用其实处境不错，特别是已经搭得好的。
+
+**"大厂问题现在成了所有人的问题"（`30:29`–`31:06`）。** 她在 Meta 的经历：巨型 monorepo、成千上万工程师、很多很强的工程师，但你会惊讶于代码质量其实并不好。她的玩笑是："Before AI slop, we had human slop."
+
+**大厂基础设施是为"最不聪明的工程师"设计的（`31:06`–`31:59`）。** 她说（自己都觉得这话说出来不好听）大厂 infra 本质上是为团队里能力最弱的工程师兜底：框架、约定、护栏、限制凭据，免得实习生把生产数据库删了。**如果你已经有这种级别的基础设施，agent 其实已经能做得不错**，因为护栏本来就在，你还可以继续加。
+
+**绿地是最大风险（`31:59`–`32:37`）。** 但也可能是最大机会：vibe-code 一个 prototype（像 Grok Bot 那样，"spun up very quickly"）时，人根本不读代码。她最近发过一条关于 "organic architecture" 的推（`32:43`–`33:01`）——**完全 vibe-code 的应用没有任何护栏**：你给 agent 一个任务，它会用最方便的方法解决；久而久之 codebase 螺旋失控，你不理解它，agent "理解" 的也是他们为捷径优化的东西，你会一直为这个应用吃苦头（`33:01`–`33:40`）。
+
+**强约束与 600 个 PR（`33:40`–`35:19`）。** 所以一开始就要强约束。当 codebase 可信、护栏真的在帮 agent 写好代码时，你才能进入曲线的这一段：她今天醒来有 20 个 PR 被 agent 合并，因为昨天她算了一下，重构整个 Grok Bot 到新架构**投入了 600 多个 PR**（`34:00`–`34:23`）。她说"我已经真的不再看代码了"——不是卖 token，而是到这步花了大量工作与 token（`34:23`–`34:40`）。好处也不只属于她：设计师、产品经理、甚至 GTM 都能给 Grok Bot 加功能（`34:45`–`35:03`）；她不用半夜担心有人合了一个性能回归，因为有一堆 constraints 和 CI——"it's actually very annoying to write code in Grok Bot, but agents absorb all of that annoyance"（`35:03`–`35:19`）。
+
+<details markdown="1">
+<summary>English · Section 2.6</summary>
+
+**Rewriting (`29:30`–`30:29`).** One of the most controversial topics: engineers, especially new joiners, look at a codebase and want to rewrite it. People used to discourage it; she makes a case that it depends — brownfield apps are often in good shape, especially if already well set up.
+
+**Human slop (`30:29`–`31:06`).** At Meta: giant monorepo, tens of thousands of engineers, many great engineers, yet code quality surprisingly not that good. Her joke: "Before AI slop, we had human slop."
+
+**Big-tech infra is built for the least capable engineer (`31:06`–`31:59`).** Frameworks, conventions, guardrails, restricted credentials so an intern cannot wipe the production database. If you already have that level of infrastructure, agents can already do a solid job; you can add more guardrails.
+
+**Greenfield is the biggest risk (`31:59`–`32:37`).** And the biggest opportunity: prototypes get vibe-coded quickly — Grok Bot was spun up fast and humans were not reading the code. Her "organic architecture" tweet (`32:43`–`33:01`): a fully vibe-coded app has no guardrails, so agents solve tasks in whatever way is most convenient; over time the codebase spirals, you don't understand it, and it is optimised for shortcuts (`33:01`–`33:40`).
+
+**Strong constraints and 600 PRs (`33:40`–`35:19`).** Start with strong constraints. That morning she woke up to 20 PRs merged by agents; she calculated the day before that refactoring all of Grok Bot to the new architecture took **over 600 PRs** (`34:00`–`34:23`). "I really don't look at the code anymore" — not a sales pitch, it took a lot of work and tokens to get there (`34:23`–`34:40`). It also empowers designers, PMs and even GTM people to add features (`34:45`–`35:03`), and she no longer worries at night about someone merging a performance regression: there are tons of constraints and CI — "it's actually very annoying to write code in Grok Bot, but agents absorb all of that annoyance" (`35:03`–`35:19`).
+
+</details>
+
+### 2.7 PR 大小与 git 历史（`35:27`–`37:38`）
+
+观众问 PR 平均多大、CI 有多严。她说不知道平均值，也没有硬性上限：PR 可以从 50 行到上千行（`36:33`–`36:52`）。但她**鼓励 agent 把工作拆成多个 PR**（`36:55`–`36:59`），理由不是审核，而是上下文与可回退性：
+
+- git history 是非常丰富的上下文来源（`37:08`–`37:13`）；
+- 每个 PR 原子地描述一件小事，出了问题容易 revert、容易知道是哪一个（`37:19`–`37:30`）；
+- 而不是"一个 40,000 行的 PR，谁知道里面进了什么"（`37:30`–`37:38`）。
+
+<details markdown="1">
+<summary>English · Section 2.7</summary>
+
+Asked about average PR size and CI strictness: she doesn't know an average and there is no hard cap — PRs range from 50 to a thousand lines (`36:33`–`36:52`). But she encourages agents to split work into multiple PRs (`36:55`–`36:59`), for context and revertability rather than review: git history is a rich source of context (`37:08`–`37:13`); each PR atomically describes a small piece, making it easy to revert and locate a bug (`37:19`–`37:30`); not "a 40,000-line PR where who knows what landed" (`37:30`–`37:38`).
+
+</details>
+
+### 2.8 Dune 与分层约束：能写进 CI 的，别留在评审里（`37:46`–`47:02`）
+
+**"CI 看起来挺烦的，因为什么都有检查"（`37:58`–`38:13`）。** Grok Bot 用的架构代号 Dune，她的描述是"Next.js for Electron apps, designed for agents to write"（`38:26`–`38:45`）。
+
+**禁令一：`useEffect`（`38:18`–`38:51`）。** React 里最大的 foot gun 之一，Dune / Grok Bot 直接禁用，CI 会失败并"yell at you"。
+
+**禁令二：代码注释（`38:56`–`39:43`）。** 她注意 99% 的情况下 agent 写的注释是在讲某段历史、对代码完全无关——比如把"Lauren said you should never do this"写进注释里（她当时的原意只是"这个 PR 这处写得烂，改掉"，不是持久全局规则）。结论很粗但有效：**"We just ban everything, everything you can imagine like the agents are bad at, we ban."**
+
+**Electron 进程隔离的故事（`39:43`–`41:23`）。** agent window 的性能问题一直修不完：PR 太多，任何一个都可能回归性能 / 稳定性 / 可靠性；agent window 还没用上新架构（她打算把经验带回去重构）。根源是进程隔离做得差：Electron 有渲染 UI 的 renderer thread，也有可以跑非阻塞代码的 main thread；经常有代码被意外拉进 renderer thread，于是和渲染抢资源。想要 60fps，每帧只有 16 毫秒预算；一旦带进计算重或 IO 多的东西，就掉帧、long tasks 超过 16ms、界面卡顿（`40:47`–`41:23`）。
+
+这些在 Electron 里学到的模式被编码进框架，变成**硬失败**（`41:28`–`41:54`）：目录有 `electron-main` 和 `electron-renderer`，CI 有一个 import 检查，读依赖图确保不会跨目录 import；此外还有 Bugbot（跑在 CI 上的 code review 工具）和到处都是的 `AGENTS.md`。
+
+**分层：最强的是代码库本身（`42:10`–`44:53`）。**
+
+1. **架构严格 + 约定化**是最强的执行层，因为"agents just love to copy existing patterns"（`42:16`–`42:33`）。Grok Bot 用 `feature`、`entry point`、`transcript card` 这些"名词"，创建方式很固定；一个 feature 全部收在一个目录里（`42:39`–`42:50`），80% 的工作只在这个目录即可完成（`43:02`–`43:17`），"designed for the dumbest agent"；她的原则是 **"the shortest path is the best path"**——agent 爱走捷径，那就把捷径变成最佳路径（`43:29`–`43:47`）。
+2. **静态分析 / 依赖方向 / 禁止 import 的检查**（`44:18`–`44:25`）。
+3. **硬的**：CI checks、lints（针对观察到的坏模式）、compiler diagnostics——`these two actually make CI red`（`44:31`–`44:39`）。
+4. **软的**：rules、Bugbot（字幕里也作 bug bot）、skills、`AGENTS.md`——agent 仍然会忘、不会稳定执行（`44:39`–`45:02`）。
+
+她的结论很重（`45:08`–`45:24`）：如果只有 rules、Bugbot、skills、style guide，**"it's only a matter of time before your codebase looks like complete trash"**。她推荐投资能强制的东西（`45:30`），并由此解释技术栈选择的重要性：Rust 又火起来，因为编译器严格、有 borrow checker；只要 agent 不写 unsafe block，代码编译通过就基本能信任，人（人类工程师）不再需要自己逐行检查（`45:37`–`46:18`）。
+
+**退出 code review land（`46:27`–`47:02`）。** 最差的位置是靠人读代码来执行所有不变量：每次你不得不说"这里不应该这样写"，就该把它当成 code smell / 反模式——**"Instead of me commenting on the PR, how do I turn this into a hard rule? How do I turn this into a lint rule? How do I turn this into a CI failure? Or how do I even categorically eliminate this problem entirely?"**
+
+<details markdown="1">
+<summary>English · Section 2.8</summary>
+
+**"The CI looks pretty annoying because there's checks for everything" (`37:58`–`38:13`).** Dune is the codename for Grok Bot's architecture — "Next.js for Electron apps, designed for agents to write" (`38:26`–`38:45`).
+
+**Ban one: `useEffect` (`38:18`–`38:51`).** One of React's biggest foot guns; banned in Dune and Grok Bot; CI fails and yells.
+
+**Ban two: code comments (`38:56`–`39:43`).** 99% of comments agents write describe some irrelevant history — e.g. "Lauren said you should never do this", when she only meant this PR's change was bad, not a durable global rule. Her blunt conclusion: "We just ban everything, everything you can imagine like the agents are bad at, we ban."
+
+**Electron process isolation (`39:43`–`41:23`).** The agents window keeps regressing because so many PRs merge and any one can regress performance, stability or reliability; it does not yet use the new architecture (she plans to bring the learnings back and refactor). Poor isolation between Electron's renderer thread (renders UI) and main thread means code gets pulled onto the renderer thread. At 60fps each frame has 16ms; heavy compute or IO causes jank, dropped frames, long tasks over 16ms (`40:47`–`41:23`).
+
+Those patterns are encoded into the framework as **hard failures** (`41:28`–`41:54`): `electron-main` and `electron-renderer` directories plus a CI import check over the dependency graph; Bugbot runs as a code-review tool on CI; `AGENTS.md` is everywhere.
+
+**Layers (`42:10`–`44:53`).** The strongest enforcement is a strict codebase architecture with conventional feature construction ("agents just love to copy existing patterns", `42:16`–`42:33`): nouns like feature, entry point, transcript card; a feature lives in a single directory (`42:39`–`42:50`), covering 80% of work (`43:02`–`43:17`), "designed for the dumbest agent"; her principle: "the shortest path is the best path" — agents take shortcuts, so make the shortcut the best path (`43:29`–`43:47`). Then: static analysis / blocked import dependencies (`44:18`–`44:25`); hard constraints — CI checks, lints for observed bad patterns, compiler diagnostics, which turn CI red (`44:31`–`44:39`); soft constraints — rules, Bugbot, skills, `AGENTS.md`, which agents can forget or apply inconsistently (`44:39`–`45:02`). Her verdict: with only soft layers, "it's only a matter of time before your codebase looks like complete trash" (`45:08`–`45:24`). Hence language choice matters: Rust is popular again because the compiler is strict and the borrow checker enforces so much; if agents don't write unsafe blocks, compiling code is probably good, and humans no longer check it themselves (`45:37`–`46:18`).
+
+**Leaving code review land (`46:27`–`47:02`).** The worst place is enforcing invariants by a human reading code: every time you have to say "you should not do this", treat it as a smell — "Instead of me commenting on the PR, how do I turn this into a hard rule? How do I turn this into a lint rule? How do I turn this into a CI failure? Or how do I even categorically eliminate this problem entirely?"
+
+</details>
+
+### 2.9 ROI、token 与非工程角色（`47:44`–`54:56`）
+
+**token 的问题（`47:44`–`48:14`）。** 有人问：这对没有无限 token 的普通团队现实吗？她先说明自己在 AI lab、确实有无限 token，所以不能说自己这套是每个人都该照搬的；但她认为不必破产也能走到这一步。
+
+**ROI（`48:19`–`50:47`）。** 对工程负责人或创业公司来说，这是一笔 ROI 账：前期重构 codebase、加这些约束确实要花很多 token；但如果世界朝"agent 写所有代码"走，你想保持精简，不想变成 Meta 那种万人工程组织（规划、协调开销大）。她说 agent 真正的价值是**allow you to do things that you couldn't do before**——对她来说，那件事就是 solo 执行这种级别的约束：一个人做框架、重构、测试、验证，在 pre-agent 时代要花好几年，而她工资很高（`49:18`–`50:01`）。所以工程负责人要权衡：是雇一个人来做，还是花 token 搭出一个**连最不聪明的 agent 都能做好的 codebase**（`50:01`–`50:20`）；到那个点，连不那么"fable-size"的模型也能写出很好的代码；收益还包括让不熟悉 Grok Bot 的 PM、设计师、工程师都能可持续地贡献（`50:26`–`50:47`）。
+
+**非工程角色（`52:26`–`54:56`）。** 最后有人问产品团队怎么跟上这么快的交付。她说这正是 Grok Bot 特别有用的地方：以前 Cursor 只有 agents window、CLI、IDE，都是 power-user 工具、为开发者设计，做知识工作体验不愉快（`52:52`–`53:23`）。Grok Bot 对非技术人像 iMessage；可以给 agent 起名字，像"每个 agent 是一个人"那样编排，比如每个账号一个 agent，或者 PM 让一个 agent 总结 Lauren 昨晚做了什么（`53:37`–`54:07`）。她说 PM 也在 ship code：常常是"这是我修的 bug，你看一下"，她看完觉得完美就 stamp 了（`54:12`–`54:22`）。她认为这证明 **Dune 架构撑住了**：严格约束让非工程专家也能高水平贡献，设计师和 PM 能直接 ship feature（`54:28`–`54:48`）。
+
+<details markdown="1">
+<summary>English · Section 2.9</summary>
+
+**Token usage (`47:44`–`48:14`).** Asked whether this is realistic without unlimited tokens, she first notes she works at an AI lab with unlimited tokens, so she cannot say everyone should copy her setup; but she thinks it's possible to get there without breaking the bank.
+
+**ROI (`48:19`–`50:47`).** For an engineering leader or startup, it's an ROI question: refactoring a codebase and adding constraints costs a lot of tokens upfront, but if agents end up writing all the code and you want to stay lean rather than become a 10,000-person org with planning overhead, it pays back. The real value of agents, she says, is "allow you to do things that you couldn't do before" — for her, solo-enforcing this level of constraints would have taken years and her salary is high (`49:18`–`50:01`). The trade-off is hiring someone versus spending tokens so that even the most naive agents do a good job (`50:01`–`50:20`); at that point even non-"fable-size" models write excellent code, and PMs, designers and engineers unfamiliar with Grok Bot can contribute sustainably (`50:26`–`50:47`).
+
+**Non-engineering roles (`52:26`–`54:56`).** Asked how product teams keep up: before Grok Bot, Cursor/agents window/CLI/IDE were power-user, developer-centric tools; knowledge work was possible but not delightful (`52:52`–`53:23`). Grok Bot is accessible like iMessage: name your agents, orchestrate them naturally as people, one agent per account, a PM's agent summarising what Lauren did last night (`53:37`–`54:07`). PMs ship code too: "here's a bug I fixed, can you look at it" → she reviews and stamps it (`54:12`–`54:22`). That, she says, shows the Dune architecture is holding up: strict constraints let non-experts contribute at a high level, and designers and PMs ship features directly (`54:28`–`54:48`).
+
+</details>
+
+### 2.10 访谈机制一览
+
+| 字幕时间 | 机制 | 对应四层 / 两轴 | 落地形态 |
 | --- | --- | --- | --- |
-| Build the verification skill first | L3 sensor (inferential + computational) | launch/screenshot/trace/console skill | `6:03`, `8:50` |
-| Every annoyance → a skill rule | L4 feedforward, escalating to L1/L2 | pstack / `AGENTS.md` / skill | `13:25`–`17:06` |
-| If lint/CI can enforce it, don't write prose | L2 computational sensor | Dune bans, import analysis, compiler diagnostics | `37:50`–`47:13` |
-| Evals as unit tests for skills | verifying the verifier | rubric + subagents + multi-model + `/loop` | `17:49`–`21:59` |
-| Local verify → cloud agents → outer loop | trust ladder L1→L4→L5 | control-glass + cloud VM + fix PRs | `23:20`–`27:43` |
-| Refactor the codebase to be agent-friendly | L1 structural feedforward | feature-collocated dirs, dependency direction | `32:04`–`34:57`, `40:01`–`42:10` |
+| `0:00`–`1:20` | 结对而非外包思考；review/纠正反而更花时间；spec-first | 定位与成本 | 先问"这一步的验证是什么" |
+| `1:34`–`4:12` | 管理类比、微观管理、信任曲线、20 个自动合并 PR | 信任阶梯 | 先建信任，再谈并行 |
+| `6:03`–`6:41` | verification 定义：run / trace / snapshot / simulator | L3 sensor | 每个项目一条"跑真实应用"的命令 |
+| `7:23`–`9:21` | 第一周 DevTools 故事；你是 verifier 和瓶颈 | L3 inferential | 把人工验收动作写成 skill |
+| `9:22`–`13:25` | control-glass；feature map；create/maintain skill | L3 + L1 导航 | 入口地图 + CDP/模拟器操作说明 |
+| `13:41`–`17:06` | pstack 由来；看 tool calls 抓幻觉；skill=markdown；增量补规则 | L4 → L2/L1 | 每条纠错立刻变成 skill 规则 |
+| `17:49`–`22:30` | eval=单测；rubric；sub-agent 目录伪装；跨模型；judge；`/loop` 爬山；taste/观察 | 验证验证本身 | 给 skill 写 eval playbook |
+| `22:38`–`23:14` | head chef：设计厨房而非切菜 | 角色转变 | 工程师的产出是环境 |
+| `23:26`–`29:20` | 本地观察 → 云 agent（Benny）→ 外循环；不要从 1 跳到 100 | L1→L4→L5 | 先本地跑通，再上云、再 auto-merge |
+| `29:30`–`35:19` | 绿地风险；人类 slop；600 PR 重构；不读代码；PM 也能改 | L1 结构前馈 | 一开始就上强约束 |
+| `35:27`–`37:38` | PR 大小无硬上限但鼓励拆小；git history 是上下文 | 可回退性 | 一个 PR 一件事 |
+| `37:46`–`47:02` | Dune：禁 `useEffect`、禁注释、Electron import 检查、16ms；硬 vs 软约束；Rust 编译器；退出 code review land | L1/L2 前馈 + 硬 sensor | 每条 review 评论 → CI/lint/不可能写出 |
+| `47:44`–`54:56` | 前期 token 换精简团队；Dune 让 PM/设计师直接 ship | ROI 与非工程贡献 | 算一次性投入与团队杠杆 |
+
+<details markdown="1">
+<summary>English · The mechanisms at a glance</summary>
+
+| Timestamp | Mechanism | Layer / axis | Artifact |
+| --- | --- | --- | --- |
+| `0:00`–`1:20` | Pair, don't outsource thinking; review costs more; spec-first | Positioning and cost | Ask "what is the verification for this step?" |
+| `1:34`–`4:12` | Management analogy, micro-management, trust curve, 20 auto-merged PRs | Trust ladder | Trust first, parallelize later |
+| `6:03`–`6:41` | Verification defined: run / trace / snapshot / simulator | L3 sensor | One "run the real app" command per project |
+| `7:23`–`9:21` | Week-one DevTools story; you are the verifier and bottleneck | L3 inferential | Turn manual acceptance into a skill |
+| `9:22`–`13:25` | control-glass; feature map; create/maintain skill | L3 + L1 navigation | Entry-point map plus CDP/simulator instructions |
+| `13:41`–`17:06` | pstack origin; catching hallucination via tool calls; skill as markdown; incremental rules | L4 → L2/L1 | Turn every correction into a skill rule immediately |
+| `17:49`–`22:30` | Eval as unit test; rubric; disguised sub-agent dirs; model matrix; judge; `/loop` hill-climb; taste/observation | Verifying the verifier | Write an eval playbook for every skill |
+| `22:38`–`23:14` | Head chef: design the kitchen, don't chop | Role shift | An engineer's output is the environment |
+| `23:26`–`29:20` | Local observation → cloud agents (Benny) → outer loop; don't jump from 1 to 100 | L1→L4→L5 | Local first, then cloud, then auto-merge |
+| `29:30`–`35:19` | Greenfield risk; human slop; 600-PR refactor; not reading code; PMs can edit | L1 structural feedforward | Strong constraints from day one |
+| `35:27`–`37:38` | No hard PR size cap but split work; git history as context | Revertability | One PR, one atomic change |
+| `37:46`–`47:02` | Dune: ban `useEffect` and comments; Electron import check; 16ms; hard vs soft constraints; Rust compiler; leave code review land | L1/L2 feedforward + hard sensor | Every review comment → CI/lint/impossible to write |
+| `47:44`–`54:56` | Upfront tokens buy a lean team; Dune lets PMs/designers ship | ROI and non-engineer contribution | Price the upfront investment and the team leverage |
 
 </details>
 
@@ -481,7 +709,7 @@ The agent is not idle — 17,039 tool results prove it works hard. Three mismatc
 位置：`~/.pi/agent/skills/blog-post-delivery/SKILL.md`。把本博客的写作与交付约定一次性固化：
 
 - 先读根 `AGENTS.md`、栏目注册表和 `docs/bilingual-post-template.md`；
-- 视频类文章必须找到 primary source，记录 URL/日期/时长/时间戳；B 站搬运要能定位原视频；
+- 视频类文章必须找到 primary source，记录 URL/日期/时长/字幕时间戳；访谈/演讲分析以原视频字幕为准，逐条标时间戳；
 - 中文正文 + 每节 `<details markdown="1"><summary>English</summary>`；
 - 引用源码必须 pin commit/tag，正文用 `` `path:line` ``，用 `tools/source_index.py --threshold 100 --write` 生成/更新源码索引；
 - 验证必须依次通过：`python3 tools/check_posts.py` → `bundle exec jekyll b` → `bash tools/test.sh`，再抽查 `_site/`；
@@ -490,7 +718,7 @@ The agent is not idle — 17,039 tool results prove it works hard. Three mismatc
 <details markdown="1">
 <summary>English · Skill 2: `blog-post-delivery`</summary>
 
-`~/.pi/agent/skills/blog-post-delivery/SKILL.md` captures this repo's rules: read AGENTS.md + column registry + template; for talk posts locate the primary source and record URL/date/duration/timestamps (resolve Bilibili re-uploads to the original); Chinese body with English `<details>` per section; pin source commits/tags, inline `path:line`, generate the source index; verify with `python3 tools/check_posts.py` → `bundle exec jekyll b` → `bash tools/test.sh` and spot-check `_site/`; auto commit/push after green.
+`~/.pi/agent/skills/blog-post-delivery/SKILL.md` captures this repo's rules: read AGENTS.md + column registry + template; for talk posts locate the primary source and record URL/date/duration/transcript timestamps, analyse from the original video's subtitles with a timestamp per claim; Chinese body with English `<details>` per section; pin source commits/tags, inline `path:line`, generate the source index; verify with `python3 tools/check_posts.py` → `bundle exec jekyll b` → `bash tools/test.sh` and spot-check `_site/`; auto commit/push after green.
 
 </details>
 
@@ -613,8 +841,7 @@ Rule of thumb: **local, reversible, cheap → act; external, irreversible, costs
 ## 参考
 
 - [All Code Is Slop (Except Mine)](https://www.youtube.com/watch?v=O_zcc6Xl12g) — Lauren Tan，AI Engineer，2026-11-14，17:31
-- [SpaceX AI engineer Lauren Tan part 2](https://www.youtube.com/watch?v=vFYVF7IC8Zw) — Ai insider，2026-09-11，55:06（B 站 [BV1vb1fz4EDA](https://www.bilibili.com/video/BV1vb1fz4EDA) 原片）
-- [SpaceX AI engineer, Lauren Tan](https://www.youtube.com/watch?v=I_oMJk6barY) — Ai insider，同场 part 1
+- [SpaceX AI engineer Lauren Tan part 2](https://www.youtube.com/watch?v=vFYVF7IC8Zw) — Ai insider，2026-09-11，55:04；本文访谈分析只依据该视频的英文自动字幕（yt-dlp 抓取，541 条 cue，覆盖 0:00–54:56）
 - [The Rise Of AI Coworkers](https://www.youtube.com/watch?v=y1-9yeYLJUo) — Y Combinator，2026-11-14，1:00:06
 - 本栏目前置：[把 slop 变成金子](/posts/lauren-tan-slop-into-gold/) · [Guides 与 Sensors](/posts/agent-harness-guides-sensors/) · [信任阶梯](/posts/agent-trust-ladder/) · [自动合并的三道门槛](/posts/agent-merge-gates/) · [Grok Bot 的运行时](/posts/grok-bot-runtime/)
 - 复算脚本：`~/.pi/agent/scripts/pi-workflow-audit.py`；约定检查：`tools/check_posts.py`；Skill：`~/.pi/agent/skills/autonomous-delivery/SKILL.md`、`~/.pi/agent/skills/blog-post-delivery/SKILL.md`
