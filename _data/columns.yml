@@ -243,6 +243,19 @@
     - { slug: language-design, title: 语言实现对比 }
     - { slug: scaling, title: 规模化与多租户架构 }
 
+# 8.5：把 basecamp/kamal 当 Ruby 工程治理教材读——从提交史到测试、发布与安全
+- slug: kamal
+  title: Kamal 工程治理
+  icon: fas fa-ship
+  order: 8.5
+  blurb: 五篇把 basecamp/kamal 当工程治理教材读：从 2,483 个提交里考古项目怎么从零长出来、命令对象与「文档即 schema」的架构约定、打印机后端与 compose 机房的测试体系、密钥与部署锁与发布供应链的安全账本，最后一张可迁移清单和三个反例。版本钉在 commit a60ddb08（v2.13.0 之后 1 个提交），每个结论都能回查源码行号。
+  topics:
+    - { slug: history, title: 从零搭建与演进 }
+    - { slug: architecture, title: 架构与配置约定 }
+    - { slug: quality, title: 测试与 CI 治理 }
+    - { slug: security, title: 安全、发布与供应链 }
+    - { slug: playbook, title: 可迁移实践与反例 }
+
 - slug: tooling
   title: 工具链与环境
   icon: fas fa-screwdriver-wrench
